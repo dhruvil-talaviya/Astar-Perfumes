@@ -588,14 +588,19 @@ export default function CheckoutPage() {
                 type="button"
                 disabled={processing}
                 onClick={handleRetryPayment}
-                className="w-full h-[46px] inline-flex items-center justify-center gap-2 px-6 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
+                className="w-full h-[50px] inline-flex items-center justify-center gap-2.5 px-6 rounded-xl bg-[#111111] text-white hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
               >
                 {processing ? (
                   <ButtonSpinner />
                 ) : (
                   <>
                     <RotateCcw className="w-3.5 h-3.5" />
-                    Pay {formatINR(failedOrder.totalAmount)} Now
+                    <span className="font-label text-[11px] font-semibold uppercase tracking-[0.16em]">
+                      Pay Now
+                    </span>
+                    <span className="font-sans text-sm font-semibold tabular-nums tracking-normal">
+                      {formatINR(failedOrder.totalAmount)}
+                    </span>
                   </>
                 )}
               </button>
@@ -796,9 +801,21 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={processing || cart.items.length === 0}
-              className="w-full h-[52px] px-5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-60 flex items-center justify-center cursor-pointer"
+              className="w-full h-[52px] px-6 rounded-xl bg-[#111111] text-white hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-60 flex items-center justify-center gap-3 cursor-pointer"
             >
-              {processing ? <ButtonSpinner /> : `Proceed to Payment (${formatINR(quote?.totalAmount ?? cart.totalAmount)})`}
+              {processing ? (
+                <ButtonSpinner />
+              ) : (
+                <>
+                  <span className="font-label text-[11px] font-semibold uppercase tracking-[0.16em]">
+                    Proceed to Payment
+                  </span>
+                  <span className="h-4 w-px bg-current opacity-25" aria-hidden="true" />
+                  <span className="font-sans text-sm font-semibold tabular-nums tracking-normal">
+                    {formatINR(quote?.totalAmount ?? cart.totalAmount)}
+                  </span>
+                </>
+              )}
             </button>
             <p className="text-center text-[11px] text-[#777777]">
               Pay securely via UPI, Cards, or Net Banking.
@@ -814,9 +831,9 @@ export default function CheckoutPage() {
               <div key={item.variant._id} className="flex items-center justify-between gap-3 text-xs border-b border-[#F0ECE4] pb-2.5">
                 <div className="min-w-0">
                   <p className="font-medium truncate">{item.product.name}</p>
-                  <p className="text-[#777777]">{item.variant.sizeLabel} × {item.quantity}</p>
+                  <p className="text-[#777777] tabular-nums">{item.variant.sizeLabel} × {item.quantity}</p>
                 </div>
-                <span className="font-medium shrink-0">{formatINR(item.lineTotal)}</span>
+                <span className="font-medium shrink-0 tabular-nums">{formatINR(item.lineTotal)}</span>
               </div>
             ))}
           </div>
@@ -824,17 +841,17 @@ export default function CheckoutPage() {
           <dl className="space-y-2 text-sm border-t border-[#E8E3DA] pt-4">
             <div className="flex justify-between">
               <dt className="text-[#777777]">Subtotal</dt>
-              <dd>{formatINR(quote?.subtotal ?? cart.subtotal)}</dd>
+              <dd className="tabular-nums">{formatINR(quote?.subtotal ?? cart.subtotal)}</dd>
             </div>
             {(quote?.discountAmount ?? cart.discountAmount) > 0 && (
               <div className="flex justify-between text-emerald-700">
                 <dt>Discount ({cart.couponCode})</dt>
-                <dd>-{formatINR(quote?.discountAmount ?? cart.discountAmount)}</dd>
+                <dd className="tabular-nums">-{formatINR(quote?.discountAmount ?? cart.discountAmount)}</dd>
               </div>
             )}
             <div className="flex justify-between">
               <dt className="text-[#777777]">Shipping</dt>
-              <dd>
+              <dd className="tabular-nums">
                 {(quote?.shippingCharge ?? cart.shippingCharge) === 0
                   ? 'FREE'
                   : formatINR(quote?.shippingCharge ?? cart.shippingCharge)}
@@ -845,12 +862,12 @@ export default function CheckoutPage() {
                 <dt>
                   {quote.taxInclusive === false ? 'GST' : 'Included GST'} ({quote.taxRate || 18}%)
                 </dt>
-                <dd>{formatINR(quote.taxAmount)}</dd>
+                <dd className="tabular-nums">{formatINR(quote.taxAmount)}</dd>
               </div>
             )}
             <div className="flex justify-between font-semibold text-base border-t border-[#E8E3DA] pt-3">
               <dt>Total Payable</dt>
-              <dd>{formatINR(quote?.totalAmount ?? cart.totalAmount)}</dd>
+              <dd className="tabular-nums">{formatINR(quote?.totalAmount ?? cart.totalAmount)}</dd>
             </div>
           </dl>
 

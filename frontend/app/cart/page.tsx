@@ -264,17 +264,17 @@ export default function CartPage() {
           <dl className="space-y-2.5 text-sm border-t border-[#E9DFD0] pt-4">
             <div className="flex justify-between">
               <dt className="text-[#6F675C]">Subtotal</dt>
-              <dd className="font-medium">{formatINR(cart.subtotal)}</dd>
+              <dd className="font-medium tabular-nums">{formatINR(cart.subtotal)}</dd>
             </div>
             {cart.discountAmount > 0 && (
               <div className="flex justify-between text-emerald-700">
                 <dt>Coupon Discount</dt>
-                <dd>-{formatINR(cart.discountAmount)}</dd>
+                <dd className="tabular-nums">-{formatINR(cart.discountAmount)}</dd>
               </div>
             )}
             <div className="flex justify-between">
               <dt className="text-[#6F675C]">Shipping</dt>
-              <dd className="font-medium">
+              <dd className="font-medium tabular-nums">
                 {cart.shippingCharge === 0 ? (
                   <span className="text-emerald-700">
                     FREE{(cart.shippingDiscount ?? 0) > 0 ? ` (Saved ${formatINR(cart.shippingDiscount)})` : ''}
@@ -289,12 +289,12 @@ export default function CartPage() {
                 <dt>
                   {cart.taxInclusive === false ? 'GST' : 'Included GST'} ({cart.taxRate || 18}%)
                 </dt>
-                <dd>{formatINR(cart.taxAmount)}</dd>
+                <dd className="tabular-nums">{formatINR(cart.taxAmount)}</dd>
               </div>
             )}
             <div className="flex justify-between text-base font-bold border-t border-[#E9DFD0] pt-3">
               <dt>Final Payable</dt>
-              <dd>{formatINR(cart.totalAmount)}</dd>
+              <dd className="tabular-nums">{formatINR(cart.totalAmount)}</dd>
             </div>
           </dl>
 
@@ -302,7 +302,7 @@ export default function CartPage() {
             type="button"
             disabled={authLoading}
             onClick={handleProceedCheckout}
-            className="w-full h-[50px] inline-flex items-center justify-center gap-2 px-6 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
+            className="w-full h-[50px] inline-flex items-center justify-center gap-2 px-6 rounded-xl bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
           >
             {authLoading ? (
               <ButtonSpinner />
