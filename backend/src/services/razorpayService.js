@@ -16,6 +16,67 @@ export function getRazorpayClient() {
   return razorpayInstance;
 }
 
+function getRazorpayStatusCode(err) {
+  const raw = err?.statusCode ?? err?.status ?? err?.response?.status;
+  const num = Number(raw);
+  return Number.isFinite(num) && num >= 400 ? num : 502;
+}
+
+function getRazorpayDescription(err) {
+  const desc = err?.error?.description || err?.description || err?.message;
+  return typeof desc === 'string' && desc.trim() ? desc.trim() : '';
+}
+
+function toRazorpayAppError(err, fallbackMessage) {
+  if (err instanceof AppError) return err;
+  const gatewayStatus = getRazorpayStatusCode(err);
+  const gatewayDesc = getRazorpayDescription(err);
+
+  if (gatewayStatus === 429) {
+    return new AppError(
+      'Payment gateway is temporarily busy. Please try again in a moment.',
+      503,
+      'RAZORPAY_RATE_LIMITED',
+      gatewayDesc ? { gatewayDescription: gatewayDesc } : undefined
+    );
+  }
+  if (gatewayStatus >= 500) {
+    return new AppError(
+      'Payment gateway is temporarily unavailable. Please try again in a moment.',
+      502,
+      'RAZORPAY_UNAVAILABLE',
+      gatewayDesc ? { gatewayDescription: gatewayDesc } : undefined
+    );
+  }
+  return new AppError(
+    gatewayDesc || fallbackMessage,
+    gatewayStatus >= 400 && gatewayStatus < 500 ? gatewayStatus : 502,
+    err?.error?.code ? String(err.error.code) : 'RAZORPAY_REQUEST_FAILED'
+  );
+}
+
+export async function executeRazorpayRequest(operation, fallbackMessage = 'Unable to reach payment gateway') {
+  const maxAttempts = 3;
+  const retryDelaysMs = env.NODE_ENV === 'test' ? [0, 0] : [350, 750];
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await operation();
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      const status = getRazorpayStatusCode(err);
+      const isTransient = status === 429 || status >= 500;
+      if (!isTransient || attempt === maxAttempts) {
+        throw toRazorpayAppError(err, fallbackMessage);
+      }
+      const delayMs = retryDelaysMs[attempt - 1] ?? 0;
+      if (delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  }
+}
+
 export async function createRazorpayOrder({ amountInr, receipt, notes = {} }) {
   const client = getRazorpayClient();
   if (!client) {
@@ -26,13 +87,16 @@ export async function createRazorpayOrder({ amountInr, receipt, notes = {} }) {
     );
   }
   const amountPaise = Math.round(amountInr * 100);
-  const order = await client.orders.create({
-    amount: amountPaise,
-    currency: 'INR',
-    receipt,
-    notes
-  });
-  return order;
+  return executeRazorpayRequest(
+    () =>
+      client.orders.create({
+        amount: amountPaise,
+        currency: 'INR',
+        receipt,
+        notes
+      }),
+    'Unable to initialize payment order. Please try again.'
+  );
 }
 
 export function verifyRazorpayPaymentSignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature }) {
@@ -68,7 +132,10 @@ export async function fetchRazorpayPayment(paymentId) {
   if (!client) {
     throw new AppError('Razorpay not configured', 503, 'RAZORPAY_NOT_CONFIGURED');
   }
-  return client.payments.fetch(paymentId);
+  return executeRazorpayRequest(
+    () => client.payments.fetch(paymentId),
+    'Unable to fetch payment details from gateway.'
+  );
 }
 
 export async function refundRazorpayPayment({ paymentId, amountInr, notes = {} }) {
@@ -76,8 +143,12 @@ export async function refundRazorpayPayment({ paymentId, amountInr, notes = {} }
   if (!client) {
     throw new AppError('Razorpay not configured', 503, 'RAZORPAY_NOT_CONFIGURED');
   }
-  return client.payments.refund(paymentId, {
-    ...(amountInr ? { amount: Math.round(amountInr * 100) } : {}),
-    notes
-  });
+  return executeRazorpayRequest(
+    () =>
+      client.payments.refund(paymentId, {
+        ...(amountInr ? { amount: Math.round(amountInr * 100) } : {}),
+        notes
+      }),
+    'Unable to process payment refund with gateway.'
+  );
 }

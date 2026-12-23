@@ -10,10 +10,23 @@ export function notFoundHandler(req, res) {
 }
 
 export function errorHandler(err, req, res, _next) {
-  let statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || err.status || 500;
   let code = err.code || 'INTERNAL_ERROR';
-  let message = err.message || 'Internal Server Error';
+  const gatewayMessage =
+    typeof err?.error?.description === 'string' && err.error.description.trim()
+      ? err.error.description.trim()
+      : typeof err?.description === 'string' && err.description.trim()
+        ? err.description.trim()
+        : '';
+  let message = err.message || gatewayMessage || 'Internal Server Error';
   let details = err.details || null;
+
+  if (!err.message && statusCode === 429) {
+    code = 'GATEWAY_RATE_LIMITED';
+    message = 'Payment gateway is temporarily busy. Please try again in a moment.';
+  } else if (!err.message && err?.error?.code && code === 'INTERNAL_ERROR') {
+    code = String(err.error.code);
+  }
 
   if (err.name === 'CastError') {
     statusCode = 400;

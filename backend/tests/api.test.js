@@ -30,6 +30,8 @@ const {
   User
 } = await import('../src/models/index.js');
 const { finalizePaidOrder } = await import('../src/controllers/checkoutController.js');
+const { executeRazorpayRequest } = await import('../src/services/razorpayService.js');
+const { errorHandler } = await import('../src/middleware/errorHandler.js');
 
 let mongod;
 let app;
@@ -1702,5 +1704,50 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       const estRes = await request(app).get(`/api/v1/shipments/estimate?pincode=${encodeURIComponent(badPin)}`);
       expect(estRes.status).toBe(400);
     }
+  });
+
+  it('unwraps and retries transient Razorpay gateway errors cleanly instead of returning Internal Server Error', async () => {
+    let attempts = 0;
+    const recovered = await executeRazorpayRequest(async () => {
+      attempts += 1;
+      if (attempts < 3) {
+        throw { statusCode: 429, error: { code: 'BAD_REQUEST_ERROR', description: 'Too many requests' } };
+      }
+      return { id: 'order_recovered_123' };
+    });
+    expect(attempts).toBe(3);
+    expect(recovered.id).toBe('order_recovered_123');
+
+    await expect(
+      executeRazorpayRequest(async () => {
+        throw { statusCode: 429, error: { code: 'BAD_REQUEST_ERROR', description: 'Too many requests' } };
+      })
+    ).rejects.toMatchObject({
+      statusCode: 503,
+      code: 'RAZORPAY_RATE_LIMITED',
+      message: 'Payment gateway is temporarily busy. Please try again in a moment.'
+    });
+
+    let capturedStatus = null;
+    let capturedBody = null;
+    const mockRes = {
+      status(code) {
+        capturedStatus = code;
+        return this;
+      },
+      json(payload) {
+        capturedBody = payload;
+        return this;
+      }
+    };
+    errorHandler(
+      { statusCode: 429, error: { code: 'BAD_REQUEST_ERROR', description: 'Too many requests' } },
+      { originalUrl: '/api/v1/checkout/create-order', method: 'POST', correlationId: 'test-corr-1' },
+      mockRes,
+      () => {}
+    );
+    expect(capturedStatus).toBe(429);
+    expect(capturedBody?.code).toBe('GATEWAY_RATE_LIMITED');
+    expect(capturedBody?.message).toBe('Payment gateway is temporarily busy. Please try again in a moment.');
   });
 });

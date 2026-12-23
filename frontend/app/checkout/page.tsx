@@ -218,17 +218,26 @@ export default function CheckoutPage() {
     if (!cart.items.length) return;
     const cleanPincode = String(watchedPincode || '').trim();
     if (cleanPincode && !isValidIndianPincode(cleanPincode)) return;
-    apiFetch<{ data: any }>('/checkout/quote', {
-      method: 'POST',
-      body: JSON.stringify({
-        items: cart.items.map((i) => ({ variantId: i.variant._id, quantity: i.quantity })),
-        couponCode: cart.couponCode,
-        state: watchedState,
-        pincode: cleanPincode
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      apiFetch<{ data: any }>('/checkout/quote', {
+        method: 'POST',
+        body: JSON.stringify({
+          items: cart.items.map((i) => ({ variantId: i.variant._id, quantity: i.quantity })),
+          couponCode: cart.couponCode,
+          state: watchedState,
+          pincode: cleanPincode
+        })
       })
-    })
-      .then((res) => setQuote(res.data))
-      .catch(() => {});
+        .then((res) => {
+          if (!cancelled) setQuote(res.data);
+        })
+        .catch(() => {});
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [cart.items, cart.couponCode, watchedState, watchedPincode]);
 
   const launchRazorpayCheckout = (
