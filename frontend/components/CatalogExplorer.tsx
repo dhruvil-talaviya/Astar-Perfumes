@@ -1,0 +1,462 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { Filter, SlidersHorizontal, X } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import type { Brand, Product } from '@/types';
+import { ProductCard } from '@/components/ProductCard';
+import { useStore } from '@/context/StoreContext';
+import { LuxurySelect } from '@/components/ui/LuxurySelect';
+
+interface CatalogExplorerProps {
+  title: string;
+  subtitle?: string;
+  presetGender?: 'men' | 'women' | 'unisex';
+  presetBestSeller?: boolean;
+  presetNewArrival?: boolean;
+  presetBrandSlug?: string;
+  initialSearch?: string;
+}
+
+const SIZES = ['30ml', '50ml', '100ml', '200ml'];
+const FAMILIES = ['Woody', 'Floral', 'Oriental', 'Aquatic', 'Citrus', 'Oud', 'Gourmand', 'Spicy', 'Amber'];
+
+export function CatalogExplorer({
+  title,
+  subtitle,
+  presetGender,
+  presetBestSeller,
+  presetNewArrival,
+  presetBrandSlug,
+  initialSearch = ''
+}: CatalogExplorerProps) {
+  const { recentlyViewed } = useStore();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const [selectedBrand, setSelectedBrand] = useState(presetBrandSlug || '');
+  const [selectedGender, setSelectedGender] = useState(presetGender || '');
+  const [selectedFamily, setSelectedFamily] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [discountOnly, setDiscountOnly] = useState(false);
+  const [newArrivalsOnly, setNewArrivalsOnly] = useState(Boolean(presetNewArrival));
+  const [sort, setSort] = useState('popular');
+  const [search, setSearch] = useState(initialSearch);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+
+  useEffect(() => {
+    setSearch(initialSearch);
+  }, [initialSearch]);
+
+  useEffect(() => {
+    apiFetch<{ data: Brand[] }>('/brands')
+      .then((res) => setBrands(res.data || []))
+      .catch(() => {});
+  }, []);
+
+  const loadProducts = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError('');
+      const params = new URLSearchParams();
+      if (selectedBrand) params.set('brand', selectedBrand);
+      if (selectedGender) params.set('gender', selectedGender);
+      if (selectedFamily) params.set('fragranceFamily', selectedFamily);
+      if (selectedSize) params.set('size', selectedSize);
+      if (minPrice) params.set('minPrice', minPrice);
+      if (maxPrice) params.set('maxPrice', maxPrice);
+      if (inStockOnly) params.set('inStock', 'true');
+      if (discountOnly) params.set('hasDiscount', 'true');
+      if (presetBestSeller) params.set('isBestSeller', 'true');
+      if (presetNewArrival || newArrivalsOnly) params.set('isNewArrival', 'true');
+      if (search.trim()) params.set('search', search.trim());
+      params.set('sort', sort);
+      params.set('page', String(page));
+      params.set('limit', '12');
+
+      const res = await apiFetch<{
+        data: { items: Product[]; pagination: { total: number; totalPages: number } };
+      }>(`/products?${params.toString()}`);
+
+      setProducts(res.data?.items || []);
+      setTotal(res.data?.pagination?.total || 0);
+      setTotalPages(res.data?.pagination?.totalPages || 1);
+    } catch (err: any) {
+      setProducts([]);
+      setLoadError(err?.message || 'Unable to connect to store server.');
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    selectedBrand,
+    selectedGender,
+    selectedFamily,
+    selectedSize,
+    minPrice,
+    maxPrice,
+    inStockOnly,
+    discountOnly,
+    presetBestSeller,
+    presetNewArrival,
+    newArrivalsOnly,
+    search,
+    sort,
+    page
+  ]);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
+  const resetFilters = () => {
+    if (!presetBrandSlug) setSelectedBrand('');
+    if (!presetGender) setSelectedGender('');
+    setSelectedFamily('');
+    setSelectedSize('');
+    setMinPrice('');
+    setMaxPrice('');
+    setInStockOnly(false);
+    setDiscountOnly(false);
+    if (!presetNewArrival) setNewArrivalsOnly(false);
+    setSearch('');
+    setPage(1);
+  };
+
+  const FilterPanel = (
+    <div className="space-y-6 text-sm">
+      <div className="flex items-center justify-between">
+        <span className="font-label text-[11px] uppercase tracking-[0.2em] font-medium text-[#111111] flex items-center gap-1.5">
+          <Filter className="w-3.5 h-3.5 text-[#C6A46A]" /> Refine
+        </span>
+        <button type="button" onClick={resetFilters} className="text-xs text-[#777] underline hover:text-[#171717]">
+          Reset
+        </button>
+      </div>
+
+      {!presetBrandSlug && (
+        <div>
+          <label className="block text-xs uppercase tracking-widest font-semibold mb-2">Brand</label>
+          <LuxurySelect
+            value={selectedBrand}
+            onChange={(val) => {
+              setSelectedBrand(val);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'All Brands' },
+              ...brands.map((b) => ({ value: b.slug, label: b.name }))
+            ]}
+            className="w-full"
+            ariaLabel="Filter by brand"
+          />
+        </div>
+      )}
+
+      {!presetGender && (
+        <div>
+          <label className="block text-xs uppercase tracking-widest font-semibold mb-2">Gender</label>
+          <div className="flex flex-wrap gap-1.5">
+            {['', 'men', 'women', 'unisex'].map((g) => (
+              <button
+                key={g || 'all'}
+                type="button"
+                onClick={() => {
+                  setSelectedGender(g);
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs border capitalize ${
+                  selectedGender === g
+                    ? 'bg-[#171717] text-[#FAF9F6] border-[#171717]'
+                    : 'bg-white border-[#E9DFD0] text-[#171717]'
+                }`}
+              >
+                {g || 'All'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <label className="block text-xs uppercase tracking-widest font-semibold mb-2">Bottle Size</label>
+        <div className="flex flex-wrap gap-1.5">
+          {SIZES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => {
+                setSelectedSize(selectedSize === s ? '' : s);
+                setPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs border ${
+                selectedSize === s
+                  ? 'bg-[#171717] text-[#FAF9F6] border-[#171717]'
+                  : 'bg-white border-[#E9DFD0] text-[#171717]'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs uppercase tracking-widest font-semibold mb-2">Fragrance Family</label>
+        <div className="flex flex-wrap gap-1.5">
+          {FAMILIES.map((fam) => (
+            <button
+              key={fam}
+              type="button"
+              onClick={() => {
+                setSelectedFamily(selectedFamily === fam ? '' : fam);
+                setPage(1);
+              }}
+              className={`px-2.5 py-1 rounded-md text-xs border ${
+                selectedFamily === fam
+                  ? 'bg-[#C5A46D] text-[#171717] border-[#C5A46D] font-semibold'
+                  : 'bg-white border-[#E9DFD0]'
+              }`}
+            >
+              {fam}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs uppercase tracking-widest font-semibold mb-2">Price Range (₹)</label>
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="number"
+            placeholder="Min ₹"
+            value={minPrice}
+            onChange={(e) => {
+              setMinPrice(e.target.value);
+              setPage(1);
+            }}
+            className="px-3 py-2 bg-white border border-[#E9DFD0] rounded-lg text-xs"
+          />
+          <input
+            type="number"
+            placeholder="Max ₹"
+            value={maxPrice}
+            onChange={(e) => {
+              setMaxPrice(e.target.value);
+              setPage(1);
+            }}
+            className="px-3 py-2 bg-white border border-[#E9DFD0] rounded-lg text-xs"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2 pt-2 border-t border-[#E9DFD0]">
+        <label className="flex items-center gap-2 text-xs cursor-pointer">
+          <input
+            type="checkbox"
+            checked={inStockOnly}
+            onChange={(e) => {
+              setInStockOnly(e.target.checked);
+              setPage(1);
+            }}
+            className="accent-[#171717]"
+          />
+          In Stock Only
+        </label>
+        <label className="flex items-center gap-2 text-xs cursor-pointer">
+          <input
+            type="checkbox"
+            checked={discountOnly}
+            onChange={(e) => {
+              setDiscountOnly(e.target.checked);
+              setPage(1);
+            }}
+            className="accent-[#171717]"
+          />
+          On Offer / Discounted
+        </label>
+        {!presetNewArrival && (
+          <label className="flex items-center gap-2 text-xs cursor-pointer">
+            <input
+              type="checkbox"
+              checked={newArrivalsOnly}
+              onChange={(e) => {
+                setNewArrivalsOnly(e.target.checked);
+                setPage(1);
+              }}
+              className="accent-[#171717]"
+            />
+            New Arrivals Only
+          </label>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="border-b border-[#E9DFD0] pb-6 mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p className="font-label text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium mb-1">ASTAR PERFUME • COLLECTION</p>
+          <h1 className="font-display text-3xl sm:text-5xl font-normal text-[#111111]">{title}</h1>
+          {subtitle && <p className="text-sm text-[#777777] mt-1.5">{subtitle}</p>}
+          {!presetNewArrival && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNewArrivalsOnly((v) => !v);
+                  setPage(1);
+                }}
+                className={`px-3.5 py-1.5 rounded-none border font-label text-[10px] uppercase tracking-[0.16em] font-semibold transition-colors cursor-pointer ${
+                  newArrivalsOnly
+                    ? 'bg-[#C6A46A] text-[#111111] border-[#C6A46A]'
+                    : 'bg-white text-[#111111] border-[#E8E3DA] hover:border-[#C6A46A]'
+                }`}
+              >
+                New Arrivals
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 sm:gap-3 w-full md:w-auto">
+          <span className="text-xs text-[#777777]">{total} fragrances</span>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="lg:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-[#E8E3DA] bg-white text-xs font-semibold shrink-0 cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" /> Filters
+            </button>
+            <LuxurySelect
+              value={sort}
+              onChange={(val) => {
+                setSort(val);
+                setPage(1);
+              }}
+              variant="pill"
+              align="right"
+              className="flex-1 sm:flex-none min-w-[165px]"
+              ariaLabel="Sort perfumes"
+              options={[
+                { value: 'popular', label: 'Sort: Popularity' },
+                { value: 'price_asc', label: 'Price: Low to High' },
+                { value: 'price_desc', label: 'Price: High to Low' },
+                { value: 'newest', label: 'Newest Arrivals' },
+                { value: 'rating', label: 'Highest Rated' }
+              ]}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <aside className="hidden lg:block bg-white border border-[#E9DFD0] rounded-2xl p-5 h-fit sticky top-24">
+          {FilterPanel}
+        </aside>
+
+        <div className="lg:col-span-3">
+          {loading ? (
+            <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="bg-white border border-[#E9DFD0] rounded-2xl h-72 sm:h-96 animate-pulse" />
+              ))}
+            </div>
+          ) : loadError ? (
+            <div className="bg-white border border-red-200 rounded-2xl p-10 sm:p-12 text-center space-y-3">
+              <p className="font-display text-2xl text-[#111111]">Unable to Load Perfumes</p>
+              <p className="text-sm text-[#6F675C]">
+                The store API is currently unreachable ({loadError}). Please check backend &amp; database connectivity.
+              </p>
+              <button
+                type="button"
+                onClick={loadProducts}
+                className="px-6 py-2.5 rounded-full bg-[#111111] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          ) : products.length === 0 ? (
+            <div className="bg-white border border-[#E9DFD0] rounded-2xl p-12 text-center">
+              <p className="font-display text-2xl mb-2">No matching fragrances found</p>
+              <p className="text-sm text-[#6F675C] mb-5">Try clearing some size or price filters to discover more scents.</p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="px-6 py-2.5 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold uppercase tracking-wider"
+              >
+                Clear All Filters
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
+                {products.map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="mt-10 flex items-center justify-center gap-2">
+                  {Array.from({ length: totalPages }).map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setPage(idx + 1)}
+                      className={`w-9 h-9 rounded-full text-xs font-semibold border ${
+                        page === idx + 1
+                          ? 'bg-[#171717] text-[#FAF9F6] border-[#171717]'
+                          : 'bg-white border-[#E9DFD0] text-[#171717]'
+                      }`}
+                    >
+                      {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Recently Viewed */}
+      {recentlyViewed.length > 0 && (
+        <section className="mt-16 pt-12 border-t border-[#E9DFD0]">
+          <h2 className="font-display text-2xl font-semibold mb-6">Recently Viewed</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+            {recentlyViewed.slice(0, 4).map((p) => (
+              <ProductCard key={p._id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Mobile Filter Drawer */}
+      {mobileFiltersOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 lg:hidden" onClick={() => setMobileFiltersOpen(false)}>
+          <div
+            className="w-80 max-w-full h-full bg-[#FAF9F6] p-6 overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <span className="font-display text-xl font-semibold">Refine Fragrances</span>
+              <button type="button" onClick={() => setMobileFiltersOpen(false)}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {FilterPanel}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

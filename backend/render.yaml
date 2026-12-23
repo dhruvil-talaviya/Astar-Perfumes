@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: astart-fragrances-api
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: Asia/Kolkata
+      - key: COOKIE_SECURE
+        value: "true"

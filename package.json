@@ -1,0 +1,17 @@
+{
+  "name": "astart-fragrances",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ASTART FRAGRANCES — Premium Multi-Brand Perfume E-Commerce Platform",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend test",
+    "seed": "node scripts/seed.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

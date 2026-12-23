@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="36 16 346 156" fill="none">
+  <g fill="#FFFFFF">
+    <path d="M116 20 L144 82 C131 85 119 91 108 99 L116 54 L92 94 L40 90 L82 117 L50 180 L76 146 C96 122 122 99 154 84 C172 76 189 72 204 71 C174 79 144 96 116 126 L132 126 L149 167 L124 148 L88 148 L50 180 L88 119 L59 99 L98 99 L116 20 Z"/>
+  </g>
+  <g fill="#C6A46A">
+    <path d="M131 74 C137 68 153 68 159 74 L156 76 C151 72 139 72 134 76 Z"/>
+    <rect x="137" y="59" width="16" height="8" rx="1"/>
+    <path d="M139 48 C139 45.5 141 44 145 44 C149 44 151 45.5 151 48 L151 57 L139 57 Z"/>
+    <rect x="147" y="48.5" width="3.5" height="3" rx="0.6" fill="#111111"/>
+    <circle cx="156" cy="48" r="1.1"/>
+    <circle cx="162" cy="45" r="1"/>
+    <circle cx="168" cy="42" r="0.9"/>
+    <circle cx="174" cy="39" r="0.8"/>
+    <circle cx="157" cy="51" r="1"/>
+    <circle cx="164" cy="50" r="0.9"/>
+    <circle cx="171" cy="49" r="0.85"/>
+    <circle cx="178" cy="48" r="0.75"/>
+    <circle cx="156" cy="54" r="1"/>
+    <circle cx="163" cy="55.5" r="0.9"/>
+    <circle cx="170" cy="57" r="0.8"/>
+  </g>
+  <text x="152" y="138" font-family="Georgia, 'Times New Roman', serif" font-size="68" font-weight="700" letter-spacing="4" fill="#FFFFFF">STAR</text>
+  <polygon points="154,160 202,158.8 202,161.2" fill="#C6A46A"/>
+  <text x="266" y="164.5" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="600" letter-spacing="5.5" fill="#C6A46A">PERFUME</text>
+  <polygon points="376,160 328,158.8 328,161.2" fill="#C6A46A"/>
+</svg>

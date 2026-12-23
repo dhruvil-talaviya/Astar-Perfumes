@@ -1,0 +1,172 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { GitCompare, ShoppingBag } from 'lucide-react';
+import type { Product } from '@/types';
+import { formatINR } from '@/lib/format';
+import { useStore } from '@/context/StoreContext';
+
+export function ProductCard({ product }: { product: Product }) {
+  const { addToCart, compareList, toggleCompare } = useStore();
+  const variants = product.variants || [];
+  const defaultIdx = Math.max(0, variants.findIndex((v) => v.stockQuantity > 0));
+  const [selectedIdx, setSelectedIdx] = useState(defaultIdx);
+  const [adding, setAdding] = useState(false);
+
+  const selected = variants[selectedIdx] || variants[0];
+  const isCompared = compareList.some((p) => p._id === product._id);
+  const imageUrl = selected?.images?.[0]?.url || product.images?.[0]?.url || '/images/perfumes/dada-noir.svg';
+
+  const notesPreview = [...(product.topNotes || []).slice(0, 2), ...(product.heartNotes || []).slice(0, 1)]
+    .filter(Boolean)
+    .join(' • ');
+
+  const handleAdd = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!selected || selected.stockQuantity <= 0) return;
+    try {
+      setAdding(true);
+      await addToCart(product._id, selected._id, 1);
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <article className="luxury-card rounded-xl sm:rounded-2xl overflow-hidden flex flex-col justify-between group">
+      <div>
+        {/* Perfume Image Canvas */}
+        <div className="relative aspect-[4/5] bg-[#F8F6F1] overflow-hidden">
+          <Link href={`/product/${product.slug}`} className="block w-full h-full p-2.5 sm:p-4">
+            <img
+              src={imageUrl}
+              alt={product.name}
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.src = '/images/perfumes/dada-noir.svg';
+              }}
+              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+            />
+          </Link>
+
+          {/* Subtle Editorial Badges */}
+          <div className="absolute top-2 left-2 sm:top-3.5 sm:left-3.5 flex flex-col gap-1">
+            {product.isBestSeller && (
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-[#111111] text-white font-label text-[8px] sm:text-[9px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.18em]">
+                Signature
+              </span>
+            )}
+            {product.isNewArrival && (
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-[#C6A46A] text-[#111111] font-label text-[8px] sm:text-[9px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.18em]">
+                New
+              </span>
+            )}
+            {selected?.discountPercent > 0 && (
+              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-white text-[#111111] border border-[#E8E3DA] font-label text-[8px] sm:text-[9px] font-medium tracking-wider">
+                {selected.discountPercent}% OFF
+              </span>
+            )}
+          </div>
+
+          {/* Compare */}
+          <div className="absolute top-2 right-2 sm:top-3.5 sm:right-3.5 flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => toggleCompare(product)}
+              aria-label="Compare fragrance"
+              title="Compare fragrance"
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                isCompared
+                  ? 'bg-[#C6A46A] text-[#111111] border-[#C6A46A]'
+                  : 'bg-white/95 text-[#111111] border-[#E8E3DA] hover:border-[#C6A46A]'
+              }`}
+            >
+              <GitCompare className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Editorial Card Copy */}
+        <div className="px-2.5 sm:px-5 pt-2.5 sm:pt-4 pb-2 sm:pb-3">
+          <div className="flex items-center justify-between gap-1.5 mb-1">
+            <Link
+              href={`/brands/${product.brand?.slug || ''}`}
+              className="font-label text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#C6A46A] font-medium hover:underline truncate"
+            >
+              {product.brand?.name || 'ASTAR'}
+            </Link>
+            <span className="hidden sm:inline font-label text-[10px] uppercase tracking-[0.12em] text-[#777777] shrink-0">
+              {product.gender} • {product.fragranceFamily}
+            </span>
+          </div>
+
+          <Link href={`/product/${product.slug}`} className="block">
+            <h3 className="font-display text-sm sm:text-xl font-medium text-[#111111] leading-snug line-clamp-1 group-hover:text-[#9E7E49] transition-colors">
+              {product.name}
+            </h3>
+          </Link>
+
+          {/* Fragrance Notes Line */}
+          {notesPreview && (
+            <p className="text-[11px] sm:text-xs text-[#777777] line-clamp-1 mt-0.5 sm:mt-1">
+              <span className="hidden sm:inline font-label text-[10px] uppercase tracking-wider text-[#111111]/70 mr-1">
+                Notes:
+              </span>
+              {notesPreview}
+            </p>
+          )}
+
+          {/* Available Sizes (30ml / 50ml / 100ml) */}
+          {variants.length > 0 && (
+            <div className="flex flex-wrap gap-1 sm:gap-1.5 mt-2 sm:mt-3.5">
+              {variants.map((v, idx) => (
+                <button
+                  key={v._id}
+                  type="button"
+                  onClick={() => setSelectedIdx(idx)}
+                  className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full font-label text-[9px] sm:text-[10px] tracking-wider border transition-colors cursor-pointer ${
+                    idx === selectedIdx
+                      ? 'bg-[#111111] text-white border-[#111111]'
+                      : 'bg-[#F8F6F1] text-[#111111] border-[#E8E3DA] hover:border-[#C6A46A]'
+                  } ${v.stockQuantity === 0 ? 'opacity-40 line-through' : ''}`}
+                >
+                  {v.sizeLabel}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Price & Quick Add to Bag */}
+      <div className="px-2.5 sm:px-5 pb-3 sm:pb-5 pt-2 sm:pt-3 border-t border-[#F0ECE4] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0">
+          {selected ? (
+            <div className="flex flex-wrap items-baseline gap-1.5">
+              <span className="text-sm sm:text-base font-medium text-[#111111]">{formatINR(selected.sellingPrice)}</span>
+              {selected.mrp > selected.sellingPrice && (
+                <span className="text-[10px] sm:text-xs text-[#777777] line-through">{formatINR(selected.mrp)}</span>
+              )}
+            </div>
+          ) : (
+            <span className="text-xs text-[#777777]">Unavailable</span>
+          )}
+          {selected && selected.stockQuantity <= 5 && selected.stockQuantity > 0 && (
+            <p className="font-label text-[9px] sm:text-[10px] text-[#9E7E49] mt-0.5">Only {selected.stockQuantity} left</p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={!selected || selected.stockQuantity <= 0 || adding}
+          onClick={handleAdd}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#111111] text-white font-label text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+        >
+          <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+          {!selected || selected.stockQuantity <= 0 ? 'Sold Out' : adding ? 'Adding' : 'Add to Bag'}
+        </button>
+      </div>
+    </article>
+  );
+}

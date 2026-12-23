@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" fill="none">
+  <rect width="240" height="120" rx="10" fill="#171717"/>
+  <rect x="8" y="8" width="224" height="104" rx="6" stroke="#C5A46D" stroke-width="1"/>
+  <text x="120" y="64" text-anchor="middle" font-family="Georgia, serif" font-size="28" letter-spacing="8" fill="#FAF9F6" font-weight="bold">DADA</text>
+  <text x="120" y="86" text-anchor="middle" font-family="sans-serif" font-size="9" letter-spacing="4" fill="#C5A46D">PERFUMES</text>
+</svg>

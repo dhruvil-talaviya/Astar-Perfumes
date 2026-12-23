@@ -1,0 +1,324 @@
+'use client';
+
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { apiFetch, refreshCustomerSession, setAccessToken } from '@/lib/api';
+import { DEFAULT_WEBSITE_SETTINGS, normalizeWebsiteSettings, type WebsiteSettings } from '@/lib/websiteSettings';
+import type { CartState, Product, User } from '@/types';
+
+interface ToastItem {
+  id: string;
+  message: string;
+  type: 'success' | 'error' | 'info';
+}
+
+interface StoreContextValue {
+  user: User | null;
+  authLoading: boolean;
+  cart: CartState;
+  cartLoading: boolean;
+  compareList: Product[];
+  recentlyViewed: Product[];
+  refreshAuth: () => Promise<void>;
+  refreshCart: () => Promise<void>;
+  loginWithTokens: (accessToken: string, user: User) => void;
+  logout: () => Promise<void>;
+  addToCart: (productId: string, variantId: string, quantity?: number) => Promise<void>;
+  updateCartQty: (variantId: string, quantity: number) => Promise<void>;
+  removeFromCart: (variantId: string) => Promise<void>;
+  applyCoupon: (code: string) => Promise<void>;
+  removeCoupon: () => Promise<void>;
+  toggleCompare: (product: Product) => void;
+  clearCompare: () => void;
+  recordRecentlyViewed: (product: Product) => void;
+  showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+  authModalOpen: boolean;
+  authModalTab: 'register' | 'login';
+  openAuthModal: (tab?: 'register' | 'login') => void;
+  closeAuthModal: () => void;
+  websiteSettings: WebsiteSettings;
+  refreshWebsiteSettings: () => Promise<void>;
+}
+
+const emptyCart: CartState = {
+  items: [],
+  couponCode: '',
+  appliedCoupon: null,
+  subtotal: 0,
+  discountAmount: 0,
+  shippingDiscount: 0,
+  shippingCharge: 0,
+  totalAmount: 0,
+  totalWeightGrams: 0
+};
+
+const StoreContext = createContext<StoreContextValue | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [cart, setCart] = useState<CartState>(emptyCart);
+  const [cartLoading, setCartLoading] = useState(false);
+  const [compareList, setCompareList] = useState<Product[]>([]);
+  const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<'register' | 'login'>('register');
+  const [websiteSettings, setWebsiteSettings] = useState<WebsiteSettings>(DEFAULT_WEBSITE_SETTINGS);
+
+  const refreshWebsiteSettings = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ data: Partial<WebsiteSettings> }>('/ops/settings/public/website', {
+        skipAuthRefresh: true
+      });
+      if (res?.data) {
+        setWebsiteSettings(normalizeWebsiteSettings(res.data));
+      }
+    } catch {
+      // keep defaults when offline
+    }
+  }, []);
+
+  const openAuthModal = useCallback((tab: 'register' | 'login' = 'login') => {
+    setAuthModalTab(tab);
+    setAuthModalOpen(true);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalOpen(false);
+    try {
+      sessionStorage.setItem('astar_auth_prompt_dismissed', '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3600);
+  }, []);
+
+  const refreshCart = useCallback(async () => {
+    try {
+      setCartLoading(true);
+      const res = await apiFetch<{ data: CartState }>('/cart', { skipAuthRefresh: true });
+      if (res?.data) setCart(res.data);
+    } catch {
+      // ignore initial cart fetch failures
+    } finally {
+      setCartLoading(false);
+    }
+  }, []);
+
+  const refreshAuth = useCallback(async () => {
+    try {
+      setAuthLoading(true);
+      const { accessToken, user: refreshedUser } = await refreshCustomerSession();
+      if (accessToken && refreshedUser) {
+        setAccessToken(accessToken);
+        setUser(refreshedUser);
+      } else {
+        setAccessToken(null);
+        setUser(null);
+      }
+    } catch {
+      setAccessToken(null);
+      setUser(null);
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshWebsiteSettings();
+    const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/astar-portal');
+    if (isAdminRoute) {
+      setAuthLoading(false);
+      return;
+    }
+    refreshAuth().then(() => refreshCart());
+    try {
+      const savedRecent = localStorage.getItem('astar_recently_viewed');
+      if (savedRecent) setRecentlyViewed(JSON.parse(savedRecent));
+    } catch {
+      // ignore storage errors
+    }
+  }, [refreshAuth, refreshCart, refreshWebsiteSettings]);
+
+  const loginWithTokens = useCallback(
+    (accessToken: string, loggedUser: User) => {
+      setAccessToken(accessToken);
+      setUser(loggedUser);
+      refreshCart();
+    },
+    [refreshCart]
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await apiFetch('/auth/logout', { method: 'POST', skipAuthRefresh: true });
+    } catch {
+      // ignore
+    }
+    setAccessToken(null);
+    setUser(null);
+    try {
+      sessionStorage.removeItem('astar_auth_prompt_dismissed');
+    } catch {
+      // ignore storage errors
+    }
+    showToast('Signed out gracefully', 'info');
+  }, [showToast]);
+
+  const addToCart = useCallback(
+    async (productId: string, variantId: string, quantity = 1) => {
+      try {
+        const res = await apiFetch<{ data: CartState }>('/cart/items', {
+          method: 'POST',
+          body: JSON.stringify({ productId, variantId, quantity })
+        });
+        setCart(res.data);
+        showToast('Added to your fragrance bag');
+      } catch (err: any) {
+        showToast(err.message || 'Unable to add item', 'error');
+        throw err;
+      }
+    },
+    [showToast]
+  );
+
+  const updateCartQty = useCallback(
+    async (variantId: string, quantity: number) => {
+      try {
+        const res = await apiFetch<{ data: CartState }>(`/cart/items/${variantId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ quantity })
+        });
+        setCart(res.data);
+      } catch (err: any) {
+        showToast(err.message || 'Could not update quantity', 'error');
+      }
+    },
+    [showToast]
+  );
+
+  const removeFromCart = useCallback(
+    async (variantId: string) => {
+      try {
+        const res = await apiFetch<{ data: CartState }>(`/cart/items/${variantId}`, { method: 'DELETE' });
+        setCart(res.data);
+        showToast('Removed from bag', 'info');
+      } catch (err: any) {
+        showToast(err.message || 'Failed to remove item', 'error');
+      }
+    },
+    [showToast]
+  );
+
+  const applyCoupon = useCallback(
+    async (code: string) => {
+      const res = await apiFetch<{ data: CartState }>('/cart/coupon', {
+        method: 'POST',
+        body: JSON.stringify({ code })
+      });
+      setCart(res.data);
+      showToast(`Coupon ${code.toUpperCase()} applied`);
+    },
+    [showToast]
+  );
+
+  const removeCoupon = useCallback(async () => {
+    const res = await apiFetch<{ data: CartState }>('/cart/coupon', { method: 'DELETE' });
+    setCart(res.data);
+    showToast('Coupon removed', 'info');
+  }, [showToast]);
+
+  const toggleCompare = useCallback(
+    (product: Product) => {
+      setCompareList((prev) => {
+        const exists = prev.some((p) => p._id === product._id);
+        if (exists) return prev.filter((p) => p._id !== product._id);
+        if (prev.length >= 3) {
+          showToast('You can compare up to 3 fragrances at a time', 'info');
+          return prev;
+        }
+        showToast(`${product.name} added to comparison`);
+        return [...prev, product];
+      });
+    },
+    [showToast]
+  );
+
+  const clearCompare = useCallback(() => setCompareList([]), []);
+
+  const recordRecentlyViewed = useCallback((product: Product) => {
+    setRecentlyViewed((prev) => {
+      const next = [product, ...prev.filter((p) => p._id !== product._id)].slice(0, 6);
+      try {
+        localStorage.setItem('astar_recently_viewed', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  return (
+    <StoreContext.Provider
+      value={{
+        user,
+        authLoading,
+        cart,
+        cartLoading,
+        compareList,
+        recentlyViewed,
+        refreshAuth,
+        refreshCart,
+        loginWithTokens,
+        logout,
+        addToCart,
+        updateCartQty,
+        removeFromCart,
+        applyCoupon,
+        removeCoupon,
+        toggleCompare,
+        clearCompare,
+        recordRecentlyViewed,
+        showToast,
+        authModalOpen,
+        authModalTab,
+        openAuthModal,
+        closeAuthModal,
+        websiteSettings,
+        refreshWebsiteSettings
+      }}
+    >
+      {children}
+      {/* Toast Notifications (Upper Right, below header) */}
+      <div className="fixed top-[76px] right-4 sm:top-[92px] sm:right-6 z-[70] flex flex-col items-end gap-2 max-w-[calc(100vw-2rem)] sm:max-w-sm pointer-events-none">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`pointer-events-auto w-full sm:w-auto px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-medium transition-all ${
+              t.type === 'error'
+                ? 'bg-[#111111] text-red-300 border-red-700'
+                : t.type === 'info'
+                ? 'bg-[#F8F6F1] text-[#111111] border-[#C6A46A]'
+                : 'bg-[#111111] text-[#F8F6F1] border-[#C6A46A]'
+            }`}
+          >
+            {t.message}
+          </div>
+        ))}
+      </div>
+    </StoreContext.Provider>
+  );
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+}

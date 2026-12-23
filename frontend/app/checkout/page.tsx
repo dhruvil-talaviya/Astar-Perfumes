@@ -1,0 +1,822 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import Script from 'next/script';
+import { motion } from 'motion/react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Lock,
+  MapPin,
+  RotateCcw
+} from 'lucide-react';
+import { useStore } from '@/context/StoreContext';
+import { apiFetch } from '@/lib/api';
+import { formatINR } from '@/lib/format';
+import { LuxurySelect } from '@/components/ui/LuxurySelect';
+import { IndianCityInput } from '@/components/ui/IndianCityInput';
+import { INDIAN_STATE_OPTIONS } from '@/lib/indiaLocations';
+import type { Address } from '@/types';
+
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
+
+const checkoutSchema = z.object({
+  fullName: z.string().min(2, 'Enter recipient full name'),
+  email: z.string().email('Enter a valid email address'),
+  phone: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
+  line1: z.string().min(4, 'Enter street/flat address'),
+  line2: z.string().optional(),
+  landmark: z.string().optional(),
+  city: z.string().min(2, 'City is required'),
+  state: z.string().min(2, 'State is required'),
+  pincode: z.string().regex(/^[1-9][0-9]{5}$/, 'Enter a valid 6-digit Indian pincode'),
+  noReturnAcknowledged: z.literal(true, {
+    error: 'Please agree to the Terms & Conditions before proceeding to payment.'
+  })
+});
+
+const RETRY_WINDOW_MS = 15 * 60 * 1000;
+
+function formatCountdown(ms: number) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}m ${String(secs).padStart(2, '0')}s`;
+}
+
+type CheckoutForm = z.infer<typeof checkoutSchema>;
+
+export default function CheckoutPage() {
+  const router = useRouter();
+  const { user, authLoading, cart, refreshCart, showToast } = useStore();
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+  const [quote, setQuote] = useState<{
+    subtotal: number;
+    discountAmount: number;
+    shippingCharge: number;
+    gstEnabled?: boolean;
+    taxRate?: number;
+    taxInclusive?: boolean;
+    taxAmount: number;
+    totalAmount: number;
+  } | null>(null);
+  const [processing, setProcessing] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState<{
+    orderNumber: string;
+    totalAmount: number;
+    paymentId: string;
+    contact: string;
+  } | null>(null);
+  const [failedOrder, setFailedOrder] = useState<{
+    orderId: string;
+    orderNumber: string;
+    totalAmount: number;
+    reason: string;
+    paymentId?: string;
+    placedAt?: string;
+    items?: Array<{ productName: string; sizeLabel: string; quantity: number; lineTotal: number }>;
+    addressSummary?: string;
+    prefill?: { name: string; email: string; contact: string };
+  } | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [gatewayNotice, setGatewayNotice] = useState('');
+  const latestFailureRef = useRef<{
+    orderId: string;
+    orderNumber: string;
+    totalAmount: number;
+    reason: string;
+    paymentId?: string;
+  } | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors }
+  } = useForm<CheckoutForm>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      fullName: user?.name || '',
+      email: user?.email || '',
+      phone: user?.phone || '',
+      line1: '',
+      line2: '',
+      landmark: '',
+      city: '',
+      state: '',
+      pincode: ''
+    }
+  });
+
+  const watchedState = watch('state');
+  const watchedCity = watch('city');
+  const watchedPincode = watch('pincode');
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace('/login?redirect=/checkout');
+      return;
+    }
+    if (user) {
+      setValue('fullName', user.name);
+      setValue('email', user.email);
+      if (user.phone) setValue('phone', user.phone);
+      apiFetch<{ data: Address[] }>('/auth/addresses')
+        .then((res) => {
+          const list = res.data || [];
+          setSavedAddresses(list);
+          const def = list.find((a) => a.isDefault) || list[0];
+          if (def) fillAddress(def);
+        })
+        .catch(() => {});
+    }
+  }, [authLoading, user, router, setValue]);
+
+  useEffect(() => {
+    if (confirmedOrder || failedOrder) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [confirmedOrder, failedOrder]);
+
+  useEffect(() => {
+    if (!failedOrder?.placedAt) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [failedOrder?.placedAt]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const retryId = new URLSearchParams(window.location.search).get('retryOrderId');
+    if (!retryId) return;
+    apiFetch<{ data: { order: any } }>(`/orders/${retryId}`)
+      .then((res) => {
+        const ord = res.data?.order;
+        if (ord && ord.paymentStatus !== 'paid' && ['Pending Payment', 'Failed'].includes(ord.orderStatus)) {
+          const placedAt = ord.placedAt || ord.createdAt;
+          if (placedAt && Date.now() - new Date(placedAt).getTime() > RETRY_WINDOW_MS) {
+            showToast(`Retry window expired for Order ${ord.orderNumber}. Please place a fresh order below.`, 'info');
+            return;
+          }
+          const lastNote = ord.statusHistory?.[ord.statusHistory.length - 1]?.note;
+          setFailedOrder({
+            orderId: ord._id,
+            orderNumber: ord.orderNumber,
+            totalAmount: ord.totalAmount,
+            reason: lastNote || 'Payment was not completed.',
+            placedAt,
+            items: (ord.items || []).map((i: any) => ({
+              productName: i.productName,
+              sizeLabel: i.sizeLabel,
+              quantity: i.quantity,
+              lineTotal: i.lineTotal
+            })),
+            addressSummary: ord.shippingAddress
+              ? `${ord.shippingAddress.fullName}, ${ord.shippingAddress.city} - ${ord.shippingAddress.pincode}`
+              : '',
+            prefill: {
+              name: ord.shippingAddress?.fullName || '',
+              email: ord.customerEmail || '',
+              contact: ord.customerPhone || ''
+            }
+          });
+        }
+      })
+      .catch(() => {});
+  }, [showToast]);
+
+  const fillAddress = (addr: Address) => {
+    setValue('fullName', addr.fullName);
+    setValue('phone', addr.phone);
+    setValue('line1', addr.line1);
+    setValue('line2', addr.line2 || '');
+    setValue('landmark', addr.landmark || '');
+    setValue('city', addr.city);
+    setValue('state', addr.state);
+    setValue('pincode', addr.pincode);
+  };
+
+  useEffect(() => {
+    if (!cart.items.length) return;
+    apiFetch<{ data: any }>('/checkout/quote', {
+      method: 'POST',
+      body: JSON.stringify({
+        items: cart.items.map((i) => ({ variantId: i.variant._id, quantity: i.quantity })),
+        couponCode: cart.couponCode,
+        state: watchedState,
+        pincode: watchedPincode
+      })
+    })
+      .then((res) => setQuote(res.data))
+      .catch(() => {});
+  }, [cart.items, cart.couponCode, watchedState, watchedPincode]);
+
+  const launchRazorpayCheckout = (
+    order: { _id: string; orderNumber: string; totalAmount: number },
+    razorpayOrder: { id: string; amount: number; currency: string; keyId: string; mode: string },
+    prefill: { name: string; email: string; contact: string }
+  ) => {
+    if (!window.Razorpay) {
+      setGatewayNotice('Razorpay checkout script is loading. Please try again in a moment.');
+      setProcessing(false);
+      return;
+    }
+
+    latestFailureRef.current = null;
+
+    const rzp = new window.Razorpay({
+      key: razorpayOrder.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      name: 'ASTAR PERFUME',
+      description: `Order ${order.orderNumber}`,
+      order_id: razorpayOrder.id,
+      prefill,
+      theme: { color: '#111111' },
+      handler: async (response: {
+        razorpay_order_id: string;
+        razorpay_payment_id: string;
+        razorpay_signature: string;
+      }) => {
+        try {
+          latestFailureRef.current = null;
+          setFailedOrder(null);
+          await apiFetch('/checkout/verify-payment', {
+            method: 'POST',
+            body: JSON.stringify({
+              orderId: order._id,
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature
+            })
+          });
+          setConfirmedOrder({
+            orderNumber: order.orderNumber,
+            totalAmount: order.totalAmount,
+            paymentId: response.razorpay_payment_id,
+            contact: prefill.email || prefill.contact
+          });
+          await refreshCart();
+          showToast('Payment verified! Order confirmed.');
+        } catch (err: any) {
+          setFailedOrder({
+            orderId: order._id,
+            orderNumber: order.orderNumber,
+            totalAmount: order.totalAmount,
+            reason: err.message || 'Payment verification failed',
+            paymentId: response.razorpay_payment_id,
+            prefill
+          });
+          showToast(err.message || 'Payment verification failed', 'error');
+        } finally {
+          setProcessing(false);
+        }
+      },
+      modal: {
+        ondismiss: () => {
+          setProcessing(false);
+          if (latestFailureRef.current) {
+            showToast(
+              `Payment not completed (${latestFailureRef.current.reason}). Click Retry Payment below.`,
+              'error'
+            );
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            showToast('Payment window closed. Your bag is saved whenever you are ready.', 'info');
+          }
+        }
+      }
+    });
+
+    rzp.on('payment.failed', async (resp: any) => {
+      const failureReason = resp?.error?.description || resp?.error?.reason || 'Payment declined by bank';
+      const failureCode = resp?.error?.code || '';
+      const failedPayId = resp?.error?.metadata?.payment_id || '';
+      const failedRzpOrderId = resp?.error?.metadata?.order_id || razorpayOrder.id;
+
+      const failureInfo = {
+        orderId: order._id,
+        orderNumber: order.orderNumber,
+        totalAmount: order.totalAmount,
+        reason: failureReason,
+        paymentId: failedPayId,
+        placedAt: new Date().toISOString(),
+        items: cart.items.map((i) => ({
+          productName: i.product.name,
+          sizeLabel: i.variant.sizeLabel,
+          quantity: i.quantity,
+          lineTotal: i.lineTotal
+        })),
+        addressSummary: `${prefill.name}, ${watch('city') || ''} - ${watch('pincode') || ''}`.replace(/,\s*-/, ' -'),
+        prefill
+      };
+      latestFailureRef.current = failureInfo;
+      setFailedOrder(failureInfo);
+      setProcessing(false);
+
+      // Sync failed attempt silently in background without covering Razorpay's retry modal with a toast
+      try {
+        await apiFetch('/checkout/payment-failed', {
+          method: 'POST',
+          body: JSON.stringify({
+            orderId: order._id,
+            razorpayOrderId: failedRzpOrderId,
+            razorpayPaymentId: failedPayId,
+            reason: failureReason,
+            code: failureCode
+          })
+        });
+      } catch {
+        // non-blocking telemetry/status sync fallback
+      }
+    });
+
+    rzp.open();
+  };
+
+  const handleRetryPayment = async () => {
+    if (!failedOrder?.orderId) return;
+    try {
+      setProcessing(true);
+      setGatewayNotice('');
+      const res = await apiFetch<{
+        data: {
+          order: { _id: string; orderNumber: string; totalAmount: number; shippingAddress?: any; customerEmail?: string; customerPhone?: string };
+          razorpayOrder: { id: string; amount: number; currency: string; keyId: string; mode: string };
+        };
+      }>('/checkout/retry-order', {
+        method: 'POST',
+        body: JSON.stringify({ orderId: failedOrder.orderId })
+      });
+
+      const { order, razorpayOrder } = res.data;
+      const prefill = failedOrder.prefill || {
+        name: order.shippingAddress?.fullName || watch('fullName') || 'Customer',
+        email: order.customerEmail || watch('email') || '',
+        contact: order.customerPhone || watch('phone') || ''
+      };
+      launchRazorpayCheckout(order, razorpayOrder, prefill);
+    } catch (err: any) {
+      setProcessing(false);
+      showToast(err.message || 'Could not initiate retry', 'error');
+    }
+  };
+
+  const onSubmit = async (form: CheckoutForm) => {
+    if (!cart.items.length) {
+      showToast('Your bag is empty', 'error');
+      return;
+    }
+
+    try {
+      setProcessing(true);
+      setFailedOrder(null);
+      latestFailureRef.current = null;
+      setGatewayNotice('');
+      const idempotencyKey = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      const orderRes = await apiFetch<{
+        data: {
+          order: { _id: string; orderNumber: string; totalAmount: number };
+          razorpayOrder: { id: string; amount: number; currency: string; keyId: string; mode: string };
+        };
+      }>('/checkout/create-order', {
+        method: 'POST',
+        body: JSON.stringify({
+          items: cart.items.map((i) => ({ variantId: i.variant._id, quantity: i.quantity })),
+          shippingAddress: {
+            fullName: form.fullName,
+            phone: form.phone,
+            email: form.email,
+            line1: form.line1,
+            line2: form.line2 || '',
+            landmark: form.landmark || '',
+            city: form.city,
+            state: form.state,
+            pincode: form.pincode,
+            country: 'India'
+          },
+          couponCode: cart.couponCode || '',
+          noReturnAcknowledged: true,
+          idempotencyKey
+        })
+      });
+
+      const { order, razorpayOrder } = orderRes.data;
+      launchRazorpayCheckout(order, razorpayOrder, {
+        name: form.fullName,
+        email: form.email,
+        contact: form.phone
+      });
+    } catch (err: any) {
+      setProcessing(false);
+      if (err.code === 'RAZORPAY_NOT_CONFIGURED') {
+        setGatewayNotice(
+          'Online payments are temporarily unavailable. Please try again shortly or contact our support concierge on WhatsApp.'
+        );
+      }
+      showToast(err.message || 'Checkout failed', 'error');
+    }
+  };
+
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-5rem)] flex items-center justify-center px-4">
+        <p className="font-label text-[11px] uppercase tracking-[0.2em] text-[#777777]">
+          {authLoading ? 'Preparing secure checkout...' : 'Redirecting to sign in...'}
+        </p>
+      </div>
+    );
+  }
+
+  if (confirmedOrder) {
+    const trackHref = confirmedOrder.contact
+      ? `/track-order?orderNumber=${encodeURIComponent(confirmedOrder.orderNumber)}&contact=${encodeURIComponent(confirmedOrder.contact)}`
+      : `/track-order?orderNumber=${encodeURIComponent(confirmedOrder.orderNumber)}`;
+
+    return (
+      <div className="min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-5rem)] flex items-center justify-center px-4 py-8 sm:py-12 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 24, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.32, ease: 'easeOut' }}
+          className="w-full max-w-xl bg-white border border-[#E8E3DA] rounded-[28px] p-6 sm:p-10 shadow-sm space-y-5"
+        >
+          <motion.div
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 22, delay: 0.08 }}
+            className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto"
+          >
+            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+          </motion.div>
+          <div>
+            <p className="font-label text-[10px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium">
+              Order Confirmed
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-normal mt-1 text-[#111111]">
+              Thank You for Your Order
+            </h1>
+          </div>
+          <p className="text-sm text-[#555555] leading-relaxed">
+            Order <strong className="text-[#111111]">{confirmedOrder.orderNumber}</strong> ({formatINR(confirmedOrder.totalAmount)}) is confirmed and preparing for dispatch. A confirmation email with your PDF invoice has been sent.
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+            <Link
+              href={trackHref}
+              className="px-7 py-3 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors"
+            >
+              Track Order
+            </Link>
+            <Link
+              href="/shop"
+              className="px-7 py-3 rounded-full border border-[#E8E3DA] font-label text-[11px] font-semibold uppercase tracking-[0.18em] text-[#111111] hover:border-[#C6A46A] transition-colors"
+            >
+              Continue Shopping
+            </Link>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (failedOrder) {
+    const retryRemainingMs = failedOrder.placedAt
+      ? Math.max(0, new Date(failedOrder.placedAt).getTime() + RETRY_WINDOW_MS - nowMs)
+      : RETRY_WINDOW_MS;
+    const canRetry = retryRemainingMs > 0;
+
+    return (
+      <div className="min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-5rem)] flex items-center justify-center px-4 py-8 sm:py-12">
+        <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
+
+        <motion.div
+          initial={{ opacity: 0, y: 20, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="w-full max-w-lg bg-white border border-[#E8E3DA] rounded-[28px] p-6 sm:p-8 shadow-sm space-y-6"
+        >
+          <div className="flex items-start gap-3.5">
+            <div className="w-11 h-11 rounded-full bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
+              <AlertCircle className="w-5 h-5 text-red-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-label text-[10px] uppercase tracking-[0.22em] text-red-600 font-semibold">
+                  Payment Incomplete
+                </p>
+                <span className="font-label text-[10px] uppercase tracking-wider text-[#777777]">
+                  {failedOrder.orderNumber}
+                </span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-3xl font-normal text-[#111111] mt-1">
+                {canRetry ? 'Complete Your Payment' : 'Payment Window Closed'}
+              </h1>
+              <p className="text-xs sm:text-sm text-red-700 mt-1.5">{failedOrder.reason}</p>
+            </div>
+          </div>
+
+          {/* Clean Order & Countdown Box */}
+          <div className="rounded-2xl bg-[#F8F6F1] border border-[#E8E3DA] p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between border-b border-[#E8E3DA] pb-2.5">
+              <span className="text-[#777777]">Order Total</span>
+              <span className="text-base font-semibold text-[#111111]">
+                {formatINR(failedOrder.totalAmount)}
+              </span>
+            </div>
+
+            {failedOrder.items && failedOrder.items.length > 0 && (
+              <div className="space-y-1.5">
+                {failedOrder.items.map((item, idx) => (
+                  <div key={idx} className="flex justify-between gap-2 text-[#4A443B]">
+                    <span className="truncate">
+                      {item.productName} ({item.sizeLabel}) × {item.quantity}
+                    </span>
+                    <span className="font-medium shrink-0">{formatINR(item.lineTotal)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {failedOrder.addressSummary && (
+              <p className="text-[#777777] border-t border-[#E8E3DA] pt-2.5">
+                Deliver to: <span className="text-[#111111]">{failedOrder.addressSummary}</span>
+              </p>
+            )}
+
+            <div className="border-t border-[#E8E3DA] pt-2.5 flex items-center justify-between">
+              <span className="text-[#777777]">{canRetry ? 'Time left' : 'Status'}</span>
+              {canRetry ? (
+                <span className="font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                  {formatCountdown(retryRemainingMs)}
+                </span>
+              ) : (
+                <span className="font-semibold text-[#777777]">Expired</span>
+              )}
+            </div>
+          </div>
+
+          <p className="text-xs text-[#777777] leading-relaxed">
+            {canRetry
+              ? 'No money was charged. Choose UPI, Card, or Net Banking on the next screen.'
+              : 'The 15-minute retry window has ended. Please return to checkout to place a fresh order.'}
+          </p>
+
+          <div className="space-y-2.5">
+            {canRetry ? (
+              <button
+                type="button"
+                disabled={processing}
+                onClick={handleRetryPayment}
+                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {processing ? 'Opening Payment...' : `Pay ${formatINR(failedOrder.totalAmount)} Now`}
+              </button>
+            ) : (
+              <Link
+                href="/shop"
+                className="block w-full text-center py-3.5 px-6 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors"
+              >
+                Continue Shopping
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setFailedOrder(null);
+                if (typeof window !== 'undefined' && window.location.search.includes('retryOrderId')) {
+                  window.history.replaceState({}, '', '/checkout');
+                }
+              }}
+              className="w-full py-2.5 text-center text-xs text-[#777777] hover:text-[#111111] underline cursor-pointer"
+            >
+              Back to Checkout Details
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E8E3DA] pb-5 mb-8">
+        <div>
+          <p className="font-label text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium">Checkout</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-normal mt-1">Delivery &amp; Payment</h1>
+        </div>
+        <div className="inline-flex items-center gap-2 text-xs px-3.5 py-2 rounded-full bg-white border border-[#E8E3DA] w-fit">
+          <Lock className="w-3.5 h-3.5 text-[#C6A46A] shrink-0" />
+          <span>Secure Checkout</span>
+        </div>
+      </div>
+
+      {gatewayNotice && (
+        <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-900">
+          {gatewayNotice}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+        <form onSubmit={handleSubmit(onSubmit)} className="lg:col-span-2 space-y-6">
+          {/* Saved Addresses */}
+          {savedAddresses.length > 0 && (
+            <div className="bg-white border border-[#E8E3DA] rounded-2xl p-5">
+              <p className="font-label text-[10px] uppercase tracking-[0.2em] font-semibold text-[#C6A46A] mb-3">Saved Addresses</p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {savedAddresses.map((addr) => (
+                  <button
+                    key={addr._id}
+                    type="button"
+                    onClick={() => fillAddress(addr)}
+                    className="p-3 rounded-xl border border-[#E8E3DA] text-left hover:border-[#C6A46A] text-xs"
+                  >
+                    <p className="font-semibold">{addr.label} — {addr.fullName}</p>
+                    <p className="text-[#777777] mt-0.5">{addr.line1}, {addr.city} - {addr.pincode}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Delivery Details */}
+          <div className="bg-white border border-[#E8E3DA] rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-[#F0ECE4] pb-3">
+              <MapPin className="w-4 h-4 text-[#C6A46A] shrink-0" />
+              <h2 className="font-display text-2xl font-normal">Delivery Details</h2>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium mb-1">Full Name *</label>
+                <input {...register('fullName')} className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+                {errors.fullName && <p className="text-xs text-red-600 mt-1">{errors.fullName.message}</p>}
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Email Address *</label>
+                <input {...register('email')} type="email" className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+                {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email.message}</p>}
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Mobile Number *</label>
+                <input {...register('phone')} placeholder="10-digit mobile" className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+                {errors.phone && <p className="text-xs text-red-600 mt-1">{errors.phone.message}</p>}
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Delivery Pincode *</label>
+                <input {...register('pincode')} placeholder="6-digit Indian pincode" className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+                {errors.pincode && <p className="text-xs text-red-600 mt-1">{errors.pincode.message}</p>}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium mb-1">Address Line 1 *</label>
+              <input {...register('line1')} placeholder="House/Flat No, Building, Street" className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+              {errors.line1 && <p className="text-xs text-red-600 mt-1">{errors.line1.message}</p>}
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium mb-1">Address Line 2</label>
+                <input {...register('line2')} placeholder="Area / Colony" className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Landmark</label>
+                <input {...register('landmark')} className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Indian State / UT *</label>
+                <LuxurySelect
+                  value={watchedState || ''}
+                  onChange={(val) => {
+                    const changed = val !== watchedState;
+                    setValue('state', val, { shouldValidate: true });
+                    if (changed) setValue('city', '', { shouldValidate: false });
+                  }}
+                  placeholder="Select State / UT"
+                  className="w-full"
+                  ariaLabel="Indian State or Union Territory"
+                  options={INDIAN_STATE_OPTIONS}
+                />
+                {errors.state && <p className="text-xs text-red-600 mt-1">{errors.state.message}</p>}
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">City *</label>
+                <IndianCityInput
+                  stateName={watchedState || ''}
+                  value={watchedCity || ''}
+                  onChange={(val) => setValue('city', val, { shouldValidate: true })}
+                  placeholder="Select or type Indian city"
+                />
+                {errors.city && <p className="text-xs text-red-600 mt-1">{errors.city.message}</p>}
+              </div>
+            </div>
+          </div>
+
+          {/* Terms & Conditions Agreement */}
+          <div className="bg-white border border-[#E8E3DA] rounded-2xl p-5">
+            <label className="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm text-[#111111]">
+              <input type="checkbox" {...register('noReturnAcknowledged')} className="mt-1 accent-[#111111] shrink-0" />
+              <span className="leading-relaxed">
+                I agree to the{' '}
+                <Link href="/terms" className="underline font-medium hover:text-[#C6A46A]">
+                  Terms &amp; Conditions
+                </Link>{' '}
+                and{' '}
+                <Link href="/no-return-policy" className="underline font-medium hover:text-[#C6A46A]">
+                  No-Return Policy
+                </Link>
+                .
+              </span>
+            </label>
+            {errors.noReturnAcknowledged && (
+              <p className="text-xs text-red-700 font-semibold mt-2">{errors.noReturnAcknowledged.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <button
+              type="submit"
+              disabled={processing || cart.items.length === 0}
+              className="w-full py-4 px-5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-40 text-center cursor-pointer"
+            >
+              {processing
+                ? 'Opening Razorpay Checkout...'
+                : `Proceed to Payment (${formatINR(quote?.totalAmount ?? cart.totalAmount)})`}
+            </button>
+            <p className="text-center text-[11px] text-[#777777]">
+              Pay securely via UPI, Cards, or Net Banking.
+            </p>
+          </div>
+        </form>
+
+        {/* Order Review */}
+        <aside className="bg-white border border-[#E8E3DA] rounded-2xl p-5 sm:p-6 h-fit space-y-4 lg:sticky lg:top-24">
+          <h2 className="font-display text-2xl font-normal">Order Summary</h2>
+          <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+            {cart.items.map((item) => (
+              <div key={item.variant._id} className="flex items-center justify-between gap-3 text-xs border-b border-[#F0ECE4] pb-2.5">
+                <div className="min-w-0">
+                  <p className="font-medium truncate">{item.product.name}</p>
+                  <p className="text-[#777777]">{item.variant.sizeLabel} × {item.quantity}</p>
+                </div>
+                <span className="font-medium shrink-0">{formatINR(item.lineTotal)}</span>
+              </div>
+            ))}
+          </div>
+
+          <dl className="space-y-2 text-sm border-t border-[#E8E3DA] pt-4">
+            <div className="flex justify-between">
+              <dt className="text-[#777777]">Subtotal</dt>
+              <dd>{formatINR(quote?.subtotal ?? cart.subtotal)}</dd>
+            </div>
+            {(quote?.discountAmount ?? cart.discountAmount) > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <dt>Discount ({cart.couponCode})</dt>
+                <dd>-{formatINR(quote?.discountAmount ?? cart.discountAmount)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <dt className="text-[#777777]">Shipping</dt>
+              <dd>
+                {(quote?.shippingCharge ?? cart.shippingCharge) === 0
+                  ? 'FREE'
+                  : formatINR(quote?.shippingCharge ?? cart.shippingCharge)}
+              </dd>
+            </div>
+            {quote?.gstEnabled && (quote?.taxAmount ?? 0) > 0 && (
+              <div className="flex justify-between text-xs text-[#777777]">
+                <dt>
+                  {quote.taxInclusive === false ? 'GST' : 'Included GST'} ({quote.taxRate || 18}%)
+                </dt>
+                <dd>{formatINR(quote.taxAmount)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between font-semibold text-base border-t border-[#E8E3DA] pt-3">
+              <dt>Total Payable</dt>
+              <dd>{formatINR(quote?.totalAmount ?? cart.totalAmount)}</dd>
+            </div>
+          </dl>
+
+          <div className="p-3 rounded-xl bg-[#F8F6F1] border border-[#E8E3DA] text-[11px] text-[#777777]">
+            Sealed original bottles • Insured Pan-India delivery
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

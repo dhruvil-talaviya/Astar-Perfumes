@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #111111;
+  --color-ivory: #F8F6F1;
+  --color-champagne: #C6A46A;
+  --color-champagne-muted: #9E7E49;
+  --color-pure-white: #FFFFFF;
+  --color-muted-ink: #777777;
+  --color-stone-border: #E8E3DA;
+
+  /* Backward-compatible semantic aliases */
+  --color-warm-white: #F8F6F1;
+  --color-charcoal: #111111;
+  --color-gold: #C6A46A;
+  --color-gold-dark: #9E7E49;
+  --color-beige: #EAE5DC;
+  --color-deep-black: #111111;
+
+  --font-brand: var(--font-cinzel), Georgia, serif;
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-label: var(--font-montserrat), system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #F8F6F1;
+    color: #111111;
+    overflow-x: clip;
+    max-width: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-dm-sans), system-ui, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-cormorant), Georgia, serif;
+    letter-spacing: -0.01em;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+    -webkit-text-fill-color: #111111;
+    caret-color: #111111;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+
+  footer input:-webkit-autofill,
+  footer input:-webkit-autofill:hover,
+  footer input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #1b1b1b inset;
+    -webkit-text-fill-color: #ffffff;
+    caret-color: #ffffff;
+  }
+}
+
+.font-brand {
+  font-family: var(--font-cinzel), Georgia, serif;
+}
+
+.font-display {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+.font-label {
+  font-family: var(--font-montserrat), system-ui, sans-serif;
+}
+
+.luxury-card {
+  background: #FFFFFF;
+  border: 1px solid #E8E3DA;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease, border-color 320ms ease;
+}
+
+.luxury-card:hover {
+  transform: translateY(-4px);
+  border-color: #C6A46A;
+  box-shadow: 0 22px 45px -20px rgba(17, 17, 17, 0.14);
+}
+
+@keyframes luxuryMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-luxury-marquee {
+  display: flex;
+  width: max-content;
+  animation: luxuryMarquee 38s linear infinite;
+}
+
+.animate-luxury-marquee:hover {
+  animation-play-state: paused;
+}

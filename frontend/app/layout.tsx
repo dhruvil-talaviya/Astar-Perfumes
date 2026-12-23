@@ -1,0 +1,93 @@
+import type { Metadata } from 'next';
+import { Cinzel, Cormorant_Garamond, DM_Sans, Montserrat } from 'next/font/google';
+import './globals.css';
+import { StoreProvider } from '@/context/StoreContext';
+import { StorefrontChrome } from '@/components/StorefrontChrome';
+
+const cinzel = Cinzel({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-cinzel',
+  display: 'swap'
+});
+
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-cormorant',
+  display: 'swap'
+});
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-montserrat',
+  display: 'swap'
+});
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-dm-sans',
+  display: 'swap'
+});
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfumes.com';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'ASTAR PERFUME — Discover Your Signature Scent',
+    template: '%s | ASTAR PERFUME'
+  },
+  description:
+    'ASTAR PERFUME — The Art of Fragrance. Discover luxury multi-brand Eau de Parfums, Extraits, and Oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano.',
+  icons: {
+    icon: [
+      { url: '/brand/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/brand/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/brand/favicon-192x192.png', sizes: '192x192', type: 'image/png' }
+    ],
+    shortcut: '/brand/favicon-48x48.png',
+    apple: [{ url: '/brand/favicon-192x192.png', sizes: '192x192', type: 'image/png' }]
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: siteUrl,
+    siteName: 'ASTAR PERFUME',
+    title: 'ASTAR PERFUME — Discover Your Signature Scent',
+    description: 'Timeless elegance and authentic multi-brand luxury fragrances delivered across India.'
+  },
+  robots: { index: true, follow: true }
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const orgSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'ASTAR PERFUME',
+    url: siteUrl,
+    logo: `${siteUrl}/brand/astar-logo.svg`,
+    slogan: 'Discover Your Signature Scent.'
+  };
+
+  return (
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${cinzel.variable} ${cormorant.variable} ${montserrat.variable} ${dmSans.variable}`}
+    >
+      <body className="min-h-screen flex flex-col bg-[#F8F6F1] text-[#111111]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+        />
+        <StoreProvider>
+          <StorefrontChrome>{children}</StorefrontChrome>
+        </StoreProvider>
+      </body>
+    </html>
+  );
+}

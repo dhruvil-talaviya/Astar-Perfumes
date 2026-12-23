@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" fill="none">
+  <defs>
+    <linearGradient id="bgA" x1="0" y1="0" x2="400" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8F6F1"/>
+      <stop offset="100%" stop-color="#EDE5D8"/>
+    </linearGradient>
+    <linearGradient id="goldCap" x1="120" y1="90" x2="280" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7CFA4"/>
+      <stop offset="50%" stop-color="#C6A46A"/>
+      <stop offset="100%" stop-color="#9A7943"/>
+    </linearGradient>
+    <linearGradient id="glassShoulder" x1="80" y1="300" x2="320" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#272420"/>
+      <stop offset="100%" stop-color="#111111"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bgA)"/>
+  <circle cx="200" cy="180" r="110" fill="#C6A46A" opacity="0.1"/>
+  <!-- Fine mist spray arc -->
+  <circle cx="255" cy="158" r="2.2" fill="#C6A46A" opacity="0.65"/>
+  <circle cx="272" cy="150" r="1.8" fill="#C6A46A" opacity="0.5"/>
+  <circle cx="275" cy="166" r="1.6" fill="#C6A46A" opacity="0.45"/>
+  <circle cx="292" cy="144" r="1.4" fill="#C6A46A" opacity="0.35"/>
+  <circle cx="294" cy="158" r="1.5" fill="#C6A46A" opacity="0.3"/>
+  <circle cx="292" cy="173" r="1.2" fill="#C6A46A" opacity="0.25"/>
+  <!-- Atomizer head -->
+  <rect x="164" y="130" width="72" height="62" rx="6" fill="url(#goldCap)" stroke="#8F6E39" stroke-width="1"/>
+  <rect x="228" y="149" width="12" height="18" rx="3" fill="#111111"/>
+  <circle cx="234" cy="158" r="3" fill="#C6A46A"/>
+  <!-- Collar -->
+  <rect x="148" y="192" width="104" height="38" rx="4" fill="#B5935A" stroke="#8F6E39" stroke-width="1"/>
+  <line x1="148" y1="211" x2="252" y2="211" stroke="#F8F6F1" stroke-opacity="0.35" stroke-width="1"/>
+  <!-- Glass shoulder zoom -->
+  <path d="M60 320 C60 260 110 230 155 230 L245 230 C290 230 340 260 340 320 L340 465 L60 465 Z" fill="url(#glassShoulder)" stroke="#C6A46A" stroke-width="1.5"/>
+  <rect x="82" y="275" width="12" height="170" rx="6" fill="#FFFFFF" opacity="0.09"/>
+  <rect x="82" y="340" width="236" height="72" rx="6" fill="#F8F6F1" stroke="#C6A46A" stroke-width="1"/>
+  <text x="200" y="370" text-anchor="middle" font-family="Georgia, serif" font-size="13" letter-spacing="3.5" fill="#111111">PRECISION ATOMIZER</text>
+  <text x="200" y="392" text-anchor="middle" font-family="sans-serif" font-size="8.5" letter-spacing="2.2" fill="#777777">MICRO-MIST DIFFUSION NOZZLE</text>
+</svg>
