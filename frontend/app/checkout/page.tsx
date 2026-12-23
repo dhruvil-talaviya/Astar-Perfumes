@@ -15,6 +15,7 @@ import {
   MapPin,
   RotateCcw
 } from 'lucide-react';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import { useStore } from '@/context/StoreContext';
 import { apiFetch } from '@/lib/api';
 import { formatINR } from '@/lib/format';
@@ -47,7 +48,7 @@ const checkoutSchema = z.object({
   state: z.string().trim().min(2, 'State is required'),
   pincode: z.string().trim().regex(INDIAN_PINCODE_REGEX, 'Enter a valid 6-digit Indian pincode'),
   noReturnAcknowledged: z.literal(true, {
-    error: 'Please agree to the Terms & Conditions before proceeding to payment.'
+    error: 'Please accept the No-Return Policy before proceeding to payment.'
   })
 });
 
@@ -587,10 +588,16 @@ export default function CheckoutPage() {
                 type="button"
                 disabled={processing}
                 onClick={handleRetryPayment}
-                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full h-[46px] inline-flex items-center justify-center gap-2 px-6 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                {processing ? 'Opening Payment...' : `Pay ${formatINR(failedOrder.totalAmount)} Now`}
+                {processing ? (
+                  <ButtonSpinner />
+                ) : (
+                  <>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Pay {formatINR(failedOrder.totalAmount)} Now
+                  </>
+                )}
               </button>
             ) : (
               <Link
@@ -754,24 +761,34 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Terms & Conditions Agreement */}
-          <div className="bg-white border border-[#E8E3DA] rounded-2xl p-5">
-            <label className="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm text-[#111111]">
-              <input type="checkbox" {...register('noReturnAcknowledged')} className="mt-1 accent-[#111111] shrink-0" />
+          {/* No-Return Policy */}
+          <div className="bg-white border border-[#E8E3DA] rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#9E7E49] font-semibold">
+                  No-Return Policy
+                </p>
+                <p className="text-xs text-[#555555] mt-1 leading-relaxed">
+                  To protect bottle seal integrity and hygiene, confirmed perfume orders are final sale and opened bottles cannot be returned. Damaged, wrong, or missing items remain covered under 48-hour delivery claims.
+                </p>
+              </div>
+            </div>
+            <label className="flex items-start gap-2.5 pt-2 border-t border-[#F1EDE5] cursor-pointer text-xs sm:text-sm text-[#111111]">
+              <input
+                type="checkbox"
+                {...register('noReturnAcknowledged')}
+                className="mt-1 w-4 h-4 accent-[#111111] shrink-0 cursor-pointer"
+              />
               <span className="leading-relaxed">
-                I agree to the{' '}
-                <Link href="/terms" className="underline font-medium hover:text-[#C6A46A]">
-                  Terms &amp; Conditions
-                </Link>{' '}
-                and{' '}
-                <Link href="/no-return-policy" className="underline font-medium hover:text-[#C6A46A]">
+                I understand and accept the{' '}
+                <Link href="/no-return-policy" className="underline font-semibold hover:text-[#C6A46A]">
                   No-Return Policy
                 </Link>
                 .
               </span>
             </label>
             {errors.noReturnAcknowledged && (
-              <p className="text-xs text-red-700 font-semibold mt-2">{errors.noReturnAcknowledged.message}</p>
+              <p role="alert" className="text-xs text-red-700 font-semibold">{errors.noReturnAcknowledged.message}</p>
             )}
           </div>
 
@@ -779,11 +796,9 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={processing || cart.items.length === 0}
-              className="w-full py-4 px-5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-40 text-center cursor-pointer"
+              className="w-full h-[52px] px-5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-60 flex items-center justify-center cursor-pointer"
             >
-              {processing
-                ? 'Opening Razorpay Checkout...'
-                : `Proceed to Payment (${formatINR(quote?.totalAmount ?? cart.totalAmount)})`}
+              {processing ? <ButtonSpinner /> : `Proceed to Payment (${formatINR(quote?.totalAmount ?? cart.totalAmount)})`}
             </button>
             <p className="text-center text-[11px] text-[#777777]">
               Pay securely via UPI, Cards, or Net Banking.

@@ -11,6 +11,7 @@ import { DEFAULT_HERO_SLIDES, type HeroSlide } from '@/lib/heroSlides';
 import { DEFAULT_WEBSITE_SETTINGS, type WebsiteSettings } from '@/lib/websiteSettings';
 import { apiFetch } from '@/lib/api';
 import { useStore } from '@/context/StoreContext';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 interface HomeClientProps {
   brands: Brand[];
@@ -405,9 +406,9 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
             <button
               type="submit"
               disabled={submitting}
-              className="w-fit mx-auto sm:mx-0 px-5 py-2.5 sm:py-3 rounded-none bg-[#111111] text-white font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer whitespace-nowrap"
+              className="w-fit min-w-[116px] h-[40px] mx-auto sm:mx-0 px-5 rounded-none bg-[#111111] text-white font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors flex items-center justify-center cursor-pointer whitespace-nowrap disabled:opacity-70"
             >
-              {submitting ? 'Joining...' : 'Subscribe'}
+              {submitting ? <ButtonSpinner className="w-3.5 h-3.5" /> : 'Subscribe'}
             </button>
           </form>
         </div>

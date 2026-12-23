@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useStore } from '@/context/StoreContext';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 export default function ContactPage() {
   const { showToast, websiteSettings } = useStore();
@@ -148,9 +149,9 @@ export default function ContactPage() {
           <button
             type="submit"
             disabled={sending}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto min-w-[168px] h-[44px] px-8 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-70"
           >
-            {sending ? 'Sending...' : 'Send Message'}
+            {sending ? <ButtonSpinner /> : 'Send Message'}
           </button>
         </form>
       </div>

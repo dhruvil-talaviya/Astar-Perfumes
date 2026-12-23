@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -98,13 +99,13 @@ export function ConfirmDialog({
                 type="button"
                 disabled={loading}
                 onClick={onConfirm}
-                className={`w-full sm:w-auto px-5 py-2.5 rounded-full text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-50 ${
+                className={`w-full sm:w-auto min-w-[110px] h-[38px] px-5 rounded-full text-xs font-semibold text-white transition-colors flex items-center justify-center cursor-pointer disabled:opacity-70 ${
                   variant === 'danger'
                     ? 'bg-red-600 hover:bg-red-700'
                     : 'bg-[#111111] hover:bg-[#C6A46A] hover:text-[#111111]'
                 }`}
               >
-                {loading ? 'Processing...' : confirmLabel}
+                {loading ? <ButtonSpinner className="w-3.5 h-3.5" /> : confirmLabel}
               </button>
             </div>
           </motion.div>

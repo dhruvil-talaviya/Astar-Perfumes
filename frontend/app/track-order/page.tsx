@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { PackageSearch, Truck } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { formatINR, formatISTDate } from '@/lib/format';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 function TrackOrderInner() {
   const searchParams = useSearchParams();
@@ -87,9 +88,15 @@ function TrackOrderInner() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full h-[46px] inline-flex items-center justify-center gap-2 px-5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
           >
-            <PackageSearch className="w-4 h-4" /> {loading ? 'Searching...' : 'Track'}
+            {loading ? (
+              <ButtonSpinner />
+            ) : (
+              <>
+                <PackageSearch className="w-4 h-4" /> Track
+              </>
+            )}
           </button>
         </div>
       </form>

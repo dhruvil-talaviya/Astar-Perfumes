@@ -5,6 +5,7 @@ import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useStore } from '@/context/StoreContext';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 const EXCEPTIONS = [
   { title: 'Damaged Delivery', desc: 'Leakage or broken bottle on arrival' },
@@ -220,9 +221,9 @@ export default function NoReturnPolicyPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto min-w-[160px] h-[44px] px-8 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-70"
             >
-              {submitting ? 'Submitting...' : 'Submit Claim'}
+              {submitting ? <ButtonSpinner /> : 'Submit Claim'}
             </button>
           </form>
         )}

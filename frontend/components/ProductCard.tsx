@@ -6,6 +6,7 @@ import { GitCompare, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types';
 import { formatINR } from '@/lib/format';
 import { useStore } from '@/context/StoreContext';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 export function ProductCard({ product }: { product: Product }) {
   const { addToCart, compareList, toggleCompare } = useStore();
@@ -161,10 +162,16 @@ export function ProductCard({ product }: { product: Product }) {
           type="button"
           disabled={!selected || selected.stockQuantity <= 0 || adding}
           onClick={handleAdd}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#111111] text-white font-label text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          className="w-full sm:w-auto min-w-[104px] h-[34px] inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 rounded-full bg-[#111111] text-white font-label text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
         >
-          <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-          {!selected || selected.stockQuantity <= 0 ? 'Sold Out' : adding ? 'Adding' : 'Add to Bag'}
+          {adding ? (
+            <ButtonSpinner className="w-3.5 h-3.5" />
+          ) : (
+            <>
+              <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              {!selected || selected.stockQuantity <= 0 ? 'Sold Out' : 'Add to Bag'}
+            </>
+          )}
         </button>
       </div>
     </article>

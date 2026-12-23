@@ -5,6 +5,7 @@ import Script from 'next/script';
 import { useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
 import { useStore } from '@/context/StoreContext';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import type { User } from '@/types';
 
 declare global {
@@ -132,9 +133,18 @@ export function GoogleSignInButton({
       </div>
 
       {clientId ? (
-        <div className="flex flex-col items-center w-full">
-          <div ref={containerRef} className="min-h-[44px] flex items-center justify-center w-full" />
-          {loading && <p className="text-xs text-[#6F675C] mt-2">Completing Google sign-in...</p>}
+        <div className="relative flex flex-col items-center w-full min-h-[44px] justify-center">
+          <div
+            ref={containerRef}
+            className={`min-h-[44px] flex items-center justify-center w-full transition-opacity ${
+              loading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+          />
+          {loading && (
+            <div className="absolute inset-0 max-w-[360px] mx-auto rounded-full border border-[#E8E3DA] bg-[#F8F6F1] flex items-center justify-center">
+              <ButtonSpinner className="w-4 h-4 text-[#111111]" />
+            </div>
+          )}
         </div>
       ) : (
         <button

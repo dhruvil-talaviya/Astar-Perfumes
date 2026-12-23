@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api';
 import { useStore } from '@/context/StoreContext';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 export function Footer() {
   const { showToast, websiteSettings } = useStore();
@@ -169,9 +170,9 @@ export function Footer() {
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2.5 rounded-full bg-[#C6A46A] text-[#111111] font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#d6b780] transition-colors disabled:opacity-60 cursor-pointer"
+              className="h-[40px] px-4 rounded-full bg-[#C6A46A] text-[#111111] font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#d6b780] transition-colors flex items-center justify-center disabled:opacity-70 cursor-pointer"
             >
-              {submitting ? 'Joining...' : 'Subscribe'}
+              {submitting ? <ButtonSpinner className="w-3.5 h-3.5" /> : 'Subscribe'}
             </button>
           </form>
         </div>

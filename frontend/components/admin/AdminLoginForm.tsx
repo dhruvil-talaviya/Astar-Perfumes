@@ -6,7 +6,7 @@ import { adminFetch } from '@/lib/adminApi';
 import { getEmailError, getPasswordError } from '@/lib/validation';
 import { useAdminAuth, type AdminStaffUser } from '@/context/AdminAuthContext';
 import { useStore } from '@/context/StoreContext';
-import { PasswordRulesChecklist } from '@/components/ui/PasswordRulesChecklist';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
   const { loginAdmin } = useAdminAuth();
@@ -95,7 +95,7 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
 
           <div>
             <label className="block text-xs uppercase tracking-wider text-[#D6CFC4] font-semibold mb-1.5">
-              Password (6–10 chars, letter, number &amp; @)
+              Password
             </label>
             <div className="relative">
               <input
@@ -107,7 +107,7 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter admin password"
-                className={`w-full pl-4 pr-11 py-3 rounded-xl bg-[#111111] border text-sm text-[#FAF9F6] placeholder-[#6E675C] focus:outline-none ${
+                className={`w-full pl-4 pr-11 py-3 rounded-xl bg-[#111111] border text-base sm:text-sm text-[#FAF9F6] placeholder-[#6E675C] focus:outline-none ${
                   (submitted || password.length > 0) && passwordErr
                     ? 'border-red-500 focus:border-red-400'
                     : 'border-[#353028] focus:border-[#C5A46D]'
@@ -123,20 +123,23 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
               </button>
             </div>
             {(submitted || password.length > 0) && passwordErr && (
-              <p className="text-[11px] text-red-400 mt-1">{passwordErr}</p>
-            )}
-            {(password.length > 0 || submitted) && (
-              <PasswordRulesChecklist password={password} variant="dark" />
+              <p role="alert" className="text-[11px] text-red-400 mt-1">{passwordErr}</p>
             )}
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-full bg-[#C5A46D] text-[#171717] text-xs font-bold uppercase tracking-[0.2em] hover:bg-[#d7b985] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="w-full h-[46px] rounded-full bg-[#C5A46D] text-[#171717] text-xs font-bold uppercase tracking-[0.2em] hover:bg-[#d7b985] transition-colors flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
           >
-            <Lock className="w-3.5 h-3.5" />
-            {loading ? 'Signing In...' : 'Sign In to Admin'}
+            {loading ? (
+              <ButtonSpinner />
+            ) : (
+              <>
+                <Lock className="w-3.5 h-3.5" />
+                Sign In to Admin
+              </>
+            )}
           </button>
         </form>
       </div>

@@ -9,7 +9,7 @@ import { apiFetch } from '@/lib/api';
 import { getEmailError, getPasswordError } from '@/lib/validation';
 import { useStore } from '@/context/StoreContext';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
-import { PasswordRulesChecklist } from '@/components/ui/PasswordRulesChecklist';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import type { User } from '@/types';
 
 interface CustomerAuthCardProps {
@@ -196,14 +196,14 @@ export function CustomerAuthCard({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className={`w-full px-4 py-2.5 border rounded-xl text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none ${
+                className={`w-full px-4 py-2.5 border rounded-xl text-base sm:text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none ${
                   (submitted || email.length > 0) && emailError
                     ? 'border-red-400 focus:border-red-500'
                     : 'border-[#E8E3DA] focus:border-[#C6A46A]'
                 }`}
               />
               {(submitted || email.length > 0) && emailError && (
-                <p className="text-[11px] text-red-600 mt-1">{emailError}</p>
+                <p role="alert" className="text-[11px] text-red-600 mt-1 leading-snug">{emailError}</p>
               )}
             </div>
 
@@ -212,7 +212,7 @@ export function CustomerAuthCard({
                 htmlFor={`${idPrefix}-password`}
                 className="block font-label text-[10px] uppercase tracking-[0.14em] font-semibold text-[#111111] mb-1.5"
               >
-                Password (6–10 chars, letter, number &amp; @)
+                Password
               </label>
               <div className="relative">
                 <input
@@ -227,8 +227,8 @@ export function CustomerAuthCard({
                   }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="e.g. Astar@202"
-                  className={`w-full pl-4 pr-11 py-2.5 border rounded-xl text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none ${
+                  placeholder={activeTab === 'register' ? 'Create password (e.g. Astar@202)' : 'Enter your password'}
+                  className={`w-full pl-4 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none ${
                     (submitted || password.length > 0) && passwordError
                       ? 'border-red-400 focus:border-red-500'
                       : 'border-[#E8E3DA] focus:border-[#C6A46A]'
@@ -244,10 +244,7 @@ export function CustomerAuthCard({
                 </button>
               </div>
               {(submitted || password.length > 0) && passwordError && (
-                <p className="text-[11px] text-red-600 mt-1">{passwordError}</p>
-              )}
-              {(activeTab === 'register' || password.length > 0 || submitted) && (
-                <PasswordRulesChecklist password={password} />
+                <p role="alert" className="text-[11px] text-red-600 mt-1 leading-snug">{passwordError}</p>
               )}
             </div>
 
@@ -266,15 +263,9 @@ export function CustomerAuthCard({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full h-[46px] rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-70 flex items-center justify-center cursor-pointer"
             >
-              {loading
-                ? activeTab === 'register'
-                  ? 'Creating Account...'
-                  : 'Signing In...'
-                : activeTab === 'register'
-                ? 'Create Account'
-                : 'Sign In'}
+              {loading ? <ButtonSpinner /> : activeTab === 'register' ? 'Create Account' : 'Sign In'}
             </button>
           </motion.form>
         </AnimatePresence>

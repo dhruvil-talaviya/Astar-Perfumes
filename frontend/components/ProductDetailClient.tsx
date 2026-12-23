@@ -20,6 +20,7 @@ import { useStore } from '@/context/StoreContext';
 import { apiFetch } from '@/lib/api';
 import { ProductCard } from '@/components/ProductCard';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 interface ReviewItem {
   _id: string;
@@ -338,19 +339,25 @@ export function ProductDetailClient({
               type="button"
               disabled={!selected || selected.stockQuantity <= 0 || adding || buyingNow}
               onClick={handleAddToCart}
-              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#111111] text-[#F8F6F1] font-label text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-40 cursor-pointer"
+              className="flex-1 min-w-[140px] h-[48px] inline-flex items-center justify-center gap-2 px-5 rounded-full bg-[#111111] text-[#F8F6F1] font-label text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-50 cursor-pointer"
             >
-              <ShoppingBag className="w-4 h-4" />
-              {!selected || selected.stockQuantity <= 0 ? 'Out of Stock' : adding ? 'Adding...' : 'Add to Bag'}
+              {adding ? (
+                <ButtonSpinner />
+              ) : (
+                <>
+                  <ShoppingBag className="w-4 h-4" />
+                  {!selected || selected.stockQuantity <= 0 ? 'Out of Stock' : 'Add to Bag'}
+                </>
+              )}
             </button>
 
             <button
               type="button"
               disabled={!selected || selected.stockQuantity <= 0 || adding || buyingNow}
               onClick={handleBuyNow}
-              className="flex-1 min-w-[130px] inline-flex items-center justify-center px-5 py-3.5 rounded-full bg-[#C6A46A] text-[#111111] font-label text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#d7b87e] transition-colors disabled:opacity-40 cursor-pointer"
+              className="flex-1 min-w-[130px] h-[48px] inline-flex items-center justify-center px-5 rounded-full bg-[#C6A46A] text-[#111111] font-label text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#d7b87e] transition-colors disabled:opacity-50 cursor-pointer"
             >
-              {buyingNow ? 'Opening Checkout...' : 'Buy Now'}
+              {buyingNow ? <ButtonSpinner /> : 'Buy Now'}
             </button>
 
             <button
@@ -500,9 +507,9 @@ export function ProductDetailClient({
               <button
                 type="submit"
                 disabled={submittingReview}
-                className="px-5 py-2 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold uppercase tracking-wider"
+                className="min-w-[140px] h-[38px] inline-flex items-center justify-center px-5 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold uppercase tracking-wider cursor-pointer disabled:opacity-60"
               >
-                {submittingReview ? 'Submitting...' : 'Submit Review'}
+                {submittingReview ? <ButtonSpinner className="w-3.5 h-3.5" /> : 'Submit Review'}
               </button>
             </form>
           </div>

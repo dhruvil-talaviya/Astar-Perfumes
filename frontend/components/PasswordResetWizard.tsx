@@ -8,7 +8,7 @@ import { Check, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { getEmailError, getPasswordError } from '@/lib/validation';
 import { useStore } from '@/context/StoreContext';
-import { PasswordRulesChecklist } from '@/components/ui/PasswordRulesChecklist';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
 type ResetStep = 'email' | 'otp' | 'password';
 
@@ -226,16 +226,19 @@ export function PasswordResetWizard({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full pl-10 pr-4 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
+                      className="w-full pl-10 pr-4 py-2.5 border border-[#E8E3DA] rounded-xl text-base sm:text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
                     />
                   </div>
+                  {email.length > 0 && getEmailError(email) && (
+                    <p role="alert" className="text-[11px] text-red-600 mt-1">{getEmailError(email)}</p>
+                  )}
                 </div>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3.5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full h-[46px] rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-70"
                 >
-                  {submitting ? 'Sending OTP...' : 'Continue'}
+                  {submitting ? <ButtonSpinner /> : 'Continue'}
                 </button>
               </motion.form>
             )}
@@ -279,9 +282,9 @@ export function PasswordResetWizard({
                 <button
                   type="submit"
                   disabled={submitting || otp.length !== 4}
-                  className="w-full py-3.5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full h-[46px] rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
                 >
-                  {submitting ? 'Verifying OTP...' : 'Continue'}
+                  {submitting ? <ButtonSpinner /> : 'Continue'}
                 </button>
                 <div className="flex items-center justify-between text-xs pt-1">
                   <button
@@ -325,7 +328,7 @@ export function PasswordResetWizard({
                     htmlFor="reset-new-password"
                     className="block font-label text-[10px] uppercase tracking-[0.14em] font-semibold text-[#111111] mb-1.5"
                   >
-                    New Password (6–10 chars, letter, number &amp; @)
+                    New Password
                   </label>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-[#999999] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -338,8 +341,12 @@ export function PasswordResetWizard({
                       autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="e.g. Astar@202"
-                      className="w-full pl-10 pr-11 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
+                      placeholder="6–10 chars, e.g. Astar@202"
+                      className={`w-full pl-10 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-white focus:outline-none ${
+                        password.length > 0 && getPasswordError(password)
+                          ? 'border-red-400 focus:border-red-500'
+                          : 'border-[#E8E3DA] focus:border-[#C6A46A]'
+                      }`}
                     />
                     <button
                       type="button"
@@ -350,7 +357,9 @@ export function PasswordResetWizard({
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  <PasswordRulesChecklist password={password} />
+                  {password.length > 0 && getPasswordError(password) && (
+                    <p role="alert" className="text-[11px] text-red-600 mt-1">{getPasswordError(password)}</p>
+                  )}
                 </div>
 
                 <div>
@@ -372,7 +381,7 @@ export function PasswordResetWizard({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter new password"
-                      className={`w-full pl-10 pr-11 py-2.5 border rounded-xl text-sm bg-white focus:outline-none ${
+                      className={`w-full pl-10 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-white focus:outline-none ${
                         passwordsMismatch
                           ? 'border-red-400 focus:border-red-500'
                           : 'border-[#E8E3DA] focus:border-[#C6A46A]'
@@ -395,9 +404,9 @@ export function PasswordResetWizard({
                 <button
                   type="submit"
                   disabled={submitting || passwordsMismatch}
-                  className="w-full py-3.5 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full h-[46px] rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors flex items-center justify-center cursor-pointer disabled:opacity-50"
                 >
-                  {submitting ? 'Updating Password...' : 'Change Password'}
+                  {submitting ? <ButtonSpinner /> : 'Change Password'}
                 </button>
               </motion.form>
             )}
