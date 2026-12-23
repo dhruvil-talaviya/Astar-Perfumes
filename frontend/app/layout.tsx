@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Cinzel, Cormorant_Garamond, DM_Sans, Montserrat } from 'next/font/google';
 import './globals.css';
 import { StoreProvider } from '@/context/StoreContext';
@@ -34,6 +35,7 @@ const dmSans = DM_Sans({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
+const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-ND2CD5JM';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -80,6 +82,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${cinzel.variable} ${cormorant.variable} ${montserrat.variable} ${dmSans.variable}`}
     >
       <body className="min-h-screen flex flex-col bg-[#F8F6F1] text-[#111111]">
+        <Script
+          id="gtm-script"
+          src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
+          strategy="beforeInteractive"
+        />
+        <Script id="gtm-datalayer" strategy="beforeInteractive">
+          {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}
+        </Script>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
