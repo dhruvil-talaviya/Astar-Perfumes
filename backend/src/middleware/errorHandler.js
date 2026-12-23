@@ -49,7 +49,9 @@ export function errorHandler(err, req, res, _next) {
       path: req.originalUrl,
       method: req.method,
       statusCode,
+      code,
       message: err.message,
+      ...(details ? { details } : {}),
       stack: err.stack
     });
   }

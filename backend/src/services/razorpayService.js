@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import Razorpay from 'razorpay';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 import { AppError } from '../utils/AppError.js';
 
 let razorpayInstance = null;
@@ -33,11 +34,20 @@ function toRazorpayAppError(err, fallbackMessage) {
   const gatewayDesc = getRazorpayDescription(err);
 
   if (gatewayStatus === 401 || gatewayStatus === 403) {
+    logger.error('Razorpay gateway authentication/authorization failure', {
+      gatewayStatus,
+      gatewayCode: err?.error?.code,
+      gatewayDesc,
+      mode: env.RAZORPAY_MODE,
+      keyPrefix: env.RAZORPAY_KEY_ID ? env.RAZORPAY_KEY_ID.slice(0, 12) : '',
+      keyLength: env.RAZORPAY_KEY_ID?.length || 0,
+      secretLength: env.RAZORPAY_KEY_SECRET?.length || 0
+    });
     return new AppError(
       'Payment gateway authentication failed. Please contact support while we verify Razorpay credentials.',
       502,
       'RAZORPAY_AUTH_FAILED',
-      gatewayDesc ? { gatewayDescription: gatewayDesc } : undefined
+      gatewayDesc ? { gatewayStatus, gatewayDescription: gatewayDesc } : undefined
     );
   }
   if (gatewayStatus === 429) {
