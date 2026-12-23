@@ -36,6 +36,7 @@ const dmSans = DM_Sans({
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-ND2CD5JM';
+const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2ZY9RZCBWL';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -83,6 +84,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-screen flex flex-col bg-[#F8F6F1] text-[#111111]">
         <Script
+          id="ga4-script"
+          src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+          strategy="beforeInteractive"
+        />
+        <Script
           id="gtm-script"
           src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
           strategy="beforeInteractive"
@@ -90,7 +96,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Script id="gtm-datalayer" strategy="beforeInteractive">
           {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`}
+gtag('js', new Date());
+gtag('config', '${gaMeasurementId}');`}
         </Script>
         <script
           type="application/ld+json"
