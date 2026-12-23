@@ -7,6 +7,7 @@ import { ArrowRight, Check, Minus, Plus, ShieldAlert, ShoppingBag, Tag, Trash2 }
 import { apiFetch } from '@/lib/api';
 import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/lib/format';
+import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import type { AvailableCoupon } from '@/types';
 
 export default function CartPage() {
@@ -154,15 +155,17 @@ export default function CartPage() {
             </div>
           ))}
 
-          {/* No-Return Policy Banner in Cart */}
-          <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#F8F6F1] border border-[#E8E3DA] text-xs">
-            <ShieldAlert className="w-4 h-4 text-[#9E7E49] shrink-0 mt-0.5" />
+          {/* No-Return Policy */}
+          <div className="flex items-start gap-3 p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E3DA] text-xs">
+            <ShieldAlert className="w-4 h-4 text-[#C6A46A] shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-[#111111]">No-Return Policy Notice</p>
-              <p className="text-[#555555] mt-0.5 leading-relaxed">
-                Due to hygiene and bottle seal integrity, perfumes are non-returnable once opened. Verified damaged, wrong, missing, or defective deliveries remain eligible under our{' '}
+              <p className="font-label text-[10px] uppercase tracking-[0.18em] font-semibold text-[#111111]">
+                No-Return Policy
+              </p>
+              <p className="text-[#555555] mt-1 leading-relaxed">
+                Perfume orders are final sale once confirmed, and opened bottles cannot be returned. For damaged, wrong, or missing items within 48 hours of delivery, see our{' '}
                 <Link href="/no-return-policy" className="underline font-semibold text-[#111111] hover:text-[#C6A46A]">
-                  Exception Claim Policy
+                  No-Return Policy
                 </Link>
                 .
               </p>
@@ -299,9 +302,15 @@ export default function CartPage() {
             type="button"
             disabled={authLoading}
             onClick={handleProceedCheckout}
-            className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full h-[50px] inline-flex items-center justify-center gap-2 px-6 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
           >
-            {authLoading ? 'Checking Account...' : 'Proceed to Checkout'} <ArrowRight className="w-4 h-4" />
+            {authLoading ? (
+              <ButtonSpinner />
+            ) : (
+              <>
+                Proceed to Checkout <ArrowRight className="w-4 h-4" />
+              </>
+            )}
           </button>
         </div>
       </div>
