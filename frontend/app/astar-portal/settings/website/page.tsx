@@ -673,7 +673,7 @@ export default function AdminWebsiteSettingsPage() {
           </div>
         </div>
 
-        <button type="submit" disabled={saving} className="px-7 py-3 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold cursor-pointer disabled:opacity-50">
+        <button type="submit" disabled={saving} className="w-full sm:w-auto px-7 py-3 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold cursor-pointer disabled:opacity-50 text-center">
           {saving ? 'Saving...' : 'Save All Website & Footer Settings'}
         </button>
       </form>

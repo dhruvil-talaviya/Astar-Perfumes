@@ -42,9 +42,9 @@ export default function AccountPage() {
 
   if (!user) {
     return (
-      <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <h1 className="font-display text-3xl font-semibold mb-3">Sign In Required</h1>
-        <p className="text-sm text-[#6F675C] mb-6">Access your saved addresses and order history.</p>
+      <div className="max-w-lg mx-auto px-4 py-14 sm:py-20 text-center">
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold mb-2.5">Sign In Required</h1>
+        <p className="text-xs sm:text-sm text-[#6F675C] mb-6">Access your saved addresses and order history.</p>
         <button
           type="button"
           onClick={() => openAuthModal('login')}
@@ -132,11 +132,11 @@ export default function AccountPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8E3DA] pb-6 mb-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-b border-[#E8E3DA] pb-5 sm:pb-6 mb-6 sm:mb-8">
         <div>
-          <p className="font-label text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium">Client Suite</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-normal mt-1">Welcome, {user.name}</h1>
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium">Client Suite</p>
+          <h1 className="font-display text-2xl sm:text-4xl font-normal mt-1">Welcome, {user.name}</h1>
         </div>
         <div className="flex items-center gap-3">
           <Link
@@ -157,8 +157,8 @@ export default function AccountPage() {
 
       <div className="grid lg:grid-cols-2 gap-6 sm:gap-8">
         {/* Profile */}
-        <div className="bg-white border border-[#E8E3DA] rounded-3xl p-6 sm:p-7">
-          <h2 className="font-display text-2xl sm:text-3xl font-normal mb-5 flex items-center gap-2.5 text-[#111111]">
+        <div className="bg-white border border-[#E8E3DA] rounded-2xl sm:rounded-3xl p-5 sm:p-7">
+          <h2 className="font-display text-xl sm:text-3xl font-normal mb-4 sm:mb-5 flex items-center gap-2.5 text-[#111111]">
             <UserIcon className="w-4 h-4 text-[#C6A46A]" /> Personal Details
           </h2>
           <form onSubmit={updateProfile} className="space-y-4">

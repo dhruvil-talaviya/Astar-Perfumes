@@ -111,11 +111,11 @@ export default function MyOrdersPage() {
 
   if (!user) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16 sm:py-20 text-center space-y-5">
-        <Package className="w-9 h-9 text-[#C6A46A] mx-auto" />
+      <div className="max-w-md mx-auto px-4 py-12 sm:py-20 text-center space-y-5">
+        <Package className="w-8 h-8 sm:w-9 sm:h-9 text-[#C6A46A] mx-auto" />
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-normal text-[#111111]">My Orders</h1>
-          <p className="text-sm text-[#777777] mt-1.5">
+          <h1 className="font-display text-2xl sm:text-4xl font-normal text-[#111111]">My Orders</h1>
+          <p className="text-xs sm:text-sm text-[#777777] mt-1.5">
             Sign in to view your orders or track a parcel with your order number.
           </p>
         </div>
@@ -139,13 +139,13 @@ export default function MyOrdersPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8E3DA] pb-6">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-14 space-y-6 sm:space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E8E3DA] pb-5 sm:pb-6">
         <div>
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium">
             Order History
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-normal text-[#111111] mt-1">
+          <h1 className="font-display text-2xl sm:text-4xl font-normal text-[#111111] mt-1">
             My Orders
           </h1>
         </div>

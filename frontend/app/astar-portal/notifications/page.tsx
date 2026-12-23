@@ -117,14 +117,14 @@ export default function AdminNotificationsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => {
               setPage(1);
               setUnreadOnly((v) => !v);
             }}
-            className={`px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+            className={`px-3.5 py-2.5 sm:py-2 rounded-full text-xs font-semibold border cursor-pointer text-center ${
               unreadOnly
                 ? 'bg-red-600 text-white border-red-600'
                 : 'bg-white text-[#171717] border-[#E9DFD0]'
@@ -136,7 +136,7 @@ export default function AdminNotificationsPage() {
             type="button"
             disabled={unreadCount === 0}
             onClick={markAllRead}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold disabled:opacity-40 cursor-pointer"
           >
             <CheckCheck className="w-3.5 h-3.5" /> Mark All Read
           </button>

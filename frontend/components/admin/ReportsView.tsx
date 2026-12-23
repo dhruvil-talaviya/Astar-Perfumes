@@ -45,15 +45,15 @@ export function ReportsView({ title, focusTab = 'pnl' }: { title: string; focusT
           <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Financial Reports</p>
           <h1 className="font-display text-3xl font-semibold">{title}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white" />
-          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white" />
-          <button type="button" onClick={load} className="px-4 py-2 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold cursor-pointer">Apply Range</button>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
+          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full sm:w-auto px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white" />
+          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full sm:w-auto px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white" />
+          <button type="button" onClick={load} className="col-span-2 sm:w-auto px-4 py-2.5 sm:py-2 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold cursor-pointer">Apply Range</button>
         </div>
       </div>
 
       {/* P&L Waterfall */}
-      <div className="bg-white border border-[#E9DFD0] rounded-2xl p-6">
+      <div className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-6">
         <h2 className="font-display text-2xl font-semibold mb-4">Profit &amp; Loss Statement</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div className="p-4 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0]"><p className="text-[#6F675C]">Net Sales (Excl. Cancelled/Refunded)</p><p className="text-xl font-bold mt-1">{formatINR(k.netRevenue)}</p></div>

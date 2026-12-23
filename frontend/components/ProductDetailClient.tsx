@@ -233,7 +233,7 @@ export function ProductDetailClient({
             </button>
           </div>
 
-          <h1 className="font-display text-4xl sm:text-5xl font-normal text-[#111111] mt-2 leading-tight">
+          <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal text-[#111111] mt-2 leading-tight">
             {product.name}
           </h1>
 
@@ -260,9 +260,9 @@ export function ProductDetailClient({
 
           {/* Price Block for Selected Size */}
           {selected && (
-            <div className="mt-6 p-5 bg-white border border-[#E9DFD0] rounded-2xl">
-              <div className="flex items-baseline gap-3">
-                <span className="text-3xl font-bold text-[#171717]">{formatINR(selected.sellingPrice)}</span>
+            <div className="mt-5 sm:mt-6 p-4 sm:p-5 bg-white border border-[#E9DFD0] rounded-2xl">
+              <div className="flex items-baseline gap-2.5 sm:gap-3">
+                <span className="text-2xl sm:text-3xl font-bold text-[#171717]">{formatINR(selected.sellingPrice)}</span>
                 {selected.mrp > selected.sellingPrice && (
                   <>
                     <span className="text-base text-[#9B9387] line-through">{formatINR(selected.mrp)}</span>
@@ -393,8 +393,8 @@ export function ProductDetailClient({
           </div>
 
           {/* Fragrance Notes Pyramid */}
-          <div className="mt-8 bg-white border border-[#E8E3DA] rounded-2xl p-6">
-            <h2 className="font-display text-2xl font-medium mb-4">Fragrance Notes</h2>
+          <div className="mt-6 sm:mt-8 bg-white border border-[#E8E3DA] rounded-2xl p-4 sm:p-6">
+            <h2 className="font-display text-xl sm:text-2xl font-medium mb-3 sm:mb-4">Fragrance Notes</h2>
             <div className="grid sm:grid-cols-3 gap-4 text-xs">
               <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0]">
                 <p className="uppercase tracking-widest text-[#9E7E49] font-semibold mb-1.5">Top Notes</p>
@@ -428,15 +428,15 @@ export function ProductDetailClient({
       </div>
 
       {/* Description & Frequently Bought Together */}
-      <div className="mt-14 grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 bg-white border border-[#E9DFD0] rounded-2xl p-6 sm:p-8">
-          <h2 className="font-display text-2xl font-semibold mb-3">About This Fragrance</h2>
-          <p className="text-sm text-[#3F3A33] leading-relaxed whitespace-pre-line">{product.description}</p>
+      <div className="mt-10 sm:mt-14 grid lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className="lg:col-span-2 bg-white border border-[#E9DFD0] rounded-2xl p-5 sm:p-8">
+          <h2 className="font-display text-xl sm:text-2xl font-semibold mb-2.5 sm:mb-3">About This Fragrance</h2>
+          <p className="text-xs sm:text-sm text-[#3F3A33] leading-relaxed whitespace-pre-line">{product.description}</p>
         </div>
 
         {frequentlyBoughtTogether.length > 0 && (
-          <div className="bg-white border border-[#E9DFD0] rounded-2xl p-6">
-            <h3 className="font-display text-xl font-semibold mb-4">Frequently Bought Together</h3>
+          <div className="bg-white border border-[#E9DFD0] rounded-2xl p-5 sm:p-6">
+            <h3 className="font-display text-lg sm:text-xl font-semibold mb-4">Frequently Bought Together</h3>
             <div className="space-y-4">
               {frequentlyBoughtTogether.map((f) => {
                 const v = f.variants?.[0];
@@ -473,10 +473,10 @@ export function ProductDetailClient({
       </div>
 
       {/* Reviews */}
-      <section className="mt-14 bg-white border border-[#E9DFD0] rounded-2xl p-6 sm:p-8">
-        <div className="grid lg:grid-cols-3 gap-8">
+      <section className="mt-10 sm:mt-14 bg-white border border-[#E9DFD0] rounded-2xl p-5 sm:p-8">
+        <div className="grid lg:grid-cols-3 gap-6 sm:gap-8">
           <div>
-            <h2 className="font-display text-2xl font-semibold mb-2">Customer Reviews</h2>
+            <h2 className="font-display text-xl sm:text-2xl font-semibold mb-1.5 sm:mb-2">Customer Reviews</h2>
             <p className="text-xs text-[#6F675C] mb-4">Share your experience with this fragrance.</p>
             <form onSubmit={handleReviewSubmit} className="space-y-3">
               <div>
@@ -548,8 +548,8 @@ export function ProductDetailClient({
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (
-        <section className="mt-16">
-          <h2 className="font-display text-3xl font-semibold mb-6">You May Also Like</h2>
+        <section className="mt-10 sm:mt-16">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold mb-4 sm:mb-6">You May Also Like</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             {relatedProducts.map((p) => (
               <ProductCard key={p._id} product={p} />

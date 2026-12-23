@@ -32,24 +32,24 @@ const CLAUSES = [
 
 export default function TermsPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
-      <div className="text-center border-b border-[#E8E3DA] pb-7">
-        <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C6A46A] font-medium">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-6 sm:space-y-8">
+      <div className="text-center border-b border-[#E8E3DA] pb-6 sm:pb-7">
+        <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium">
           Store Terms
         </p>
-        <h1 className="font-display text-4xl sm:text-5xl font-normal text-[#111111] mt-2 mb-2">
+        <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal text-[#111111] mt-1.5 mb-2">
           Terms &amp; Conditions
         </h1>
-        <p className="text-sm text-[#777777] max-w-xl mx-auto">
+        <p className="text-xs sm:text-sm text-[#777777] max-w-xl mx-auto">
           Clear purchase terms for all fragrance orders across India.
         </p>
       </div>
 
-      <div className="bg-white border border-[#E8E3DA] rounded-3xl p-6 sm:p-8 divide-y divide-[#F1EDE5]">
+      <div className="bg-white border border-[#E8E3DA] rounded-2xl sm:rounded-3xl p-5 sm:p-8 divide-y divide-[#F1EDE5]">
         {CLAUSES.map((clause, idx) => (
-          <section key={clause.title} className={idx === 0 ? 'pb-5' : 'py-5 last:pb-0'}>
-            <h2 className="font-display text-xl sm:text-2xl font-normal text-[#111111] mb-1.5">{clause.title}</h2>
-            <p className="text-sm text-[#555555] leading-relaxed">{clause.body}</p>
+          <section key={clause.title} className={idx === 0 ? 'pb-4 sm:pb-5' : 'py-4 sm:py-5 last:pb-0'}>
+            <h2 className="font-display text-lg sm:text-2xl font-normal text-[#111111] mb-1">{clause.title}</h2>
+            <p className="text-xs sm:text-sm text-[#555555] leading-relaxed">{clause.body}</p>
           </section>
         ))}
       </div>

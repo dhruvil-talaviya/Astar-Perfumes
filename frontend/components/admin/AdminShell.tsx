@@ -146,6 +146,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [admin, loadAlerts]);
 
   useEffect(() => {
+    setMobileMenuOpen(false);
+    setBellOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
       if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
         setBellOpen(false);
@@ -215,7 +220,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setBellOpen((v) => !v)}
                 aria-label="Admin Notification Center"
                 title="Notification Center"
-                className="relative p-2 rounded-lg bg-[#24211C] text-[#E9DFD0] hover:text-[#C5A46D] cursor-pointer"
+                className="relative w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#E9DFD0] hover:text-[#C5A46D] cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifCount > 0 && (
@@ -226,7 +231,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </button>
 
               {bellOpen && (
-                <div className="fixed lg:absolute left-4 right-4 lg:left-0 lg:right-auto mt-2 lg:w-80 bg-white text-[#171717] rounded-2xl border border-[#E8E3DA] shadow-2xl z-50 overflow-hidden">
+                <div className="fixed left-3 right-3 top-[68px] lg:top-auto lg:absolute lg:left-0 lg:right-auto lg:mt-2 lg:w-80 bg-white text-[#171717] rounded-2xl border border-[#E8E3DA] shadow-2xl z-50 overflow-hidden">
                   <div className="px-4 py-3 border-b border-[#F1EDE5] flex items-center justify-between bg-[#F8F6F1]">
                     <span className="text-xs font-semibold uppercase tracking-wider">Activity Alerts</span>
                     {unreadNotifCount > 0 && (
@@ -286,14 +291,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            <Link href="/" title="Open Customer Storefront" className="p-2 rounded-lg bg-[#24211C] text-[#C5A46D] hover:bg-[#322E27]">
+            <Link href="/" title="Open Customer Storefront" className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#C5A46D] hover:bg-[#322E27]">
               <Store className="w-4 h-4" />
             </Link>
             <button
               type="button"
               onClick={handleAdminSignOut}
               title="Sign out"
-              className="p-2 rounded-lg bg-[#24211C] text-[#D6CFC4] hover:text-red-300 cursor-pointer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#D6CFC4] hover:text-red-300 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -301,14 +306,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle admin menu"
-              className="lg:hidden p-2 rounded-lg bg-[#24211C] text-[#E9DFD0] hover:text-[#C5A46D] cursor-pointer"
+              className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#E9DFD0] hover:text-[#C5A46D] cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        <nav className={`p-3 ${mobileMenuOpen ? 'flex' : 'hidden'} lg:flex lg:flex-1 flex-col gap-1 lg:overflow-y-auto max-h-[65vh] lg:max-h-none overflow-y-auto pb-6 lg:pb-16`}>
+        <nav className={`p-3 ${mobileMenuOpen ? 'grid' : 'hidden'} grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-1 lg:flex-col gap-1.5 lg:gap-1 lg:overflow-y-auto max-h-[70vh] lg:max-h-none overflow-y-auto pb-5 lg:pb-16`}>
           {ADMIN_NAV.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -323,13 +328,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs whitespace-nowrap transition-colors ${
+                className={`flex items-center justify-between gap-2 px-3 py-2.5 lg:py-2 rounded-xl lg:rounded-lg text-xs whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-[#C5A46D] text-[#171717] font-semibold'
-                    : 'text-[#D6CFC4] hover:bg-[#24211C] hover:text-white'
+                    : 'text-[#D6CFC4] bg-[#211E19] lg:bg-transparent hover:bg-[#24211C] hover:text-white'
                 }`}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
+                <span className="flex items-center gap-2 min-w-0">
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </span>
@@ -344,7 +349,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
-      <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-x-hidden">{children}</div>
+      <div className="admin-portal-main flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 overflow-x-hidden">{children}</div>
     </div>
   );
 }

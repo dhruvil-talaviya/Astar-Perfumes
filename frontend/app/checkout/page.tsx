@@ -535,7 +535,7 @@ export default function CheckoutPage() {
             <p className="font-label text-[10px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium">
               Order Confirmed
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-normal mt-1 text-[#111111]">
+            <h1 className="font-display text-2xl sm:text-4xl font-normal mt-1 text-[#111111]">
               Thank You for Your Order
             </h1>
           </div>
@@ -725,13 +725,13 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E8E3DA] pb-5 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-[#E8E3DA] pb-4 sm:pb-5 mb-6 sm:mb-8">
         <div>
-          <p className="font-label text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium">Checkout</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-normal mt-1">Delivery &amp; Payment</h1>
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium">Checkout</p>
+          <h1 className="font-display text-2xl sm:text-4xl font-normal mt-1">Delivery &amp; Payment</h1>
         </div>
         <div className="inline-flex items-center gap-2 text-xs px-3.5 py-2 rounded-full bg-white border border-[#E8E3DA] w-fit">
           <Lock className="w-3.5 h-3.5 text-[#C6A46A] shrink-0" />
@@ -765,7 +765,7 @@ export default function CheckoutPage() {
           <div className="bg-white border border-[#E8E3DA] rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-2.5 border-b border-[#F0ECE4] pb-3">
               <MapPin className="w-4 h-4 text-[#C6A46A] shrink-0" />
-              <h2 className="font-display text-2xl font-normal">Delivery Details</h2>
+              <h2 className="font-display text-xl sm:text-2xl font-normal">Delivery Details</h2>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
@@ -912,7 +912,7 @@ export default function CheckoutPage() {
 
         {/* Order Review */}
         <aside className="bg-white border border-[#E8E3DA] rounded-2xl p-5 sm:p-6 h-fit space-y-4 lg:sticky lg:top-24">
-          <h2 className="font-display text-2xl font-normal">Order Summary</h2>
+          <h2 className="font-display text-xl sm:text-2xl font-normal">Order Summary</h2>
           <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
             {cart.items.map((item) => (
               <div key={item.variant._id} className="flex items-center justify-between gap-3 text-xs border-b border-[#F0ECE4] pb-2.5">

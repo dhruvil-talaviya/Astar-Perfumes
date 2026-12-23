@@ -24,23 +24,23 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
   const { brand, products } = data;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="bg-[#111111] text-white rounded-3xl p-8 sm:p-12 mb-12 flex flex-col md:flex-row items-center gap-8 border border-[#C6A46A]/35">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="bg-[#111111] text-white rounded-2xl sm:rounded-3xl p-6 sm:p-12 mb-8 sm:mb-12 flex flex-col md:flex-row items-center gap-5 sm:gap-8 border border-[#C6A46A]/35 text-center md:text-left">
         <img
           src={brand.logoUrl || '/images/brands/dada.svg'}
           alt={brand.name}
-          className="w-52 h-32 object-contain rounded-2xl border border-white/15 bg-white p-2"
+          className="w-40 sm:w-52 h-24 sm:h-32 object-contain rounded-2xl border border-white/15 bg-white p-2"
         />
         <div>
-          <p className="font-label text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium">
             {brand.countryOfOrigin} {brand.foundedYear ? `• Founded ${brand.foundedYear}` : ''}
           </p>
-          <h1 className="font-display text-4xl sm:text-5xl font-normal mt-1 mb-3">{brand.name}</h1>
-          <p className="text-sm text-[#CFC9BF] max-w-2xl leading-relaxed">{brand.description || brand.tagline}</p>
+          <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal mt-1 mb-2.5">{brand.name}</h1>
+          <p className="text-xs sm:text-sm text-[#CFC9BF] max-w-2xl leading-relaxed">{brand.description || brand.tagline}</p>
         </div>
       </div>
 
-      <h2 className="font-display text-2xl font-semibold mb-6">
+      <h2 className="font-display text-xl sm:text-2xl font-semibold mb-4 sm:mb-6">
         Curated {brand.name} Collection ({products.length})
       </h2>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">

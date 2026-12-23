@@ -52,34 +52,34 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6 sm:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Business Overview</p>
-          <h1 className="font-display text-3xl font-semibold">Dashboard</h1>
+          <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] text-[#9E7E49] font-semibold">Business Overview</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold">Dashboard</h1>
         </div>
-        <div className="flex gap-2">
-          <Link href="/astar-portal/orders" className="px-4 py-2 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold">
+        <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+          <Link href="/astar-portal/orders" className="px-4 py-2.5 sm:py-2 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold text-center whitespace-nowrap">
             Manage Orders
           </Link>
-          <Link href="/astar-portal/purchases" className="px-4 py-2 rounded-full border border-[#D4C6B2] bg-white text-xs font-semibold">
+          <Link href="/astar-portal/purchases" className="px-4 py-2.5 sm:py-2 rounded-full border border-[#D4C6B2] bg-white text-xs font-semibold text-center whitespace-nowrap">
             Add Purchase
           </Link>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
         {kpiCards.map((card) => {
           const Icon = card.icon;
           return (
-            <div key={card.label} className="bg-white border border-[#E9DFD0] rounded-2xl p-5 flex items-start justify-between">
-              <div>
-                <p className="text-xs uppercase tracking-wider text-[#6F675C] font-semibold">{card.label}</p>
-                <p className="text-2xl font-bold text-[#171717] mt-1">{card.value}</p>
+            <div key={card.label} className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] sm:text-xs uppercase tracking-wider text-[#6F675C] font-semibold">{card.label}</p>
+                <p className="text-xl sm:text-2xl font-bold text-[#171717] mt-1 tabular-nums">{card.value}</p>
                 <p className="text-xs text-[#8B7D6B] mt-1">{card.sub}</p>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0]">
+              <div className="p-2.5 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] shrink-0">
                 <Icon className="w-4 h-4 text-[#C5A46D]" />
               </div>
             </div>
@@ -88,7 +88,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Interactive Revenue & Profit Chart */}
-      <div className="bg-white border border-[#E9DFD0] rounded-2xl p-6">
+      <div className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
             <h2 className="font-display text-2xl font-semibold">Revenue vs. Gross Profit</h2>
@@ -142,9 +142,9 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Low Stock Alerts & Recent Orders */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid lg:grid-cols-2 gap-4 sm:gap-6">
         <div className="space-y-3">
-          <div className="bg-white border border-[#E9DFD0] rounded-2xl p-6">
+          <div className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-6">
             <h2 className="font-display text-2xl font-semibold mb-4 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600" /> Stock Alerts
             </h2>
@@ -183,7 +183,7 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="space-y-3">
-          <div className="bg-white border border-[#E9DFD0] rounded-2xl p-6">
+          <div className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-2xl font-semibold">Recent Orders</h2>
               <Link href="/astar-portal/orders" className="text-xs underline">View All</Link>

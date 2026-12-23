@@ -29,10 +29,10 @@ function VerifyEmailInner() {
   }, [token]);
 
   return (
-    <div className="max-w-md mx-auto px-4 py-20 text-center">
-      <div className="bg-white border border-[#E9DFD0] rounded-3xl p-8">
-        <h1 className="font-display text-3xl font-semibold mb-3">Email Verification</h1>
-        <p className={`text-sm mb-6 ${status === 'error' ? 'text-red-600' : 'text-[#4A443B]'}`}>{msg}</p>
+    <div className="max-w-md mx-auto px-4 py-12 sm:py-20 text-center">
+      <div className="bg-white border border-[#E9DFD0] rounded-2xl sm:rounded-3xl p-6 sm:p-8">
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold mb-3">Email Verification</h1>
+        <p className={`text-xs sm:text-sm mb-6 ${status === 'error' ? 'text-red-600' : 'text-[#4A443B]'}`}>{msg}</p>
         <Link href="/login" className="px-6 py-2.5 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold uppercase tracking-widest">
           Go to Sign In
         </Link>

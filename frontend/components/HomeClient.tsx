@@ -129,16 +129,16 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
         transition={{ duration: 0.55 }}
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-20"
       >
-        <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-12">
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-12">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
             Crafted For Every Occasion
           </p>
-          <h2 className="font-display text-3xl sm:text-5xl font-normal">Featured Collections</h2>
+          <h2 className="font-display text-2xl sm:text-5xl font-normal">Featured Collections</h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 mb-10 sm:mb-14">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-6 mb-8 sm:mb-14">
           {[
             {
               title: "Men's Perfumes",
@@ -164,7 +164,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
                 <img src={cat.img} alt={cat.title} className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-display text-xl sm:text-2xl font-medium text-[#111111] group-hover:text-[#9E7E49] transition-colors">
+                <h3 className="font-display text-lg sm:text-2xl font-medium text-[#111111] group-hover:text-[#9E7E49] transition-colors">
                   {cat.title}
                 </h3>
                 <p className="text-[11px] sm:text-xs text-[#777777] mt-0.5 sm:mt-1 line-clamp-2">{cat.sub}</p>
@@ -209,15 +209,15 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
         transition={{ duration: 0.55 }}
-        className="bg-white border-y border-[#E8E3DA] py-12 sm:py-20"
+        className="bg-white border-y border-[#E8E3DA] py-9 sm:py-20"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-7 sm:mb-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-6 sm:mb-10">
             <div>
-              <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1">
+              <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1">
                 Customer Favorites
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-normal">Signature Scents</h2>
+              <h2 className="font-display text-2xl sm:text-4xl font-normal">Signature Scents</h2>
             </div>
             <Link
               href="/best-sellers"
@@ -240,9 +240,9 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
         transition={{ duration: 0.55 }}
-        className="bg-[#111111] text-white py-12 sm:py-20"
+        className="bg-[#111111] text-white py-9 sm:py-20"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-7 sm:gap-12 items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-6 sm:gap-12 items-center">
           <div className="lg:col-span-5">
             <div className="aspect-[4/3] sm:aspect-[4/5] max-w-xs sm:max-w-none mx-auto rounded-2xl sm:rounded-3xl bg-[#F8F6F1] p-4 sm:p-6 border border-[#C6A46A]/30 flex items-center justify-center">
               <img
@@ -252,14 +252,14 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
               />
             </div>
           </div>
-          <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-center lg:text-left">
-            <p className="font-brand text-[11px] sm:text-xs uppercase tracking-[0.26em] sm:tracking-[0.3em] text-[#C6A46A]">
+          <div className="lg:col-span-7 space-y-3.5 sm:space-y-6 text-center lg:text-left">
+            <p className="font-brand text-[10px] sm:text-xs uppercase tracking-[0.24em] sm:tracking-[0.3em] text-[#C6A46A]">
               {site.brandStoryEyebrow}
             </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-normal leading-tight">
+            <h2 className="font-display text-2xl sm:text-5xl font-normal leading-tight">
               {site.brandStoryTitle}
             </h2>
-            <p className="text-[#CFC9BF] text-sm sm:text-base leading-relaxed max-w-2xl mx-auto lg:mx-0">
+            <p className="text-[#CFC9BF] text-xs sm:text-base leading-relaxed max-w-2xl mx-auto lg:mx-0">
               {site.brandStoryBody1}
             </p>
             <p className="text-[#A8A196] text-xs sm:text-sm leading-relaxed max-w-2xl mx-auto lg:mx-0">
@@ -283,14 +283,14 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
         transition={{ duration: 0.55 }}
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-20"
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-7 sm:mb-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-6 sm:mb-10">
           <div>
-            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1">
+            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1">
               Discover Luxury
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-normal">New Arrivals</h2>
+            <h2 className="font-display text-2xl sm:text-4xl font-normal">New Arrivals</h2>
           </div>
           <Link
             href="/new-arrivals"
@@ -312,14 +312,14 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
         transition={{ duration: 0.55 }}
-        className="bg-white border-y border-[#E8E3DA] py-12 sm:py-20"
+        className="bg-white border-y border-[#E8E3DA] py-9 sm:py-20"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
-            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+          <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-12">
+            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
               Fragrance Notes
             </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-normal">Find Your Fragrance</h2>
+            <h2 className="font-display text-2xl sm:text-5xl font-normal">Find Your Fragrance</h2>
             <p className="text-xs sm:text-sm text-[#777777] mt-1.5 sm:mt-2">
               Browse fragrances by scent family to find what suits your personality and occasion.
             </p>
@@ -333,7 +333,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
                 className={`${item.tone} border border-[#E8E3DA] rounded-xl sm:rounded-2xl p-3.5 sm:p-6 hover:border-[#C6A46A] transition-all group flex flex-col justify-between`}
               >
                 <div>
-                  <h3 className="font-display text-lg sm:text-2xl font-medium">{item.family}</h3>
+                  <h3 className="font-display text-base sm:text-2xl font-medium">{item.family}</h3>
                   <p className="text-[11px] sm:text-xs opacity-75 mt-1 sm:mt-2 line-clamp-2">{item.notes}</p>
                 </div>
                 <p className="font-label text-[8px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[#C6A46A] mt-3 sm:mt-4">
@@ -351,13 +351,13 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.6 }}
-        className="py-12 sm:py-20 overflow-hidden"
+        className="py-9 sm:py-20 overflow-hidden"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-8 sm:mb-12">
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-6 sm:mb-12">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
             Customer Stories
           </p>
-          <h2 className="font-display text-3xl sm:text-4xl font-normal">What Customers Say</h2>
+          <h2 className="font-display text-2xl sm:text-4xl font-normal">What Customers Say</h2>
         </div>
 
         <div className="relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
@@ -365,13 +365,13 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
             {[...TESTIMONIALS, ...TESTIMONIALS].map((t, idx) => (
               <div
                 key={`${t.name}-${idx}`}
-                className="w-[280px] sm:w-[360px] shrink-0 bg-white border border-[#E8E3DA] hover:border-[#C6A46A] rounded-2xl p-5 sm:p-7 flex flex-col justify-between transition-colors shadow-[0_12px_28px_-20px_rgba(17,17,17,0.16)]"
+                className="w-[260px] sm:w-[360px] shrink-0 bg-white border border-[#E8E3DA] hover:border-[#C6A46A] rounded-2xl p-4 sm:p-7 flex flex-col justify-between transition-colors shadow-[0_12px_28px_-20px_rgba(17,17,17,0.16)]"
               >
                 <div>
-                  <div className="inline-flex items-center gap-1.5 font-label text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#C6A46A] mb-3 sm:mb-4">
+                  <div className="inline-flex items-center gap-1.5 font-label text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#C6A46A] mb-2.5 sm:mb-4">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Verified Buyer
                   </div>
-                  <p className="font-display italic text-lg sm:text-xl text-[#111111] leading-relaxed mb-4 sm:mb-6">
+                  <p className="font-display italic text-base sm:text-xl text-[#111111] leading-relaxed mb-3.5 sm:mb-6">
                     &ldquo;{t.quote}&rdquo;
                   </p>
                 </div>
@@ -385,12 +385,12 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
       </motion.section>
 
       {/* 11. NEWSLETTER SUBSCRIPTION */}
-      <section className="bg-white border-t border-[#E8E3DA] py-12 sm:py-16">
+      <section className="bg-white border-t border-[#E8E3DA] py-9 sm:py-16">
         <div className="max-w-2xl mx-auto px-4 text-center">
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
             {site.newsletterEyebrow}
           </p>
-          <h2 className="font-display text-3xl sm:text-4xl font-normal mb-2.5 sm:mb-3">{site.newsletterTitle}</h2>
+          <h2 className="font-display text-2xl sm:text-4xl font-normal mb-2 sm:mb-3">{site.newsletterTitle}</h2>
           <p className="text-xs sm:text-sm text-[#777777] mb-6 sm:mb-7">
             {site.newsletterDescription}
           </p>

@@ -42,15 +42,15 @@ const FAQS: FaqItem[] = [
 
 export default function FaqPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
-      <div className="text-center border-b border-[#E8E3DA] pb-8">
-        <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C6A46A] font-medium">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-7 sm:space-y-10">
+      <div className="text-center border-b border-[#E8E3DA] pb-6 sm:pb-8">
+        <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium">
           Help Center
         </p>
-        <h1 className="font-display text-4xl sm:text-5xl font-normal text-[#111111] mt-2 mb-3">
+        <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal text-[#111111] mt-1.5 mb-2">
           Frequently Asked Questions
         </h1>
-        <p className="text-sm sm:text-base text-[#777777] max-w-2xl mx-auto leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#777777] max-w-2xl mx-auto leading-relaxed">
           Clear answers about perfume authenticity, bottle sizes, delivery across India, and returns.
         </p>
       </div>

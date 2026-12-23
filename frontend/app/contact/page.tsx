@@ -27,21 +27,21 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
-      <div className="text-center border-b border-[#E8E3DA] pb-8">
-        <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C6A46A] font-medium">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-7 sm:space-y-10">
+      <div className="text-center border-b border-[#E8E3DA] pb-6 sm:pb-8">
+        <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium">
           Customer Support
         </p>
-        <h1 className="font-display text-4xl sm:text-5xl font-normal text-[#111111] mt-2 mb-3">
+        <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal text-[#111111] mt-1.5 mb-2">
           Contact Us
         </h1>
-        <p className="text-sm sm:text-base text-[#777777] max-w-2xl mx-auto leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#777777] max-w-2xl mx-auto leading-relaxed">
           Reach out for help choosing a perfume, bulk or corporate gifting, or assistance with your order.
         </p>
       </div>
 
-      <div className="grid md:grid-cols-5 gap-6 sm:gap-8 items-start">
-        <div className="md:col-span-2 bg-[#111111] text-white rounded-3xl p-7 sm:p-8 space-y-6">
+      <div className="grid md:grid-cols-5 gap-5 sm:gap-8 items-start">
+        <div className="md:col-span-2 bg-[#111111] text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 space-y-5 sm:space-y-6">
           <div>
             <p className="font-brand text-lg tracking-[0.2em] text-[#C6A46A]">{websiteSettings.storeName}</p>
             <p className="text-xs text-[#A6A096] mt-1">{websiteSettings.storeSubtitle}</p>
@@ -81,7 +81,7 @@ export default function ContactPage() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="md:col-span-3 bg-white border border-[#E8E3DA] rounded-3xl p-6 sm:p-8 space-y-4">
+        <form onSubmit={handleSubmit} className="md:col-span-3 bg-white border border-[#E8E3DA] rounded-2xl sm:rounded-3xl p-5 sm:p-8 space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className="block font-label text-[10px] uppercase tracking-[0.14em] font-semibold text-[#111111] mb-1.5">

@@ -85,8 +85,8 @@ export default function AdminRazorpaySettingsPage() {
       </div>
 
       {/* Connection Checklist & Webhook Endpoint */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-[#E9DFD0] rounded-2xl p-6 space-y-4 text-xs">
+      <div className="grid lg:grid-cols-2 gap-4 sm:gap-6">
+        <div className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-6 space-y-4 text-xs">
           <h2 className="font-display text-2xl font-semibold flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-[#C5A46D]" /> Gateway Controls
           </h2>
@@ -135,14 +135,14 @@ export default function AdminRazorpaySettingsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Payment Settings'}
             </button>
           </form>
         </div>
 
-        <div className="bg-[#171717] text-[#FAF9F6] rounded-2xl p-6 space-y-4 text-xs border border-[#C5A46D]/40">
+        <div className="bg-[#171717] text-[#FAF9F6] rounded-2xl p-4 sm:p-6 space-y-4 text-xs border border-[#C5A46D]/40">
           <h2 className="font-display text-2xl font-semibold text-[#C5A46D]">Webhook & Security Setup</h2>
           <p className="text-[#CEC7BC] leading-relaxed">
             Configure this endpoint in your Razorpay Dashboard (<code className="text-[#C5A46D]">payment.captured</code>, <code className="text-[#C5A46D]">payment.failed</code>, <code className="text-[#C5A46D]">refund.processed</code>):

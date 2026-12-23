@@ -301,12 +301,12 @@ export function CatalogExplorer({
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="border-b border-[#E9DFD0] pb-6 mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+      <div className="border-b border-[#E9DFD0] pb-5 sm:pb-6 mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <p className="font-label text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium mb-1">ASTAR PERFUME • COLLECTION</p>
-          <h1 className="font-display text-3xl sm:text-5xl font-normal text-[#111111]">{title}</h1>
-          {subtitle && <p className="text-sm text-[#777777] mt-1.5">{subtitle}</p>}
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1">ASTAR PERFUME • COLLECTION</p>
+          <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal text-[#111111]">{title}</h1>
+          {subtitle && <p className="text-xs sm:text-sm text-[#777777] mt-1.5">{subtitle}</p>}
           {!presetNewArrival && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button

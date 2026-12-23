@@ -64,12 +64,12 @@ export default function CartPage() {
 
   if (!cartLoading && cart.items.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-        <div className="w-16 h-16 rounded-full bg-[#E9DFD0] mx-auto flex items-center justify-center mb-5">
-          <ShoppingBag className="w-7 h-7 text-[#171717]" />
+      <div className="max-w-3xl mx-auto px-4 py-14 sm:py-20 text-center">
+        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#E9DFD0] mx-auto flex items-center justify-center mb-4 sm:mb-5">
+          <ShoppingBag className="w-6 h-6 sm:w-7 sm:h-7 text-[#171717]" />
         </div>
-        <h1 className="font-display text-3xl sm:text-4xl font-semibold mb-2">Your Shopping Bag Is Empty</h1>
-        <p className="text-sm text-[#6F675C] mb-8">
+        <h1 className="font-display text-2xl sm:text-4xl font-semibold mb-2">Your Shopping Bag Is Empty</h1>
+        <p className="text-xs sm:text-sm text-[#6F675C] mb-6 sm:mb-8">
           Browse our collection of authentic perfumes across 30ml, 50ml, 100ml, and 200ml bottle sizes.
         </p>
         <Link
@@ -83,8 +83,8 @@ export default function CartPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <h1 className="font-display text-4xl font-normal mb-8">Your Shopping Bag</h1>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <h1 className="font-display text-2xl sm:text-4xl font-normal mb-5 sm:mb-8">Your Shopping Bag</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Items List */}

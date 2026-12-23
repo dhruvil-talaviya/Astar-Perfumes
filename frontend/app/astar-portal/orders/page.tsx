@@ -354,7 +354,7 @@ export default function AdminOrdersPage() {
             <button
               type="button"
               onClick={markAllSeen}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 text-xs font-semibold cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 text-xs font-semibold cursor-pointer"
             >
               <CheckCheck className="w-3.5 h-3.5" /> Mark All Seen
             </button>
@@ -365,7 +365,7 @@ export default function AdminOrdersPage() {
               setPage(1);
               setAppliedSearch(search.trim());
             }}
-            className="flex items-center gap-1.5 flex-1 sm:flex-none"
+            className="flex items-center gap-1.5 w-full sm:w-auto flex-1 sm:flex-none"
           >
             <input
               placeholder="Order # / email / phone"
@@ -376,7 +376,7 @@ export default function AdminOrdersPage() {
             <button
               type="submit"
               aria-label="Search orders"
-              className="p-2 rounded-xl bg-[#111111] text-white hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer shrink-0"
+              className="p-2.5 rounded-xl bg-[#111111] text-white hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-3.5 h-3.5" />
             </button>
@@ -388,7 +388,7 @@ export default function AdminOrdersPage() {
               setStatusFilter(val);
             }}
             align="right"
-            className="min-w-[175px]"
+            className="w-full sm:w-auto sm:min-w-[175px]"
             ariaLabel="Filter orders by track status"
             options={[
               { value: '', label: 'All Track Statuses' },
@@ -402,10 +402,10 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Date-Wise Filter Bar */}
-      <div className="bg-white border border-[#E9DFD0] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white border border-[#E9DFD0] rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 font-semibold text-[#6F675C] mr-1">
-            <Calendar className="w-3.5 h-3.5 text-[#C5A46D]" /> Date Range:
+            <Calendar className="w-3.5 h-3.5 text-[#C5A46D]" /> Date:
           </span>
           <button
             type="button"
@@ -439,7 +439,7 @@ export default function AdminOrdersPage() {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
           <input
             type="date"
             aria-label="From date"
@@ -448,9 +448,8 @@ export default function AdminOrdersPage() {
               setPage(1);
               setFromDate(e.target.value);
             }}
-            className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg text-xs bg-[#FAF9F6]"
+            className="w-full sm:w-auto px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg text-xs bg-[#FAF9F6]"
           />
-          <span className="text-[#888888]">to</span>
           <input
             type="date"
             aria-label="To date"
@@ -459,7 +458,7 @@ export default function AdminOrdersPage() {
               setPage(1);
               setToDate(e.target.value);
             }}
-            className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg text-xs bg-[#FAF9F6]"
+            className="w-full sm:w-auto px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg text-xs bg-[#FAF9F6]"
           />
         </div>
       </div>
@@ -574,21 +573,21 @@ export default function AdminOrdersPage() {
                   return (
                     <div
                       key={order._id}
-                      className={`bg-white border rounded-2xl p-5 space-y-3 transition-all ${
+                      className={`bg-white border rounded-2xl p-4 sm:p-5 space-y-3 transition-all ${
                         isUnread
                           ? 'border-[#E9DFD0] border-l-4 border-l-red-600 shadow-[0_8px_24px_-16px_rgba(220,38,38,0.28)]'
                           : 'border-[#E9DFD0]'
                       }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F2ECE1] pb-3">
-                        <div className="flex items-start gap-2.5">
+                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#F2ECE1] pb-3.5">
+                        <div className="flex items-start gap-2.5 min-w-0">
                           {isUnread && (
                             <span
                               title="New unseen order"
                               className="mt-1.5 w-2.5 h-2.5 rounded-full bg-red-600 shrink-0 animate-pulse"
                             />
                           )}
-                          <div>
+                          <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <p className="font-bold text-sm">{order.orderNumber}</p>
                               {isUnread && (
@@ -600,23 +599,25 @@ export default function AdminOrdersPage() {
                                 {order.orderStatus}
                               </span>
                             </div>
-                            <p className="text-xs text-[#6F675C] mt-0.5">
+                            <p className="text-xs text-[#6F675C] mt-0.5 break-all sm:break-normal">
                               {order.shippingAddress?.fullName} • {order.customerEmail} • {formatISTDate(order.placedAt)}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-bold text-sm">{formatINR(order.totalAmount)}</span>
-                          <span className={`px-2.5 py-1 rounded-full font-semibold capitalize ${getPaymentBadgeClass(order.paymentStatus)}`}>
-                            Pay: {order.paymentStatus.replace('_', ' ')}
-                          </span>
+                        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 text-xs w-full lg:w-auto">
+                          <div className="col-span-2 sm:w-auto flex items-center justify-between sm:justify-start gap-2">
+                            <span className="font-bold text-sm tabular-nums">{formatINR(order.totalAmount)}</span>
+                            <span className={`px-2.5 py-1 rounded-full font-semibold capitalize ${getPaymentBadgeClass(order.paymentStatus)}`}>
+                              Pay: {order.paymentStatus.replace('_', ' ')}
+                            </span>
+                          </div>
                           {nextTransitions.length > 0 && (
                             <LuxurySelect
                               value={order.orderStatus}
                               onChange={(val) => handleStatusSelect(order, val)}
                               align="right"
-                              className="min-w-[155px]"
+                              className="col-span-2 sm:w-auto sm:min-w-[155px]"
                               ariaLabel={`Status for ${order.orderNumber}`}
                               options={statusOptions}
                             />
@@ -626,16 +627,16 @@ export default function AdminOrdersPage() {
                               <button
                                 type="button"
                                 onClick={() => openActionModal('refund', order)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 font-semibold cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 font-semibold cursor-pointer"
                               >
-                                <RotateCcw className="w-3.5 h-3.5" /> Process Refund
+                                <RotateCcw className="w-3.5 h-3.5" /> Refund
                               </button>
                             )}
                           {isUnread && (
                             <button
                               type="button"
                               onClick={() => markOrderSeen(order._id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 font-semibold cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 font-semibold cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" /> Mark Seen
                             </button>
@@ -643,7 +644,7 @@ export default function AdminOrdersPage() {
                           <button
                             type="button"
                             onClick={() => openInvoice(order._id)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
                           >
                             <FileText className="w-3.5 h-3.5" /> Invoice
                           </button>
@@ -653,9 +654,9 @@ export default function AdminOrdersPage() {
                               <button
                                 type="button"
                                 onClick={() => shipNow(order._id)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer"
+                                className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer"
                               >
-                                <Truck className="w-3.5 h-3.5" /> Ship Now / AWB
+                                <Truck className="w-3.5 h-3.5" /> Ship / AWB
                               </button>
                             )}
                           <button
@@ -664,7 +665,7 @@ export default function AdminOrdersPage() {
                               if (isUnread) markOrderSeen(order._id);
                               setExpandedOrderId((cur) => (cur === order._id ? null : order._id));
                             }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
                           >
                             {expandedOrderId === order._id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                             Details
@@ -772,7 +773,7 @@ export default function AdminOrdersPage() {
           onClick={() => !modalSubmitting && setActionModal(null)}
         >
           <div
-            className="w-full max-w-lg my-auto bg-white border border-[#E8E3DA] rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 relative"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto my-auto bg-white border border-[#E8E3DA] rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-2xl space-y-5 relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -987,19 +988,19 @@ export default function AdminOrdersPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
                 <button
                   type="button"
                   disabled={modalSubmitting}
                   onClick={() => setActionModal(null)}
-                  className="px-5 py-2.5 rounded-full border border-[#E9DFD0] text-xs font-semibold text-[#555555] hover:text-[#111111] cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-[#E9DFD0] text-xs font-semibold text-[#555555] hover:text-[#111111] cursor-pointer"
                 >
                   Keep Order
                 </button>
                 <button
                   type="submit"
                   disabled={modalSubmitting}
-                  className={`px-6 py-2.5 rounded-full text-xs font-semibold text-white cursor-pointer disabled:opacity-50 ${
+                  className={`w-full sm:w-auto px-6 py-2.5 rounded-full text-xs font-semibold text-white cursor-pointer disabled:opacity-50 ${
                     actionModal.mode === 'cancel' ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-700 hover:bg-emerald-800'
                   }`}
                 >

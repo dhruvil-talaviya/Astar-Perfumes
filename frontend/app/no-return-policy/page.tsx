@@ -51,22 +51,22 @@ export default function NoReturnPolicyPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
-      <div className="text-center border-b border-[#E8E3DA] pb-7">
-        <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C6A46A] font-medium">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-6 sm:space-y-8">
+      <div className="text-center border-b border-[#E8E3DA] pb-6 sm:pb-7">
+        <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium">
           Policy &amp; Protection
         </p>
-        <h1 className="font-display text-4xl sm:text-5xl font-normal text-[#111111] mt-2 mb-2">
+        <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal text-[#111111] mt-1.5 mb-2">
           No-Return Policy
         </h1>
-        <p className="text-sm text-[#777777] max-w-xl mx-auto">
+        <p className="text-xs sm:text-sm text-[#777777] max-w-xl mx-auto">
           Original sealed bottles with 48-hour support for damaged, wrong, or missing items.
         </p>
       </div>
 
       {/* Concise Policy Card */}
-      <div className="bg-white border border-[#E8E3DA] rounded-3xl p-6 sm:p-8 space-y-6">
-        <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#F8F6F1] border border-[#E8E3DA]">
+      <div className="bg-white border border-[#E8E3DA] rounded-2xl sm:rounded-3xl p-5 sm:p-8 space-y-5 sm:space-y-6">
+        <div className="flex items-start gap-3 p-3.5 sm:p-4 rounded-2xl bg-[#F8F6F1] border border-[#E8E3DA]">
           <ShieldAlert className="w-4 h-4 text-[#C6A46A] shrink-0 mt-0.5" />
           <div className="text-xs sm:text-sm text-[#3A352E] leading-relaxed space-y-1.5">
             <p>
@@ -78,10 +78,10 @@ export default function NoReturnPolicyPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
           {EXCEPTIONS.map((item) => (
-            <div key={item.title} className="p-3.5 rounded-2xl border border-[#E8E3DA] bg-[#F8F6F1]/50">
-              <p className="font-display text-lg text-[#111111]">{item.title}</p>
+            <div key={item.title} className="p-3 sm:p-3.5 rounded-2xl border border-[#E8E3DA] bg-[#F8F6F1]/50">
+              <p className="font-display text-base sm:text-lg text-[#111111]">{item.title}</p>
               <p className="text-[11px] text-[#666666] mt-0.5 leading-snug">{item.desc}</p>
             </div>
           ))}
@@ -93,12 +93,12 @@ export default function NoReturnPolicyPage() {
       </div>
 
       {/* Exception Claim Form */}
-      <div className="bg-white border border-[#E8E3DA] rounded-3xl p-6 sm:p-8">
+      <div className="bg-white border border-[#E8E3DA] rounded-2xl sm:rounded-3xl p-5 sm:p-8">
         <div className="mb-5 pb-4 border-b border-[#F1EDE5]">
           <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium">
             48-Hour Resolution
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-normal text-[#111111] mt-1">
+          <h2 className="font-display text-xl sm:text-3xl font-normal text-[#111111] mt-1">
             Submit an Exception Claim
           </h2>
         </div>
