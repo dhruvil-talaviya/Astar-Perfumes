@@ -29,8 +29,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const [prodRes, brandRes] = await Promise.all([
-      fetch(`${API_URL}/products?limit=60`, { next: { revalidate: 300 } }),
-      fetch(`${API_URL}/brands`, { next: { revalidate: 300 } })
+      fetch(`${API_URL}/products?limit=60`, {
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(4500)
+      }),
+      fetch(`${API_URL}/brands`, {
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(4500)
+      })
     ]);
     const prodJson = prodRes.ok ? await prodRes.json() : { data: { items: [] } };
     const brandJson = brandRes.ok ? await brandRes.json() : { data: [] };
