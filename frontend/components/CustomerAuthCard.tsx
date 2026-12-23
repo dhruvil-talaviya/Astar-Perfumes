@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { getEmailError, getPasswordError } from '@/lib/validation';
 import { useStore } from '@/context/StoreContext';
 import { GoogleSignInButton } from '@/components/GoogleSignInButton';
+import { PasswordRulesChecklist } from '@/components/ui/PasswordRulesChecklist';
 import type { User } from '@/types';
 
 interface CustomerAuthCardProps {
@@ -34,22 +36,33 @@ export function CustomerAuthCard({
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleHint, setGoogleHint] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  const emailError = getEmailError(email);
+  const passwordError = getPasswordError(password);
 
   const switchTab = (tab: 'register' | 'login') => {
     setGoogleHint('');
+    setSubmitted(false);
     onTabChange(tab);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
     setGoogleHint('');
+    if (emailError || passwordError) {
+      showToast(emailError || passwordError, 'error');
+      return;
+    }
     try {
       setLoading(true);
+      const cleanEmail = email.trim().toLowerCase();
       if (activeTab === 'register') {
         const res = await apiFetch<{ data: { accessToken: string; user: User; isNewUser?: boolean } }>('/auth/register', {
           method: 'POST',
           skipAuthRefresh: true,
-          body: JSON.stringify({ email: email.trim(), password })
+          body: JSON.stringify({ email: cleanEmail, password })
         });
         loginWithTokens(res.data.accessToken, res.data.user);
         showToast('Registered successfully! Welcome to ASTAR PERFUME.');
@@ -57,13 +70,14 @@ export function CustomerAuthCard({
         const res = await apiFetch<{ data: { accessToken: string; user: User } }>('/auth/login', {
           method: 'POST',
           skipAuthRefresh: true,
-          body: JSON.stringify({ email: email.trim(), password })
+          body: JSON.stringify({ email: cleanEmail, password })
         });
         loginWithTokens(res.data.accessToken, res.data.user);
         showToast(`Logged in successfully! Welcome back, ${res.data.user.name}.`);
       }
       setEmail('');
       setPassword('');
+      setSubmitted(false);
       onSuccess?.();
       if (redirectTo) {
         router.replace(redirectTo);
@@ -159,6 +173,7 @@ export function CustomerAuthCard({
           <motion.form
             key={`form-${activeTab}`}
             onSubmit={handleSubmit}
+            noValidate
             initial={{ opacity: 0, x: activeTab === 'register' ? -18 : 18 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: activeTab === 'register' ? 18 : -18 }}
@@ -181,8 +196,15 @@ export function CustomerAuthCard({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-4 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none focus:border-[#C6A46A]"
+                className={`w-full px-4 py-2.5 border rounded-xl text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none ${
+                  (submitted || email.length > 0) && emailError
+                    ? 'border-red-400 focus:border-red-500'
+                    : 'border-[#E8E3DA] focus:border-[#C6A46A]'
+                }`}
               />
+              {(submitted || email.length > 0) && emailError && (
+                <p className="text-[11px] text-red-600 mt-1">{emailError}</p>
+              )}
             </div>
 
             <div>
@@ -190,7 +212,7 @@ export function CustomerAuthCard({
                 htmlFor={`${idPrefix}-password`}
                 className="block font-label text-[10px] uppercase tracking-[0.14em] font-semibold text-[#111111] mb-1.5"
               >
-                {activeTab === 'register' ? 'Password (min 8 characters)' : 'Password'}
+                Password (6–10 chars, letter, number &amp; @)
               </label>
               <div className="relative">
                 <input
@@ -198,14 +220,19 @@ export function CustomerAuthCard({
                   name="customerPassword"
                   type={showPassword ? 'text' : 'password'}
                   required
-                  minLength={activeTab === 'register' ? 8 : 1}
+                  minLength={6}
+                  maxLength={10}
                   autoComplete={
                     activeTab === 'register' ? 'section-customer new-password' : 'section-customer current-password'
                   }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={activeTab === 'register' ? 'Create a strong password' : 'Enter your password'}
-                  className="w-full pl-4 pr-11 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none focus:border-[#C6A46A]"
+                  placeholder="e.g. Astar@202"
+                  className={`w-full pl-4 pr-11 py-2.5 border rounded-xl text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none ${
+                    (submitted || password.length > 0) && passwordError
+                      ? 'border-red-400 focus:border-red-500'
+                      : 'border-[#E8E3DA] focus:border-[#C6A46A]'
+                  }`}
                 />
                 <button
                   type="button"
@@ -216,6 +243,12 @@ export function CustomerAuthCard({
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {(submitted || password.length > 0) && passwordError && (
+                <p className="text-[11px] text-red-600 mt-1">{passwordError}</p>
+              )}
+              {(activeTab === 'register' || password.length > 0 || submitted) && (
+                <PasswordRulesChecklist password={password} />
+              )}
             </div>
 
             {activeTab === 'login' && (

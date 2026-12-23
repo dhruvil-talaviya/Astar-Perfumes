@@ -63,7 +63,7 @@ beforeAll(async () => {
   ]);
   app = createApp();
 
-  const adminHash = await AdminUser.hashPassword('AdminPass@123');
+  const adminHash = await AdminUser.hashPassword('Admin@123');
   await AdminUser.create({
     staffCode: 'ASTAR-P0-ADMIN',
     name: 'P0 Auditor',
@@ -73,7 +73,7 @@ beforeAll(async () => {
   });
   const loginRes = await request(app)
     .post('/api/v1/admin-auth/login')
-    .send({ email: 'p0admin@astar.test', password: 'AdminPass@123' });
+    .send({ email: 'p0admin@astar.test', password: 'Admin@123' });
   adminToken = loginRes.body.data.accessToken;
 
   brand = await Brand.create({ name: 'DADA Perfumes', slug: 'dada-p0', isFeatured: true });

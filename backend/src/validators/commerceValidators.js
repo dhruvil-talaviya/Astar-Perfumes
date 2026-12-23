@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { indianMobileSchema, indianPincodeSchema, strictEmailSchema } from './authValidators.js';
 
 export const cartItemInputSchema = z.object({
   productId: z.string().min(1),
@@ -21,7 +22,7 @@ export const checkoutQuoteSchema = z.object({
     .min(1),
   couponCode: z.string().optional().default(''),
   state: z.string().optional().default(''),
-  pincode: z.string().optional().default('')
+  pincode: indianPincodeSchema.optional().or(z.literal(''))
 });
 
 export const createCheckoutOrderSchema = z.object({
@@ -34,15 +35,15 @@ export const createCheckoutOrderSchema = z.object({
     )
     .min(1),
   shippingAddress: z.object({
-    fullName: z.string().min(2).max(120),
-    phone: z.string().regex(/^[6-9]\d{9}$/, 'Valid 10-digit Indian mobile number required'),
-    email: z.string().email(),
-    line1: z.string().min(4).max(200),
-    line2: z.string().max(200).optional().default(''),
-    landmark: z.string().max(150).optional().default(''),
-    city: z.string().min(2).max(100),
-    state: z.string().min(2).max(100),
-    pincode: z.string().regex(/^[1-9][0-9]{5}$/, 'Valid 6-digit Indian pincode required'),
+    fullName: z.string().trim().min(2).max(120),
+    phone: indianMobileSchema,
+    email: strictEmailSchema,
+    line1: z.string().trim().min(4).max(200),
+    line2: z.string().trim().max(200).optional().default(''),
+    landmark: z.string().trim().max(150).optional().default(''),
+    city: z.string().trim().min(2).max(100),
+    state: z.string().trim().min(2).max(100),
+    pincode: indianPincodeSchema,
     country: z.string().default('India')
   }),
   couponCode: z.string().optional().default(''),
@@ -82,9 +83,9 @@ export const orderStatusUpdateSchema = z.object({
 
 export const complaintCreateSchema = z.object({
   orderNumber: z.string().min(3),
-  customerName: z.string().min(2).max(120),
-  customerEmail: z.string().email(),
-  customerPhone: z.string().min(10).max(15),
+  customerName: z.string().trim().min(2).max(120),
+  customerEmail: strictEmailSchema,
+  customerPhone: indianMobileSchema,
   issueType: z.enum(['damaged_product', 'wrong_product', 'missing_product', 'manufacturing_defect']),
   affectedItemSku: z.string().optional().default(''),
   description: z.string().min(10).max(2000),

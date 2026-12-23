@@ -31,22 +31,22 @@ export async function seedDatabase() {
     await mongoose.connect(MONGODB_URI);
   }
 
-  const adminPasswordHash = await User.hashPassword('Admin@Astar2026');
-  const customerPasswordHash = await User.hashPassword('Customer@2026');
+  const adminPasswordHash = await User.hashPassword('Dhr@38000');
+  const customerPasswordHash = await User.hashPassword('Cust@2026');
 
   // Separate Admin account (AdminUser collection — never linked to customer User collection)
   const admin = await AdminUser.findOneAndUpdate(
-    { email: 'admin@astarperfumes.com' },
+    { staffCode: 'ASTAR-001' },
     {
       staffCode: 'ASTAR-001',
-      name: 'Aarav Mehta (Admin)',
-      email: 'admin@astarperfumes.com',
-      phone: '9820011223',
+      name: 'Dhruvil Talaviya (Admin)',
+      email: 'astarperfumes01@gmail.com',
+      phone: '8200198926',
       passwordHash: adminPasswordHash,
       role: 'admin',
       isActive: true
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 
   // Clean up any legacy admin rows from User collection so customer & admin stay 100% separate
@@ -595,7 +595,7 @@ export async function seedDatabase() {
     { upsert: true }
   );
 
-  console.log('Seed completed successfully! Admin: admin@astarperfumes.com / Admin@Astar2026');
+  console.log('Seed completed successfully for admin:', admin.email);
   if (shouldDisconnect) await mongoose.disconnect();
 }
 

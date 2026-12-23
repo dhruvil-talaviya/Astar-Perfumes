@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { getEmailError, getPasswordError } from '@/lib/validation';
 import { useStore } from '@/context/StoreContext';
+import { PasswordRulesChecklist } from '@/components/ui/PasswordRulesChecklist';
 
 type ResetStep = 'email' | 'otp' | 'password';
 
@@ -43,7 +45,11 @@ export function PasswordResetWizard({
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) return;
+    const emailErr = getEmailError(cleanEmail);
+    if (emailErr) {
+      showToast(emailErr, 'error');
+      return;
+    }
     try {
       setSubmitting(true);
       await apiFetch('/auth/forgot-password', {
@@ -85,8 +91,9 @@ export function PasswordResetWizard({
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 8) {
-      showToast('Password must be at least 8 characters', 'error');
+    const pwdErr = getPasswordError(password);
+    if (pwdErr) {
+      showToast(pwdErr, 'error');
       return;
     }
     if (password !== confirmPassword) {
@@ -318,7 +325,7 @@ export function PasswordResetWizard({
                     htmlFor="reset-new-password"
                     className="block font-label text-[10px] uppercase tracking-[0.14em] font-semibold text-[#111111] mb-1.5"
                   >
-                    New Password (min 8 characters)
+                    New Password (6–10 chars, letter, number &amp; @)
                   </label>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-[#999999] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -326,11 +333,12 @@ export function PasswordResetWizard({
                       id="reset-new-password"
                       type={showPassword ? 'text' : 'password'}
                       required
-                      minLength={8}
+                      minLength={6}
+                      maxLength={10}
                       autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter new password"
+                      placeholder="e.g. Astar@202"
                       className="w-full pl-10 pr-11 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
                     />
                     <button
@@ -342,6 +350,7 @@ export function PasswordResetWizard({
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                  <PasswordRulesChecklist password={password} />
                 </div>
 
                 <div>
@@ -357,7 +366,8 @@ export function PasswordResetWizard({
                       id="reset-confirm-password"
                       type={showConfirmPassword ? 'text' : 'password'}
                       required
-                      minLength={8}
+                      minLength={6}
+                      maxLength={10}
                       autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}

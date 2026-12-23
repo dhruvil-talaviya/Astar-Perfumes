@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { LogOut, MapPin, Package, Plus, Trash2, User as UserIcon } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { apiFetch } from '@/lib/api';
+import { getIndianMobileError, getIndianPincodeError, sanitizeDigits } from '@/lib/validation';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
 import { IndianCityInput } from '@/components/ui/IndianCityInput';
 import { INDIAN_STATE_OPTIONS } from '@/lib/indiaLocations';
@@ -57,8 +58,13 @@ export default function AccountPage() {
 
   const updateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const phoneErr = getIndianMobileError(phone, false);
+    if (phoneErr) {
+      showToast(phoneErr, 'error');
+      return;
+    }
     try {
-      await apiFetch('/auth/me', { method: 'PATCH', body: JSON.stringify({ name, phone }) });
+      await apiFetch('/auth/me', { method: 'PATCH', body: JSON.stringify({ name: name.trim(), phone: phone.trim() }) });
       await refreshAuth();
       showToast('Profile updated');
     } catch (err: any) {
@@ -73,12 +79,22 @@ export default function AccountPage() {
       setShowAddrForm(false);
       return;
     }
+    const addrPhoneErr = getIndianMobileError(newAddr.phone, true);
+    if (addrPhoneErr) {
+      showToast(addrPhoneErr, 'error');
+      return;
+    }
     if (!newAddr.state) {
       showToast('Please select an Indian State / Union Territory', 'error');
       return;
     }
     if (!newAddr.city.trim()) {
       showToast('Please select or enter a city', 'error');
+      return;
+    }
+    const pinErr = getIndianPincodeError(newAddr.pincode, true);
+    if (pinErr) {
+      showToast(pinErr, 'error');
       return;
     }
     try {
@@ -171,11 +187,17 @@ export default function AccountPage() {
                 Phone
               </label>
               <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(sanitizeDigits(e.target.value, 10))}
                 placeholder="10-digit mobile number"
                 className="w-full px-4 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
               />
+              {phone.length > 0 && getIndianMobileError(phone, false) && (
+                <p className="text-[11px] text-red-600 mt-1">{getIndianMobileError(phone, false)}</p>
+              )}
             </div>
             <button
               type="submit"
@@ -257,12 +279,18 @@ export default function AccountPage() {
                   </label>
                   <input
                     required
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     pattern="[6-9][0-9]{9}"
                     placeholder="10-digit mobile"
                     value={newAddr.phone}
-                    onChange={(e) => setNewAddr({ ...newAddr, phone: e.target.value })}
+                    onChange={(e) => setNewAddr({ ...newAddr, phone: sanitizeDigits(e.target.value, 10) })}
                     className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
                   />
+                  {newAddr.phone.length > 0 && getIndianMobileError(newAddr.phone, true) && (
+                    <p className="text-[11px] text-red-600 mt-1">{getIndianMobileError(newAddr.phone, true)}</p>
+                  )}
                 </div>
               </div>
 
@@ -328,13 +356,18 @@ export default function AccountPage() {
                   </label>
                   <input
                     required
+                    type="text"
+                    inputMode="numeric"
                     pattern="[1-9][0-9]{5}"
                     maxLength={6}
                     placeholder="6-digit pincode"
                     value={newAddr.pincode}
-                    onChange={(e) => setNewAddr({ ...newAddr, pincode: e.target.value })}
+                    onChange={(e) => setNewAddr({ ...newAddr, pincode: sanitizeDigits(e.target.value, 6) })}
                     className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
                   />
+                  {newAddr.pincode.length > 0 && getIndianPincodeError(newAddr.pincode, true) && (
+                    <p className="text-[11px] text-red-600 mt-1">{getIndianPincodeError(newAddr.pincode, true)}</p>
+                  )}
                 </div>
               </div>
 

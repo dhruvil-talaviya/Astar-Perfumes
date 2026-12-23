@@ -45,7 +45,7 @@ beforeAll(async () => {
   await mongoose.connect(mongod.getUri());
   app = createApp();
 
-  const adminHash = await AdminUser.hashPassword('AdminPass@123');
+  const adminHash = await AdminUser.hashPassword('Admin@123');
   await AdminUser.create({
     staffCode: 'ASTAR-TEST-1',
     name: 'Astar Admin',
@@ -56,12 +56,12 @@ beforeAll(async () => {
 
   const adminLogin = await request(app)
     .post('/api/v1/admin-auth/login')
-    .send({ email: 'admin@astar.test', password: 'AdminPass@123' });
+    .send({ email: 'admin@astar.test', password: 'Admin@123' });
   adminToken = adminLogin.body.data.accessToken;
 
   const reg = await request(app)
     .post('/api/v1/auth/register')
-    .send({ name: 'Test Customer', email: 'cust@astar.test', phone: '9876543210', password: 'UserPass@123' });
+    .send({ name: 'Test Customer', email: 'cust@astar.test', phone: '9876543210', password: 'User@1234' });
   customerToken = reg.body.data.accessToken;
 
   dadaBrand = await Brand.create({ name: 'DADA Perfumes', slug: 'dada-perfumes', isFeatured: true });
@@ -118,7 +118,7 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     const agent = request.agent(app);
     const loginRes = await agent
       .post('/api/v1/auth/login')
-      .send({ email: 'cust@astar.test', password: 'UserPass@123' });
+      .send({ email: 'cust@astar.test', password: 'User@1234' });
     expect(loginRes.status).toBe(200);
     const firstCookies = loginRes.headers['set-cookie'];
 
@@ -409,26 +409,26 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
   it('keeps AdminUser and customer User 100% isolated across auth endpoints', async () => {
     const emailOnlyReg = await request(app)
       .post('/api/v1/auth/register')
-      .send({ email: 'emailonly@astar.test', password: 'UserPass@123' });
+      .send({ email: 'emailonly@astar.test', password: 'User@1234' });
     expect(emailOnlyReg.status).toBe(201);
     expect(emailOnlyReg.body.data.user.name).toBe('emailonly');
 
     // Customer cannot log into admin-auth
     const custAdminAttempt = await request(app)
       .post('/api/v1/admin-auth/login')
-      .send({ email: 'emailonly@astar.test', password: 'UserPass@123' });
+      .send({ email: 'emailonly@astar.test', password: 'User@1234' });
     expect(custAdminAttempt.status).toBe(401);
 
     // Admin cannot log into customer auth
     const adminCustAttempt = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@astar.test', password: 'AdminPass@123' });
+      .send({ email: 'admin@astar.test', password: 'Admin@123' });
     expect(adminCustAttempt.status).toBe(401);
 
     // Admin logs into admin-auth cleanly
     const adminLoginRes = await request(app)
       .post('/api/v1/admin-auth/login')
-      .send({ email: 'admin@astar.test', password: 'AdminPass@123' });
+      .send({ email: 'admin@astar.test', password: 'Admin@123' });
     expect(adminLoginRes.status).toBe(200);
     expect(adminLoginRes.body.data.admin.role).toBe('admin');
   });
@@ -551,7 +551,7 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     const regRes = await request(app)
       .post('/api/v1/auth/register')
       .set('x-cart-session', guestSession)
-      .send({ email: 'newbuyer@astar.test', password: 'NewUser@123' });
+      .send({ email: 'newbuyer@astar.test', password: 'NewUs@123' });
     expect(regRes.status).toBe(201);
     const token = regRes.body.data.accessToken;
     expect(token).toBeTruthy();
@@ -710,7 +710,7 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     const agent = request.agent(app);
     const loginRes = await agent
       .post('/api/v1/admin-auth/login')
-      .send({ email: 'admin@astar.test', password: 'AdminPass@123' });
+      .send({ email: 'admin@astar.test', password: 'Admin@123' });
     expect(loginRes.status).toBe(200);
     const adminCookies = loginRes.headers['set-cookie'];
 
@@ -1248,8 +1248,8 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     const badOtp = await request(app).post('/api/v1/auth/reset-password').send({
       email: 'cust@astar.test',
       otp: wrongOtp,
-      password: 'NewPassword@2026',
-      confirmPassword: 'NewPassword@2026'
+      password: 'NewPs@2026',
+      confirmPassword: 'NewPs@2026'
     });
     expect(badOtp.status).toBe(400);
     expect(badOtp.body.code).toBe('INVALID_RESET_OTP');
@@ -1257,8 +1257,8 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     const mismatchConfirm = await request(app).post('/api/v1/auth/reset-password').send({
       email: 'cust@astar.test',
       otp: otpCode,
-      password: 'NewPassword@2026',
-      confirmPassword: 'DifferentPassword@2026'
+      password: 'NewPs@2026',
+      confirmPassword: 'DiffP@2026'
     });
     expect(mismatchConfirm.status).toBe(400);
 
@@ -1266,14 +1266,14 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     const resetRes = await request(app).post('/api/v1/auth/reset-password').send({
       email: 'cust@astar.test',
       otp: otpCode,
-      password: 'NewPassword@2026',
-      confirmPassword: 'NewPassword@2026'
+      password: 'NewPs@2026',
+      confirmPassword: 'NewPs@2026'
     });
     expect(resetRes.status).toBe(200);
 
     const loginNew = await request(app).post('/api/v1/auth/login').send({
       email: 'cust@astar.test',
-      password: 'NewPassword@2026'
+      password: 'NewPs@2026'
     });
     expect(loginNew.status).toBe(200);
 
@@ -1304,7 +1304,7 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     // Re-registering same Google email returns EMAIL_EXISTS_GOOGLE
     const dupReg = await request(app).post('/api/v1/auth/register').send({
       email: 'googlepatron@astar.test',
-      password: 'Password@123'
+      password: 'Pass@1234'
     });
     expect(dupReg.status).toBe(409);
     expect(dupReg.body.code).toBe('EMAIL_EXISTS_GOOGLE');
@@ -1312,7 +1312,7 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     // Logging in with email+password before setting password returns GOOGLE_AUTH_REQUIRED
     const pwdAttempt = await request(app).post('/api/v1/auth/login').send({
       email: 'googlepatron@astar.test',
-      password: 'Password@123'
+      password: 'Pass@1234'
     });
     expect(pwdAttempt.status).toBe(400);
     expect(pwdAttempt.body.code).toBe('GOOGLE_AUTH_REQUIRED');
@@ -1330,14 +1330,14 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     const setRes = await request(app).post('/api/v1/auth/reset-password').send({
       email: 'googlepatron@astar.test',
       otp: otpCode,
-      password: 'GoogleSetPass@2026',
-      confirmPassword: 'GoogleSetPass@2026'
+      password: 'GglPs@2026',
+      confirmPassword: 'GglPs@2026'
     });
     expect(setRes.status).toBe(200);
 
     const pwdLoginNow = await request(app).post('/api/v1/auth/login').send({
       email: 'googlepatron@astar.test',
-      password: 'GoogleSetPass@2026'
+      password: 'GglPs@2026'
     });
     expect(pwdLoginNow.status).toBe(200);
   });
@@ -1651,5 +1651,56 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       .send({ name: 'Dhruvil Talaviya' });
     expect(patchAdminRes.status).toBe(200);
     expect(patchAdminRes.body.data.admin.name).toBe('Dhruvil Talaviya');
+  });
+
+  it('enforces strict email-only, 6-10 char (@ + letter + number) password, 10-digit Indian mobile, and 6-digit pincode rules', async () => {
+    const badEmails = ['notanemail', '9876543210', 'user@domain', 'user@domain..com'];
+    for (const badEmail of badEmails) {
+      const r1 = await request(app).post('/api/v1/auth/register').send({ email: badEmail, password: 'Dhr@38000' });
+      expect(r1.status).toBe(400);
+      const r2 = await request(app).post('/api/v1/auth/login').send({ email: badEmail, password: 'Dhr@38000' });
+      expect(r2.status).toBe(400);
+    }
+
+    const badPasswords = ['Dh@12', 'Dhr@1234567', 'Dhr38000', 'Dhr@aaaaa', '12345@67', 'Dhr @380'];
+    for (const badPass of badPasswords) {
+      const r1 = await request(app).post('/api/v1/auth/register').send({ email: 'valcheck@astar.test', password: badPass });
+      expect(r1.status).toBe(400);
+      const r2 = await request(app).post('/api/v1/auth/login').send({ email: 'valcheck@astar.test', password: badPass });
+      expect(r2.status).toBe(400);
+    }
+
+    const validReg = await request(app).post('/api/v1/auth/register').send({
+      email: 'valcheck@astar.test',
+      phone: '9876543210',
+      password: 'Dhr@38000'
+    });
+    expect(validReg.status).toBe(201);
+    const valToken = validReg.body.data.accessToken;
+
+    const badPhoneMe = await request(app)
+      .patch('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${valToken}`)
+      .send({ phone: '123456789' });
+    expect(badPhoneMe.status).toBe(400);
+
+    for (const badPin of ['012345', '40001', '40000A']) {
+      const addrRes = await request(app)
+        .post('/api/v1/auth/addresses')
+        .set('Authorization', `Bearer ${valToken}`)
+        .send({
+          label: 'Home',
+          fullName: 'Validator User',
+          phone: '9876543210',
+          line1: '10 Linking Road',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          pincode: badPin
+        });
+      expect(addrRes.status).toBe(400);
+
+      const estRes = await request(app).get(`/api/v1/shipments/estimate?pincode=${encodeURIComponent(badPin)}`);
+      expect(estRes.status).toBe(400);
+    }
   });
 });

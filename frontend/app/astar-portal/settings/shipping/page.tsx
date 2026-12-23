@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Copy, Search, Truck } from 'lucide-react';
 import { adminFetch } from '@/lib/adminApi';
 import { formatINR } from '@/lib/format';
+import { getIndianPincodeError, sanitizeDigits } from '@/lib/validation';
 import { useStore } from '@/context/StoreContext';
 
 export default function AdminShippingSettingsPage() {
@@ -59,9 +60,14 @@ export default function AdminShippingSettingsPage() {
 
   const runTest = async (e: React.FormEvent) => {
     e.preventDefault();
+    const pinErr = getIndianPincodeError(testPin, true);
+    if (pinErr) {
+      showToast(pinErr, 'error');
+      return;
+    }
     try {
       const res = await adminFetch<{ data: any }>(
-        `/shipments/estimate?pincode=${encodeURIComponent(testPin)}&weightGrams=${testWeight}&subtotal=${testSubtotal}`
+        `/shipments/estimate?pincode=${encodeURIComponent(testPin.trim())}&weightGrams=${testWeight}&subtotal=${testSubtotal}`
       );
       setTestResult(res.data);
     } catch (err: any) {
@@ -165,7 +171,16 @@ export default function AdminShippingSettingsPage() {
           <div className="bg-white border border-[#E9DFD0] rounded-2xl p-6 space-y-4 text-xs">
             <h2 className="font-display text-2xl font-semibold">Live Pincode & Courier Tester</h2>
             <form onSubmit={runTest} className="grid grid-cols-3 gap-2">
-              <input required placeholder="Pincode" value={testPin} onChange={(e) => setTestPin(e.target.value)} className="px-3 py-2 border border-[#E9DFD0] rounded-lg" />
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Pincode"
+                value={testPin}
+                onChange={(e) => setTestPin(sanitizeDigits(e.target.value, 6))}
+                className="px-3 py-2 border border-[#E9DFD0] rounded-lg"
+              />
               <input type="number" placeholder="Weight (g)" value={testWeight} onChange={(e) => setTestWeight(Number(e.target.value))} className="px-3 py-2 border border-[#E9DFD0] rounded-lg" />
               <input type="number" placeholder="Order ₹" value={testSubtotal} onChange={(e) => setTestSubtotal(Number(e.target.value))} className="px-3 py-2 border border-[#E9DFD0] rounded-lg" />
               <button type="submit" className="col-span-3 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold">

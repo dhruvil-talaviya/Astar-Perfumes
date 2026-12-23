@@ -18,6 +18,13 @@ import {
 import { useStore } from '@/context/StoreContext';
 import { apiFetch } from '@/lib/api';
 import { formatINR } from '@/lib/format';
+import {
+  INDIAN_MOBILE_REGEX,
+  INDIAN_PINCODE_REGEX,
+  isValidIndianPincode,
+  isValidStrictEmail,
+  sanitizeDigits
+} from '@/lib/validation';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
 import { IndianCityInput } from '@/components/ui/IndianCityInput';
 import { INDIAN_STATE_OPTIONS } from '@/lib/indiaLocations';
@@ -30,15 +37,15 @@ declare global {
 }
 
 const checkoutSchema = z.object({
-  fullName: z.string().min(2, 'Enter recipient full name'),
-  email: z.string().email('Enter a valid email address'),
-  phone: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
-  line1: z.string().min(4, 'Enter street/flat address'),
+  fullName: z.string().trim().min(2, 'Enter recipient full name'),
+  email: z.string().trim().refine(isValidStrictEmail, 'Enter a valid email ID (e.g. name@domain.com)'),
+  phone: z.string().trim().regex(INDIAN_MOBILE_REGEX, 'Enter a valid 10-digit Indian mobile number'),
+  line1: z.string().trim().min(4, 'Enter street/flat address'),
   line2: z.string().optional(),
   landmark: z.string().optional(),
-  city: z.string().min(2, 'City is required'),
-  state: z.string().min(2, 'State is required'),
-  pincode: z.string().regex(/^[1-9][0-9]{5}$/, 'Enter a valid 6-digit Indian pincode'),
+  city: z.string().trim().min(2, 'City is required'),
+  state: z.string().trim().min(2, 'State is required'),
+  pincode: z.string().trim().regex(INDIAN_PINCODE_REGEX, 'Enter a valid 6-digit Indian pincode'),
   noReturnAcknowledged: z.literal(true, {
     error: 'Please agree to the Terms & Conditions before proceeding to payment.'
   })
@@ -208,13 +215,15 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (!cart.items.length) return;
+    const cleanPincode = String(watchedPincode || '').trim();
+    if (cleanPincode && !isValidIndianPincode(cleanPincode)) return;
     apiFetch<{ data: any }>('/checkout/quote', {
       method: 'POST',
       body: JSON.stringify({
         items: cart.items.map((i) => ({ variantId: i.variant._id, quantity: i.quantity })),
         couponCode: cart.couponCode,
         state: watchedState,
-        pincode: watchedPincode
+        pincode: cleanPincode
       })
     })
       .then((res) => setQuote(res.data))
@@ -673,12 +682,30 @@ export default function CheckoutPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Mobile Number *</label>
-                <input {...register('phone')} placeholder="10-digit mobile" className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+                <input
+                  {...register('phone', {
+                    onChange: (e) => setValue('phone', sanitizeDigits(e.target.value, 10), { shouldValidate: true })
+                  })}
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="10-digit mobile number"
+                  className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]"
+                />
                 {errors.phone && <p className="text-xs text-red-600 mt-1">{errors.phone.message}</p>}
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1">Delivery Pincode *</label>
-                <input {...register('pincode')} placeholder="6-digit Indian pincode" className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]" />
+                <input
+                  {...register('pincode', {
+                    onChange: (e) => setValue('pincode', sanitizeDigits(e.target.value, 6), { shouldValidate: true })
+                  })}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6-digit Indian pincode"
+                  className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]"
+                />
                 {errors.pincode && <p className="text-xs text-red-600 mt-1">{errors.pincode.message}</p>}
               </div>
             </div>

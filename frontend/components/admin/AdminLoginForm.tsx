@@ -3,8 +3,10 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { adminFetch } from '@/lib/adminApi';
+import { getEmailError, getPasswordError } from '@/lib/validation';
 import { useAdminAuth, type AdminStaffUser } from '@/context/AdminAuthContext';
 import { useStore } from '@/context/StoreContext';
+import { PasswordRulesChecklist } from '@/components/ui/PasswordRulesChecklist';
 
 export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
   const { loginAdmin } = useAdminAuth();
@@ -14,15 +16,26 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  const emailErr = getEmailError(email);
+  const passwordErr = getPasswordError(password);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
     setErrorMsg('');
+    if (emailErr || passwordErr) {
+      const msg = emailErr || passwordErr;
+      setErrorMsg(msg);
+      showToast(msg, 'error');
+      return;
+    }
     try {
       setLoading(true);
       const res = await adminFetch<{ data: { accessToken: string; admin: AdminStaffUser } }>('/admin-auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
         skipAuthRefresh: true
       });
       loginAdmin(res.data.accessToken, res.data.admin);
@@ -57,10 +70,10 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
             <label className="block text-xs uppercase tracking-wider text-[#D6CFC4] font-semibold mb-1.5">
-              Admin ID / Email
+              Admin Email ID
             </label>
             <input
               type="email"
@@ -68,24 +81,37 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@astarperfumes.com"
-              className="w-full px-4 py-3 rounded-xl bg-[#111111] border border-[#353028] text-sm text-[#FAF9F6] placeholder-[#6E675C] focus:outline-none focus:border-[#C5A46D]"
+              placeholder="astarperfumes01@gmail.com"
+              className={`w-full px-4 py-3 rounded-xl bg-[#111111] border text-sm text-[#FAF9F6] placeholder-[#6E675C] focus:outline-none ${
+                (submitted || email.length > 0) && emailErr
+                  ? 'border-red-500 focus:border-red-400'
+                  : 'border-[#353028] focus:border-[#C5A46D]'
+              }`}
             />
+            {(submitted || email.length > 0) && emailErr && (
+              <p className="text-[11px] text-red-400 mt-1">{emailErr}</p>
+            )}
           </div>
 
           <div>
             <label className="block text-xs uppercase tracking-wider text-[#D6CFC4] font-semibold mb-1.5">
-              Password
+              Password (6–10 chars, letter, number &amp; @)
             </label>
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                minLength={6}
+                maxLength={10}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter admin password"
-                className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#111111] border border-[#353028] text-sm text-[#FAF9F6] placeholder-[#6E675C] focus:outline-none focus:border-[#C5A46D]"
+                className={`w-full pl-4 pr-11 py-3 rounded-xl bg-[#111111] border text-sm text-[#FAF9F6] placeholder-[#6E675C] focus:outline-none ${
+                  (submitted || password.length > 0) && passwordErr
+                    ? 'border-red-500 focus:border-red-400'
+                    : 'border-[#353028] focus:border-[#C5A46D]'
+                }`}
               />
               <button
                 type="button"
@@ -96,6 +122,12 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {(submitted || password.length > 0) && passwordErr && (
+              <p className="text-[11px] text-red-400 mt-1">{passwordErr}</p>
+            )}
+            {(password.length > 0 || submitted) && (
+              <PasswordRulesChecklist password={password} variant="dark" />
+            )}
           </div>
 
           <button

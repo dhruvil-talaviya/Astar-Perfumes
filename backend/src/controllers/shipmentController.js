@@ -21,20 +21,24 @@ import { emitAdminNotification } from '../services/adminNotificationService.js';
 
 export const estimateShipping = asyncHandler(async (req, res) => {
   const { pincode = '', state = '', subtotal = 0, weightGrams = 300 } = req.query;
+  const cleanPincode = String(pincode).trim();
+  if (cleanPincode && !/^[1-9][0-9]{5}$/.test(cleanPincode)) {
+    throw new AppError('Enter a valid 6-digit Indian pincode', 400, 'INVALID_PINCODE');
+  }
   const rules = await getShippingSettings();
   const charge = await calculateShippingCharge({
     subtotal: Number(subtotal) || 0,
     totalWeightGrams: Number(weightGrams) || 300,
     state: String(state),
-    pincode: String(pincode)
+    pincode: cleanPincode
   });
 
   let couriers = [];
   let shiprocketLive = false;
-  if (env.isShiprocketConfigured && /^[1-9][0-9]{5}$/.test(String(pincode))) {
+  if (env.isShiprocketConfigured && cleanPincode) {
     try {
       const sr = await checkCourierServiceability({
-        deliveryPostcode: String(pincode),
+        deliveryPostcode: cleanPincode,
         weightKg: Math.max(0.2, (Number(weightGrams) || 300) / 1000)
       });
       shiprocketLive = true;
@@ -70,11 +74,15 @@ export const estimateShipping = asyncHandler(async (req, res) => {
 });
 
 export const checkServiceability = asyncHandler(async (req, res) => {
-  const { pincode, weightKg = 0.4 } = req.query;
-  if (!pincode) throw new AppError('Delivery pincode is required', 400, 'PINCODE_REQUIRED');
+  const cleanPincode = String(req.query.pincode || '').trim();
+  const weightKg = Number(req.query.weightKg) || 0.4;
+  if (!cleanPincode) throw new AppError('Delivery pincode is required', 400, 'PINCODE_REQUIRED');
+  if (!/^[1-9][0-9]{5}$/.test(cleanPincode)) {
+    throw new AppError('Enter a valid 6-digit Indian pincode', 400, 'INVALID_PINCODE');
+  }
   const data = await checkCourierServiceability({
-    deliveryPostcode: pincode,
-    weightKg: Number(weightKg) || 0.4
+    deliveryPostcode: cleanPincode,
+    weightKg
   });
   res.json({ success: true, data });
 });
