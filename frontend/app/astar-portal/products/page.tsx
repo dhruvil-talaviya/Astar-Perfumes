@@ -229,10 +229,10 @@ export default function AdminProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Perfume Curation</p>
-          <h1 className="font-display text-3xl font-semibold">Perfumes Studio</h1>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Catalog</p>
+          <h1 className="font-display text-3xl font-semibold">Products</h1>
           <p className="text-xs text-[#6F675C] mt-0.5">
-            Cloudinary Media: {cloudinaryOk ? 'Connected & Ready' : 'Not configured yet in backend/.env (URL fallback active)'}
+            Image Upload: {cloudinaryOk ? 'Connected & Ready' : 'Not configured in backend settings (URL option active)'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
@@ -372,9 +372,9 @@ export default function AdminProductsPage() {
           >
             <div className="flex items-center justify-between border-b border-[#E9DFD0] pb-4 mb-6">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Perfume Record</p>
+                <p className="text-[10px] uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Product Details</p>
                 <h2 className="font-display text-3xl font-semibold">
-                  {editingId ? `Edit ${form.name}` : 'Create New Perfume'}
+                  {editingId ? `Edit ${form.name}` : 'Add New Perfume'}
                 </h2>
               </div>
               <button type="button" onClick={() => setDrawerOpen(false)} className="p-2 rounded-full hover:bg-[#E9DFD0]">
@@ -434,12 +434,12 @@ export default function AdminProductsPage() {
                   <input value={form.shortDescription} onChange={(e) => setForm({ ...form, shortDescription: e.target.value })} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl" />
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block font-semibold mb-1">Full Editorial Description *</label>
+                  <label className="block font-semibold mb-1">Description *</label>
                   <textarea required rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl" />
                 </div>
               </div>
 
-              {/* Olfactory Notes & Specs */}
+              {/* Fragrance Notes & Specs */}
               <div className="bg-white border border-[#E9DFD0] rounded-2xl p-5 grid sm:grid-cols-3 gap-4">
                 <div><label className="block font-semibold mb-1">Top Notes (comma-separated)</label><input value={form.topNotes} onChange={(e) => setForm({ ...form, topNotes: e.target.value })} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl" /></div>
                 <div><label className="block font-semibold mb-1">Heart Notes</label><input value={form.heartNotes} onChange={(e) => setForm({ ...form, heartNotes: e.target.value })} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl" /></div>

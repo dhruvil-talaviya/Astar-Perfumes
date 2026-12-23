@@ -431,7 +431,7 @@ export default function CheckoutPage() {
       setProcessing(false);
       if (err.code === 'RAZORPAY_NOT_CONFIGURED') {
         setGatewayNotice(
-          'Online payments are temporarily unavailable. Please try again shortly or contact our support concierge on WhatsApp.'
+          'Online payments are temporarily unavailable. Please try again shortly or contact our support team on WhatsApp.'
         );
       }
       showToast(err.message || 'Checkout failed', 'error');

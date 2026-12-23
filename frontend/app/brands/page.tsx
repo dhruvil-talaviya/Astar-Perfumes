@@ -6,8 +6,8 @@ import type { Brand } from '@/types';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
 
 export const metadata: Metadata = {
-  title: 'Partner Perfume Brands',
-  description: 'Explore authorized perfume brands including DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano.'
+  title: 'Perfume Brands',
+  description: 'Explore genuine perfume brands including DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano.'
 };
 
 export default async function BrandsPage() {
@@ -25,10 +25,10 @@ export default async function BrandsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="text-center max-w-2xl mx-auto mb-12">
-        <p className="font-label text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium">Authorized Houses</p>
-        <h1 className="font-display text-4xl sm:text-5xl font-normal mt-2 mb-3 text-[#111111]">Our Fragrance Houses</h1>
+        <p className="font-label text-[11px] uppercase tracking-[0.25em] text-[#C6A46A] font-medium">Partner Brands</p>
+        <h1 className="font-display text-4xl sm:text-5xl font-normal mt-2 mb-3 text-[#111111]">Our Perfume Brands</h1>
         <p className="text-sm text-[#777777]">
-          ASTAR PERFUME procures directly from brand houses and verified distributors so every bottle arrives sealed and authentic.
+          ASTAR PERFUME sources directly from authorized brands and verified distributors so every bottle arrives sealed and authentic.
         </p>
       </div>
 

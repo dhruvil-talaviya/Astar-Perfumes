@@ -51,26 +51,26 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettings = {
   storeSubtitle: 'Mumbai Fragrance Studio & Client Care',
   storeAddress: 'Bandra West, Mumbai, Maharashtra 400050, India',
   footerDescription:
-    'Genuine multi-brand fragrances curated with timeless sophistication and sealed authenticity.',
-  footerNewsletterTitle: 'The Olfactory Letter',
-  footerNewsletterDescription: 'Private access to new arrivals, signature restocks, and curated offers.',
+    'Authentic multi-brand perfumes chosen for lasting style and everyday confidence.',
+  footerNewsletterTitle: 'Newsletter',
+  footerNewsletterDescription: 'Get updates on new arrivals, back-in-stock favorites, and special offers.',
   copyrightText:
-    'All rights reserved. Due to hygiene & seal integrity, fragrances are governed by our No-Return Policy with statutory exception handling.',
-  brandStoryEyebrow: 'ASTAR PERFUME • Brand Philosophy',
+    'All rights reserved. Perfume orders follow our No-Return Policy to maintain hygiene and seal integrity.',
+  brandStoryEyebrow: 'ASTAR PERFUME • Our Story',
   brandStoryTitle: 'A Scent That Defines You',
   brandStoryBody1:
-    'True luxury lies in authenticity and restraint. At ASTAR PERFUME, we partner directly with celebrated fragrance houses and authorized distributors—never decanting, diluting, or compromising bottle integrity.',
+    'Great perfume begins with genuine quality. At ASTAR PERFUME, we work directly with trusted fragrance brands and authorized distributors—never decanting, diluting, or opening any bottle.',
   brandStoryBody2:
-    'Whether you seek a 30ml discovery companion or a 200ml statement flacon, every fragrance arrives factory-sealed, climate-preserved, and dispatched with precision across India.',
+    'Whether you choose a 30ml travel size or a 200ml bottle, every fragrance ships factory-sealed with tracked delivery across India.',
   brandStoryImageUrl: '/images/perfumes/dada-saffron.svg',
-  newsletterEyebrow: 'Private Access',
-  newsletterTitle: 'Join The Olfactory Letter',
+  newsletterEyebrow: 'Stay Updated',
+  newsletterTitle: 'Join Our Newsletter',
   newsletterDescription:
-    'Receive early invitations to DADA Perfumes restocks, rare oud editions, and curated subscriber offers.',
+    'Receive updates on new perfume launches, DADA Perfumes restocks, and subscriber offers.',
   aboutDescription1:
-    'ASTAR PERFUME is an authorized multi-brand perfume retailer built around sealed authenticity. We curate collections from distinguished international and Indian perfume houses.',
+    'ASTAR PERFUME brings together genuine fragrances from international and Indian perfume brands, delivered in sealed original packaging.',
   aboutDescription2:
-    'Every bottle size ships directly from our Mumbai fulfillment studio in sealed original packaging with live courier tracking and Razorpay buyer protection.',
+    'Every bottle size ships with live order tracking and secure Razorpay checkout across India.',
   socialLinks: {
     instagram: 'https://instagram.com/astarperfumes',
     facebook: '',

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { CheckCircle2, Sparkles } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import type { Brand, Product } from '@/types';
 import { ProductCard } from '@/components/ProductCard';
 import { HeroCarousel } from '@/components/HeroCarousel';
@@ -23,38 +23,38 @@ interface HomeClientProps {
 const FRAGRANCE_DISCOVERY = [
   {
     family: 'Woody',
-    notes: 'Calabrian Bergamot • Smoked Cedar • Vetiver',
-    mood: 'Grounded, crisp & architectural',
+    notes: 'Bergamot • Cedarwood • Vetiver',
+    mood: 'Warm, balanced & versatile',
     tone: 'bg-[#111111] text-white'
   },
   {
     family: 'Floral',
-    notes: 'Centifolia Rose • Florentine Iris • Peony',
-    mood: 'Luminous, romantic & effortless',
+    notes: 'Rose • Iris • Peony',
+    mood: 'Soft, fresh & graceful',
     tone: 'bg-white text-[#111111]'
   },
   {
     family: 'Oriental',
-    notes: 'Kashmiri Saffron • Amber • Mysore Sandalwood',
-    mood: 'Opulent, warm & captivating',
+    notes: 'Saffron • Amber • Sandalwood',
+    mood: 'Rich, warm & memorable',
     tone: 'bg-white text-[#111111]'
   },
   {
     family: 'Oud',
-    notes: 'Aged Agarwood • Labdanum • Ambergris',
-    mood: 'Regal, smoky & enduring',
+    notes: 'Aged Oud • Resin • Amber',
+    mood: 'Deep, smoky & lasting',
     tone: 'bg-[#111111] text-[#C6A46A]'
   },
   {
     family: 'Citrus',
-    notes: 'Amalfi Bergamot • Blood Orange • Neroli',
-    mood: 'Sunlit, vibrant & refreshing',
+    notes: 'Bergamot • Blood Orange • Neroli',
+    mood: 'Crisp, bright & uplifting',
     tone: 'bg-white text-[#111111]'
   },
   {
     family: 'Aquatic',
     notes: 'Sea Salt • White Tea • Driftwood',
-    mood: 'Clean, mineral & contemporary',
+    mood: 'Clean, airy & modern',
     tone: 'bg-white text-[#111111]'
   }
 ];
@@ -64,31 +64,31 @@ const TESTIMONIALS = [
     name: 'Rohan Malhotra',
     city: 'Mumbai',
     quote:
-      'Ordered DADA Noir Reserve in both 100ml and 30ml travel size. Sealed packaging, prompt delivery updates, and unmistakable longevity.'
+      'Ordered DADA Noir Reserve in both 100ml and 30ml travel size. Sealed packaging, timely delivery updates, and great lasting power.'
   },
   {
     name: 'Meera Krishnan',
     city: 'Bengaluru',
     quote:
-      'ASTAR PERFUME makes choosing a signature scent effortless—every fragrance note, concentration, and bottle size is presented with clarity.'
+      'ASTAR PERFUME makes it easy to pick the right scent—every fragrance note, strength, and bottle size is clearly listed.'
   },
   {
     name: 'Kabir Singhania',
     city: 'New Delhi',
     quote:
-      'Maison Lumière Rose d’Or arrived factory-sealed within two days. Refined presentation from checkout to unboxing.'
+      'Maison Lumière Rose d’Or arrived sealed in two days. Neat packaging and smooth checkout.'
   },
   {
     name: 'Ananya Patel',
     city: 'Ahmedabad',
     quote:
-      'Genuine Al Haramain Oud with batch code intact and luxurious double-cushioned wrapping. Easily my trusted scent destination.'
+      'Genuine Al Haramain Oud with batch code intact and careful protective wrapping. Very happy with my order.'
   },
   {
     name: 'Zaid Qureshi',
     city: 'Hyderabad',
     quote:
-      'Purchased Vento Milano & DADA Saffron Elixir for gifting. Crisp tracking alerts from Mumbai dispatch right to doorstep delivery.'
+      'Bought Vento Milano & DADA Saffron Elixir for gifting. Helpful tracking updates right to doorstep delivery.'
   }
 ];
 
@@ -109,7 +109,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         body: JSON.stringify({ email: newsletterEmail.trim(), source: 'homepage' })
       });
       setNewsletterEmail('');
-      showToast('Welcome to The Olfactory Letter.');
+      showToast('Thank you for subscribing to ASTAR PERFUME.');
     } catch (err: any) {
       showToast(err.message || 'Could not subscribe', 'error');
     } finally {
@@ -141,19 +141,19 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
           {[
             {
               title: "Men's Perfumes",
-              sub: 'Smoked cedar, leather & aged oud',
+              sub: 'Cedarwood, leather & aged oud',
               href: '/men',
               img: '/images/perfumes/dada-noir.svg'
             },
             {
               title: "Women's Perfumes",
-              sub: 'Centifolia rose, iris & cashmere',
+              sub: 'Fresh rose, soft iris & musk',
               href: '/women',
               img: '/images/perfumes/rose-dor.svg'
             },
             {
               title: 'Unisex Editions',
-              sub: 'Kashmiri saffron, sea salt & bergamot',
+              sub: 'Saffron, amber & crisp bergamot',
               href: '/unisex',
               img: '/images/perfumes/dada-saffron.svg'
             }
@@ -168,20 +168,20 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
                 </h3>
                 <p className="text-[11px] sm:text-xs text-[#777777] mt-0.5 sm:mt-1 line-clamp-2">{cat.sub}</p>
                 <span className="inline-block font-label text-[9px] sm:text-[10px] uppercase tracking-[0.18em] font-medium text-[#111111] mt-2 sm:mt-4">
-                  Explore
+                  Shop Now
                 </span>
               </div>
             </Link>
           ))}
         </div>
 
-        {/* Partner Fragrance Houses */}
+        {/* Partner Fragrance Brands */}
         <div className="flex items-end justify-between mb-4 sm:mb-6 gap-2">
           <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.22em] text-[#777777]">
-            Authorized Fragrance Houses
+            Featured Perfume Brands
           </p>
           <Link href="/brands" className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:text-[#C6A46A] underline shrink-0">
-            All Houses
+            View All Brands
           </Link>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
@@ -214,7 +214,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-7 sm:mb-10">
             <div>
               <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1">
-                Most Coveted
+                Customer Favorites
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-normal">Signature Scents</h2>
             </div>
@@ -222,7 +222,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
               href="/best-sellers"
               className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#111111] hover:text-[#C6A46A] underline"
             >
-              View Signature Scents
+              View All Best Sellers
             </Link>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
@@ -295,7 +295,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
             href="/new-arrivals"
             className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#111111] hover:text-[#C6A46A] underline"
           >
-            Explore New Releases
+            View All New Arrivals
           </Link>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
@@ -315,12 +315,12 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
-            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2 flex items-center justify-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> Fragrance Notes
+            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+              Fragrance Notes
             </p>
             <h2 className="font-display text-3xl sm:text-5xl font-normal">Find Your Fragrance</h2>
             <p className="text-xs sm:text-sm text-[#777777] mt-1.5 sm:mt-2">
-              Navigate by olfactory family to uncover compositions crafted for your mood and occasion.
+              Browse fragrances by scent family to find what suits your personality and occasion.
             </p>
           </div>
 
@@ -354,9 +354,9 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-8 sm:mb-12">
           <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
-            Verified Collectors
+            Customer Stories
           </p>
-          <h2 className="font-display text-3xl sm:text-4xl font-normal">Client Impressions</h2>
+          <h2 className="font-display text-3xl sm:text-4xl font-normal">What Customers Say</h2>
         </div>
 
         <div className="relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
@@ -368,7 +368,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
               >
                 <div>
                   <div className="inline-flex items-center gap-1.5 font-label text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#C6A46A] mb-3 sm:mb-4">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Verified Collector
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Verified Buyer
                   </div>
                   <p className="font-display italic text-lg sm:text-xl text-[#111111] leading-relaxed mb-4 sm:mb-6">
                     &ldquo;{t.quote}&rdquo;

@@ -48,13 +48,13 @@ function TrackOrderInner() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
       <div className="text-center border-b border-[#E8E3DA] pb-8">
         <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C6A46A] font-medium">
-          Live Dispatch
+          Order Tracking
         </p>
         <h1 className="font-display text-4xl sm:text-5xl font-normal mt-2 mb-3 text-[#111111]">
           Track Your Order
         </h1>
         <p className="text-sm sm:text-base text-[#777777] max-w-xl mx-auto leading-relaxed">
-          Enter your ASTAR PERFUME order number and the email address or phone number used at checkout.
+          Enter your ASTAR PERFUME order number and the email address or mobile number used at checkout.
         </p>
       </div>
 
@@ -105,7 +105,7 @@ function TrackOrderInner() {
           <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[#F1EDE5] pb-5">
             <div>
               <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium">
-                Order Reference
+                Order Number
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-normal text-[#111111] mt-0.5">
                 {result.order.orderNumber}
@@ -152,7 +152,7 @@ function TrackOrderInner() {
 
           <div>
             <h3 className="font-label text-[10px] uppercase tracking-[0.22em] font-semibold text-[#C6A46A] mb-3.5">
-              Dispatch Timeline
+              Order Updates
             </h3>
             <div className="space-y-3">
               {(result.order.statusHistory || []).map((step: any, i: number) => (

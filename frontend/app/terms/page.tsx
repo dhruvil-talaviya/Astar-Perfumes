@@ -35,13 +35,13 @@ export default function TermsPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
       <div className="text-center border-b border-[#E8E3DA] pb-7">
         <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C6A46A] font-medium">
-          Client Agreement
+          Store Terms
         </p>
         <h1 className="font-display text-4xl sm:text-5xl font-normal text-[#111111] mt-2 mb-2">
           Terms &amp; Conditions
         </h1>
         <p className="text-sm text-[#777777] max-w-xl mx-auto">
-          Clear purchase terms for every fragrance order across India.
+          Clear purchase terms for all fragrance orders across India.
         </p>
       </div>
 
@@ -57,11 +57,11 @@ export default function TermsPage() {
       <div className="text-center text-xs text-[#777777]">
         Need order support?{' '}
         <Link href="/no-return-policy" className="text-[#111111] font-semibold underline hover:text-[#C6A46A]">
-          Exception Claims
+          Damage Claims
         </Link>
         {' • '}
         <Link href="/contact" className="text-[#111111] font-semibold underline hover:text-[#C6A46A]">
-          Contact Concierge
+          Contact Us
         </Link>
       </div>
     </div>

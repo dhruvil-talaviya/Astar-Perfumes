@@ -41,7 +41,7 @@ export default function AdminReviewsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-3xl font-semibold">Customer Reviews Moderation</h1>
+      <h1 className="font-display text-3xl font-semibold">Customer Reviews</h1>
       {reviews.length === 0 ? (
         <div className="bg-white border border-[#E9DFD0] rounded-2xl p-8 text-sm text-[#6F675C]">No reviews submitted yet.</div>
       ) : (

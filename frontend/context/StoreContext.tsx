@@ -169,7 +169,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage errors
     }
-    showToast('Signed out gracefully', 'info');
+    showToast('Signed out', 'info');
   }, [showToast]);
 
   const addToCart = useCallback(

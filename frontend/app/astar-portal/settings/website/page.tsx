@@ -99,7 +99,7 @@ export default function AdminWebsiteSettingsPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Storefront CMS</p>
+        <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Store Settings</p>
         <h1 className="font-display text-3xl font-semibold">Website, Store Details, Footer &amp; Socials</h1>
         <p className="text-xs text-[#6F675C] mt-1">
           Changes saved here update the header, footer, WhatsApp button, contact page, about page, and homepage live.

@@ -38,7 +38,7 @@ export default function AdminLogisticsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-3xl font-semibold">Shiprocket Logistics & AWB Tracking</h1>
+      <h1 className="font-display text-3xl font-semibold">Shipping &amp; Tracking</h1>
       {shipments.length === 0 ? (
         <div className="bg-white border border-[#E9DFD0] rounded-2xl p-8 text-sm text-[#6F675C]">
           No shipments dispatched yet. Use &ldquo;Ship Now / AWB&rdquo; on any paid order in the Orders screen.

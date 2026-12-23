@@ -76,7 +76,7 @@ export default async function ShippingPolicyPage() {
     },
     {
       title: 'Dispatch & Processing',
-      body: `Verified orders placed before 2:00 PM IST dispatch within ${rules.dispatchWindowHours} business hours from our Mumbai climate-controlled vault. Sunday and public holiday orders ship on the next business day.`
+      body: `Verified orders placed before 2:00 PM IST dispatch within ${rules.dispatchWindowHours} business hours. Sunday and public holiday orders ship on the next business day.`
     },
     {
       title: 'Couriers & Live Tracking',
@@ -98,7 +98,7 @@ export default async function ShippingPolicyPage() {
           Shipping &amp; Policy
         </h1>
         <p className="text-sm text-[#777777] max-w-xl mx-auto">
-          Insured Pan-India parcel delivery crafted for delicate glass fragrance flacons.
+          Insured Pan-India delivery packed carefully to protect glass perfume bottles.
         </p>
       </div>
 

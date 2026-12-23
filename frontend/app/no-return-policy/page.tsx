@@ -59,7 +59,7 @@ export default function NoReturnPolicyPage() {
           No-Return Policy
         </h1>
         <p className="text-sm text-[#777777] max-w-xl mx-auto">
-          Factory-sealed authenticity with 48-hour protection for damaged, wrong, or missing orders.
+          Original sealed bottles with 48-hour support for damaged, wrong, or missing items.
         </p>
       </div>
 

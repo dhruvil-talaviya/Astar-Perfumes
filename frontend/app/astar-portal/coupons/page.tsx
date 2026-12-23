@@ -211,8 +211,8 @@ export default function AdminCouponsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Promotions Engine</p>
-          <h1 className="font-display text-3xl font-semibold">Coupons &amp; Promotions</h1>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Discount Codes</p>
+          <h1 className="font-display text-3xl font-semibold">Coupons &amp; Offers</h1>
         </div>
         {editingId && (
           <button

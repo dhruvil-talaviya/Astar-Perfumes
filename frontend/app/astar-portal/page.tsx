@@ -37,16 +37,16 @@ export default function AdminDashboardPage() {
   const alertPager = useClientPagination(combinedAlerts, 5);
   const recentOrderPager = useClientPagination<any>(summary?.recentOrders || [], 5);
 
-  if (loading) return <div className="text-sm text-[#6F675C]">Loading business intelligence...</div>;
+  if (loading) return <div className="text-sm text-[#6F675C]">Loading dashboard...</div>;
 
   const k = summary?.kpis || {};
   const maxRev = Math.max(1, ...timeline.map((t) => t.revenue || 0));
 
   const kpiCards = [
-    { label: 'Net Revenue', value: formatINR(k.netRevenue), sub: `Gross: ${formatINR(k.grossRevenue)}`, icon: IndianRupee },
-    { label: 'Gross Profit', value: formatINR(k.grossProfit), sub: `COGS: ${formatINR(k.costOfGoodsSold)}`, icon: BarChart3 },
-    { label: 'Net Profit', value: formatINR(k.netProfit), sub: `Fees/Exp: ${formatINR((k.paymentGatewayFees || 0) + (k.otherOperatingExpenses || 0))}`, icon: BarChart3 },
-    { label: 'Total Paid Orders', value: String(k.totalOrders || 0), sub: `AOV: ${formatINR(k.averageOrderValue)}`, icon: ShoppingCart },
+    { label: 'Net Sales', value: formatINR(k.netRevenue), sub: `Gross: ${formatINR(k.grossRevenue)}`, icon: IndianRupee },
+    { label: 'Gross Profit', value: formatINR(k.grossProfit), sub: `Cost: ${formatINR(k.costOfGoodsSold)}`, icon: BarChart3 },
+    { label: 'Net Profit', value: formatINR(k.netProfit), sub: `Fees & Exp: ${formatINR((k.paymentGatewayFees || 0) + (k.otherOperatingExpenses || 0))}`, icon: BarChart3 },
+    { label: 'Total Orders', value: String(k.totalOrders || 0), sub: `Avg Order: ${formatINR(k.averageOrderValue)}`, icon: ShoppingCart },
     { label: 'Pending Shipments', value: String(k.pendingShipments || 0), sub: `Pending Pay: ${k.pendingPayments || 0}`, icon: Truck },
     { label: 'Low / Out of Stock', value: `${k.lowStockCount || 0} / ${k.outOfStockCount || 0}`, sub: `Units Sold: ${k.totalProductsSold || 0}`, icon: Package }
   ];
@@ -55,15 +55,15 @@ export default function AdminDashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Asia/Kolkata (IST)</p>
-          <h1 className="font-display text-3xl font-semibold">Executive Operations Dashboard</h1>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Business Overview</p>
+          <h1 className="font-display text-3xl font-semibold">Dashboard</h1>
         </div>
         <div className="flex gap-2">
           <Link href="/astar-portal/orders" className="px-4 py-2 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-semibold">
             Manage Orders
           </Link>
           <Link href="/astar-portal/purchases" className="px-4 py-2 rounded-full border border-[#D4C6B2] bg-white text-xs font-semibold">
-            New Purchase Entry
+            Add Purchase
           </Link>
         </div>
       </div>
@@ -112,7 +112,7 @@ export default function AdminDashboardPage() {
 
         {timeline.length === 0 ? (
           <div className="py-12 text-center text-xs text-[#6F675C]">
-            No paid order transactions recorded in the current period yet. Real-time chart populates automatically as orders are paid.
+            No paid orders in this period yet. Sales and profit charts will update automatically once orders come in.
           </div>
         ) : (
           <div className="flex items-end gap-3 h-52 pt-4 overflow-x-auto">

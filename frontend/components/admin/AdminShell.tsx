@@ -53,9 +53,9 @@ interface AdminNotificationItem {
 const ADMIN_NAV = [
   { href: '/astar-portal', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/astar-portal/orders', label: 'Orders', icon: ShoppingCart },
-  { href: '/astar-portal/notifications', label: 'Notification Center', icon: Bell },
-  { href: '/astar-portal/products', label: 'Perfumes Studio', icon: Package },
-  { href: '/astar-portal/variants', label: 'Size Variants & Pricing', icon: Layers },
+  { href: '/astar-portal/notifications', label: 'Notifications', icon: Bell },
+  { href: '/astar-portal/products', label: 'Products', icon: Package },
+  { href: '/astar-portal/variants', label: 'Sizes & Pricing', icon: Layers },
   { href: '/astar-portal/brands', label: 'Brands', icon: Award },
   { href: '/astar-portal/categories', label: 'Categories', icon: FolderTree },
   { href: '/astar-portal/inventory', label: 'Inventory', icon: Boxes },
@@ -65,18 +65,18 @@ const ADMIN_NAV = [
   { href: '/astar-portal/profit-loss', label: 'Profit & Loss', icon: BarChart3 },
   { href: '/astar-portal/customers', label: 'Customers', icon: Users },
   { href: '/astar-portal/coupons', label: 'Coupons', icon: Percent },
-  { href: '/astar-portal/logistics', label: 'Logistics', icon: Truck },
-  { href: '/astar-portal/complaints', label: 'Complaints', icon: MessageSquareWarning },
+  { href: '/astar-portal/logistics', label: 'Shipping', icon: Truck },
+  { href: '/astar-portal/complaints', label: 'Claims', icon: MessageSquareWarning },
   { href: '/astar-portal/reviews', label: 'Reviews', icon: Star },
-  { href: '/astar-portal/marketing', label: 'Marketing', icon: Activity },
+  { href: '/astar-portal/marketing', label: 'Emails & Logs', icon: Activity },
   { href: '/astar-portal/expenses', label: 'Expenses', icon: Wallet },
-  { href: '/astar-portal/tax', label: 'GST & Tax Settings', icon: Receipt },
+  { href: '/astar-portal/tax', label: 'Tax Settings', icon: Receipt },
   { href: '/astar-portal/reports', label: 'Reports', icon: FileSpreadsheet },
-  { href: '/astar-portal/settings/website', label: 'Website & Socials', icon: Settings },
-  { href: '/astar-portal/settings/payment', label: 'Razorpay Integration', icon: CreditCard },
-  { href: '/astar-portal/settings/shipping', label: 'Shipping & Shiprocket', icon: Truck },
-  { href: '/astar-portal/profile', label: 'Admin Profile', icon: UserCheck },
-  { href: '/astar-portal/audit-logs', label: 'Audit Logs', icon: Activity }
+  { href: '/astar-portal/settings/website', label: 'Store Settings', icon: Settings },
+  { href: '/astar-portal/settings/payment', label: 'Payments', icon: CreditCard },
+  { href: '/astar-portal/settings/shipping', label: 'Delivery Rules', icon: Truck },
+  { href: '/astar-portal/profile', label: 'Profile', icon: UserCheck },
+  { href: '/astar-portal/audit-logs', label: 'Activity Logs', icon: Activity }
 ];
 
 const CATEGORY_BADGES: Record<string, string> = {
@@ -162,7 +162,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   if (adminLoading) {
     return (
       <div className="min-h-screen bg-[#111111] text-[#E9DFD0] flex items-center justify-center text-sm">
-        Verifying Astar Operations Console session...
+        Loading admin dashboard...
       </div>
     );
   }
@@ -198,13 +198,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-[#F7F4EE] flex flex-col lg:flex-row">
       <aside className="w-full lg:w-64 bg-[#171717] text-[#FAF9F6] shrink-0 lg:border-r border-b lg:border-b-0 border-[#2B2721] lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col">
         <div className="p-4 sm:p-5 border-b border-[#2B2721] flex items-center justify-between gap-2">
-          <Link href="/astar-portal/profile" onClick={() => setMobileMenuOpen(false)} className="min-w-0 group" title="Edit Administrator Profile">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-[#C5A46D] font-semibold">ASTAR CONSOLE</p>
+          <Link href="/astar-portal/profile" onClick={() => setMobileMenuOpen(false)} className="min-w-0 group" title="Edit Admin Profile">
+            <p className="text-[10px] uppercase tracking-[0.25em] text-[#C5A46D] font-semibold">ASTAR ADMIN</p>
             <p className="text-xs font-medium text-[#E9DFD0] group-hover:text-[#C5A46D] mt-0.5 truncate max-w-[140px] transition-colors">
               {admin.name}
             </p>
             <p className="text-[10px] text-[#9B9387]">
-              Administrator
+              Store Admin
               {activeNav ? <span className="lg:hidden"> • {activeNav.label}</span> : null}
             </p>
           </Link>
@@ -292,7 +292,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={handleAdminSignOut}
-              title="Sign out of Admin Console"
+              title="Sign out"
               className="p-2 rounded-lg bg-[#24211C] text-[#D6CFC4] hover:text-red-300 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />

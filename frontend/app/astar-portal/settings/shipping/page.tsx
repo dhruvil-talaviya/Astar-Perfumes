@@ -85,8 +85,8 @@ export default function AdminShippingSettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Logistics Engine</p>
-          <h1 className="font-display text-3xl font-semibold">Shipping Rules & Shiprocket Integration</h1>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Delivery Settings</p>
+          <h1 className="font-display text-3xl font-semibold">Shipping Rules &amp; Shiprocket</h1>
         </div>
         {health && (
           <span

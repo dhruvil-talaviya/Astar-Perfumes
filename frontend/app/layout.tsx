@@ -33,7 +33,7 @@ const dmSans = DM_Sans({
   display: 'swap'
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfumes.com';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

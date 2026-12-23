@@ -17,7 +17,7 @@ export default function ContactPage() {
       setSending(true);
       await apiFetch('/ops/contact', { method: 'POST', body: JSON.stringify(form) });
       setForm({ name: '', email: '', phone: '', subject: '', message: '' });
-      showToast('Message received. Our fragrance concierge will reply shortly.');
+      showToast('Message sent. Our support team will reply soon.');
     } catch (err: any) {
       showToast(err.message || 'Could not send message', 'error');
     } finally {
@@ -29,13 +29,13 @@ export default function ContactPage() {
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
       <div className="text-center border-b border-[#E8E3DA] pb-8">
         <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C6A46A] font-medium">
-          Concierge Desk
+          Customer Support
         </p>
         <h1 className="font-display text-4xl sm:text-5xl font-normal text-[#111111] mt-2 mb-3">
           Contact Us
         </h1>
         <p className="text-sm sm:text-base text-[#777777] max-w-2xl mx-auto leading-relaxed">
-          Speak with our specialists for fragrance notes guidance, corporate gifting, or live order assistance.
+          Reach out for help choosing a perfume, bulk or corporate gifting, or assistance with your order.
         </p>
       </div>
 

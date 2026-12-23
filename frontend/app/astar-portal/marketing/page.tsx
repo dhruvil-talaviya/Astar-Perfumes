@@ -74,9 +74,9 @@ export default function AdminMarketingPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-semibold">Email Outbox &amp; Dispatch Logs</h1>
+          <h1 className="font-display text-3xl font-semibold">Emails &amp; Notifications</h1>
           <p className="text-xs text-[#6F675C]">
-            Persistent email outbox queue, atomic daily quota tracking, failed-job recovery, and WhatsApp/Email logs.
+            View email queue status, daily sending limit, failed email retries, and WhatsApp/email logs.
           </p>
         </div>
 
@@ -91,7 +91,7 @@ export default function AdminMarketingPage() {
               view === 'outbox' ? 'bg-[#171717] text-white border-[#171717]' : 'bg-white border-[#E9DFD0]'
             }`}
           >
-            Persistent Email Outbox
+            Email Queue
           </button>
           <button
             type="button"
@@ -103,7 +103,7 @@ export default function AdminMarketingPage() {
               view === 'logs' ? 'bg-[#171717] text-white border-[#171717]' : 'bg-white border-[#E9DFD0]'
             }`}
           >
-            Notification Dispatch Log
+            Notification History
           </button>
           <button
             type="button"

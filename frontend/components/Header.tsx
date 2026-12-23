@@ -25,7 +25,7 @@ const NAV_LINKS = [
   { href: '/men', label: 'Men' },
   { href: '/women', label: 'Women' },
   { href: '/unisex', label: 'Unisex' },
-  { href: '/brands', label: 'Houses' },
+  { href: '/brands', label: 'Brands' },
   { href: '/best-sellers', label: 'Signature' }
 ];
 
@@ -93,7 +93,7 @@ export function Header() {
 
   return (
     <>
-      {/* Animated Header: Transparent over Home Hero Photo -> White Elevated Header on Scroll */}
+      {/* Animated Header: Transparent over Home Hero -> Solid White on Scroll */}
       <header
         className={`${isHome ? 'fixed top-0 left-0 right-0' : 'sticky top-0'} z-40 transition-all duration-500 ease-out ${
           transparentHero

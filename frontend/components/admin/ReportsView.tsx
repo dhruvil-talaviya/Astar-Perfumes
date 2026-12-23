@@ -42,7 +42,7 @@ export function ReportsView({ title, focusTab = 'pnl' }: { title: string; focusT
     <div className="space-y-6" data-focus-tab={focusTab}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">IST Financial Ledger</p>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Financial Reports</p>
           <h1 className="font-display text-3xl font-semibold">{title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">

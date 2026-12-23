@@ -40,7 +40,7 @@ export function WhatsAppFloating() {
         href={`https://wa.me/${cleanNumber}?text=${text}`}
         target="_blank"
         rel="noreferrer"
-        aria-label="WhatsApp Concierge"
+        aria-label="Chat on WhatsApp"
         title="Chat on WhatsApp"
         className="w-14 h-14 rounded-full bg-[#25D366] text-white border-2 border-white shadow-2xl flex items-center justify-center hover:scale-110 transition-transform"
       >

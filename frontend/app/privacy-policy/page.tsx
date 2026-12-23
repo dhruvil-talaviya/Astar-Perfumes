@@ -37,7 +37,7 @@ export default function PrivacyPolicyPage() {
           Privacy Policy
         </h1>
         <p className="text-sm text-[#777777] max-w-xl mx-auto">
-          Respectful, encrypted stewardship of your personal and payment details.
+          How we protect and handle your personal and payment information.
         </p>
       </div>
 
@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
       <div className="text-center text-xs text-[#777777]">
         Questions?{' '}
         <Link href="/contact" className="text-[#111111] font-semibold underline hover:text-[#C6A46A]">
-          Contact Concierge
+          Contact Us
         </Link>
       </div>
     </div>

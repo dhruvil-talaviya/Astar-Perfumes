@@ -16,12 +16,12 @@ const FAQS: FaqItem[] = [
   {
     category: 'Authenticity & Sizing',
     q: 'Why does each size (30ml, 50ml, 100ml, 200ml) have its own price and stock?',
-    a: 'Each bottle volume is sourced, barcoded, and inventoried independently from its own batch. We never combine stock across sizes, ensuring transparent MRP, selling price, and live availability for the exact size you choose.'
+    a: 'Each bottle size is stocked and priced separately from original sealed units, so you always see the exact MRP, price, and availability for the size you choose.'
   },
   {
     category: 'Orders & Shipping',
     q: 'How long does delivery take across India?',
-    a: 'Verified orders are bubble-wrapped and dispatched within 24 business hours from our Mumbai fulfillment vault. Metro deliveries typically arrive in 2–4 business days, while tier 2/3 and remote regions arrive in 4–7 business days.'
+    a: 'Confirmed orders are packed carefully in protective wrap and dispatched within 24 business hours. Metro deliveries usually arrive in 2–4 business days, while tier 2/3 and remote areas arrive in 4–7 business days.'
   },
   {
     category: 'Orders & Shipping',
@@ -45,13 +45,13 @@ export default function FaqPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">
       <div className="text-center border-b border-[#E8E3DA] pb-8">
         <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-[#C6A46A] font-medium">
-          Client Services
+          Help Center
         </p>
         <h1 className="font-display text-4xl sm:text-5xl font-normal text-[#111111] mt-2 mb-3">
           Frequently Asked Questions
         </h1>
         <p className="text-sm sm:text-base text-[#777777] max-w-2xl mx-auto leading-relaxed">
-          Everything you need to know about our curated houses, bottle sizes, insured express delivery, and seal protection.
+          Clear answers about perfume authenticity, bottle sizes, delivery across India, and returns.
         </p>
       </div>
 

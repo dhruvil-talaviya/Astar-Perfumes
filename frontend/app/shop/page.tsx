@@ -11,7 +11,7 @@ export default function ShopPage() {
   return (
     <CatalogExplorer
       title="All Fragrances"
-      subtitle="Authentic multi-brand Eau de Parfums, Extraits, and Oud editions with transparent variant sizing."
+      subtitle="Shop genuine perfumes across 30ml, 50ml, 100ml, and 200ml bottle sizes."
     />
   );
 }

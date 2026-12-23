@@ -89,11 +89,11 @@ export function FaqAccordion({ items }: { items: FaqItem[] }) {
         })}
       </div>
 
-      {/* Concierge Link */}
+      {/* Support Link */}
       <div className="text-center pt-2 text-xs text-[#777777]">
         Still have a question?{' '}
         <Link href="/contact" className="text-[#111111] font-semibold underline hover:text-[#C6A46A]">
-          Contact Concierge
+          Contact Us
         </Link>
       </div>
     </div>

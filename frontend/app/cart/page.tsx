@@ -67,9 +67,9 @@ export default function CartPage() {
         <div className="w-16 h-16 rounded-full bg-[#E9DFD0] mx-auto flex items-center justify-center mb-5">
           <ShoppingBag className="w-7 h-7 text-[#171717]" />
         </div>
-        <h1 className="font-display text-3xl sm:text-4xl font-semibold mb-2">Your Fragrance Bag Is Empty</h1>
+        <h1 className="font-display text-3xl sm:text-4xl font-semibold mb-2">Your Shopping Bag Is Empty</h1>
         <p className="text-sm text-[#6F675C] mb-8">
-          Explore authentic DADA Perfumes, Grasse florals, and Royal Oud collections to find your signature scent.
+          Browse our collection of authentic perfumes across 30ml, 50ml, 100ml, and 200ml bottle sizes.
         </p>
         <Link
           href="/shop"

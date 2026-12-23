@@ -67,8 +67,8 @@ export default function AdminRazorpaySettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Payment Gateway</p>
-          <h1 className="font-display text-3xl font-semibold">Razorpay Integration & Reconciliation</h1>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Payments</p>
+          <h1 className="font-display text-3xl font-semibold">Razorpay Settings &amp; Transactions</h1>
         </div>
         {health && (
           <span
@@ -156,7 +156,7 @@ export default function AdminRazorpaySettingsPage() {
           <ul className="space-y-1.5 text-[#D6CFC4]">
             <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-[#C5A46D]" /> Raw JSON HMAC-SHA256 signature verification</li>
             <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-[#C5A46D]" /> Event ID deduplication & atomic inventory lock</li>
-            <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-[#C5A46D]" /> Secret keys isolated strictly on backend env</li>
+            <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-[#C5A46D]" /> Secret keys stay private on the server</li>
           </ul>
         </div>
       </div>

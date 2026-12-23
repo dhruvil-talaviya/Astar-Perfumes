@@ -56,11 +56,11 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
         <div className="flex flex-col items-center text-center mb-7">
           <img src="/brand/astar-logo-light.svg" alt="Astar Perfumes" className="h-12 sm:h-14 w-auto mb-4" />
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#26221C] border border-[#C5A46D]/40 text-[10px] uppercase tracking-[0.22em] text-[#C5A46D] font-semibold mb-3">
-            <ShieldCheck className="w-3.5 h-3.5" /> Isolated Operations Console
+            <ShieldCheck className="w-3.5 h-3.5" /> Admin Dashboard
           </div>
           <h1 className="font-display text-3xl font-semibold">Admin Sign In</h1>
           <p className="text-xs text-[#A79E90] mt-1">
-            Enter your Admin ID and password to access ASTAR Console.
+            Enter your admin email and password to sign in.
           </p>
         </div>
 

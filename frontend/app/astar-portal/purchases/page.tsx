@@ -171,8 +171,8 @@ export default function AdminPurchasesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Stock Procurement &amp; Payables</p>
-        <h1 className="font-display text-3xl font-semibold">Supplier Purchases &amp; Invoices</h1>
+        <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Purchase Records</p>
+        <h1 className="font-display text-3xl font-semibold">Purchases &amp; Invoices</h1>
       </div>
 
       <form onSubmit={createPO} className="bg-white border border-[#E9DFD0] rounded-2xl p-5 grid sm:grid-cols-4 gap-3 text-xs">

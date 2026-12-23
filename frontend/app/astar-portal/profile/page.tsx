@@ -51,9 +51,9 @@ export default function AdminProfilePage() {
     <div className="space-y-6 max-w-xl">
       <div>
         <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Account Settings</p>
-        <h1 className="font-display text-3xl font-semibold">Administrator Profile</h1>
+        <h1 className="font-display text-3xl font-semibold">Admin Profile</h1>
         <p className="text-xs text-[#6F675C] mt-1">
-          Update the administrator display name shown in the console sidebar and order/audit logs.
+          Update the admin name shown in the sidebar and activity logs.
         </p>
       </div>
 

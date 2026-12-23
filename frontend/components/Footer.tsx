@@ -22,7 +22,7 @@ export function Footer() {
         body: JSON.stringify({ email: email.trim(), source: 'footer' })
       });
       setEmail('');
-      showToast(`Welcome to the ${websiteSettings.storeName} Private List.`);
+      showToast(`Thank you for subscribing to ${websiteSettings.storeName}.`);
     } catch (err: any) {
       showToast(err.message || 'Subscription failed', 'error');
     } finally {
@@ -131,22 +131,22 @@ export function Footer() {
             <li><Link href="/men" className="hover:text-[#C6A46A] transition-colors">Men&apos;s Fragrances</Link></li>
             <li><Link href="/women" className="hover:text-[#C6A46A] transition-colors">Women&apos;s Fragrances</Link></li>
             <li><Link href="/unisex" className="hover:text-[#C6A46A] transition-colors">Unisex Editions</Link></li>
-            <li><Link href="/brands" className="hover:text-[#C6A46A] transition-colors">Fragrance Houses</Link></li>
+            <li><Link href="/brands" className="hover:text-[#C6A46A] transition-colors">Perfume Brands</Link></li>
             <li><Link href="/brands/dada-perfumes" className="hover:text-[#C6A46A] transition-colors">DADA Perfumes</Link></li>
           </ul>
         </div>
 
         <div>
           <h4 className="font-label text-[11px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium mb-5">
-            Client Services
+            Customer Care
           </h4>
           <ul className="space-y-3 text-sm text-[#D6D0C6]">
             <li><Link href="/track-order" className="hover:text-[#C6A46A] transition-colors">Track Your Order</Link></li>
-            <li><Link href="/no-return-policy" className="hover:text-[#C6A46A] transition-colors">No-Return Policy & Claims</Link></li>
+            <li><Link href="/no-return-policy" className="hover:text-[#C6A46A] transition-colors">No-Return Policy &amp; Claims</Link></li>
             <li><Link href="/shipping-policy" className="hover:text-[#C6A46A] transition-colors">Shipping Policy</Link></li>
             <li><Link href="/faq" className="hover:text-[#C6A46A] transition-colors">FAQ</Link></li>
             <li><Link href="/about" className="hover:text-[#C6A46A] transition-colors">About {websiteSettings.storeName}</Link></li>
-            <li><Link href="/contact" className="hover:text-[#C6A46A] transition-colors">Contact Concierge</Link></li>
+            <li><Link href="/contact" className="hover:text-[#C6A46A] transition-colors">Contact Us</Link></li>
           </ul>
         </div>
 

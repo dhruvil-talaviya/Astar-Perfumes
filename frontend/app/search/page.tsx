@@ -11,7 +11,7 @@ export default async function SearchPage({
   return (
     <CatalogExplorer
       title={q ? `Search Results for "${q}"` : 'Search Fragrances'}
-      subtitle="Search by perfume name, brand, or olfactory notes."
+      subtitle="Search by perfume name, brand, or scent notes."
       initialSearch={q}
     />
   );

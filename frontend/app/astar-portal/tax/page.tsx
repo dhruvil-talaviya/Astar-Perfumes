@@ -66,7 +66,7 @@ export default function AdminTaxPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Compliance &amp; Tax Calculation</p>
+        <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Tax Rules</p>
         <h1 className="font-display text-3xl font-semibold">GST &amp; Tax Settings</h1>
         <p className="text-xs text-[#6F675C] mt-1">
           GST breakdown only appears in Shopping Bag, Checkout, Customer History, and Invoices when GST is enabled below.

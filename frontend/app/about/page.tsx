@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
 
 const PILLARS = [
-  { icon: Award, title: 'Factory-Sealed Originals', desc: 'Procured directly from authorized houses — never decanted.' },
-  { icon: Layers, title: 'Transparent Sizing', desc: '30ml to 200ml tracked with exact bottle-size pricing and live stock.' },
-  { icon: ShieldCheck, title: 'Insured Dispatch', desc: 'Climate-stored in Mumbai with bubble-wrapped Pan-India delivery.' }
+  { icon: Award, title: 'Original Sealed Bottles', desc: 'Sourced directly from authorized perfume brands — never decanted or altered.' },
+  { icon: Layers, title: 'Clear Size Options', desc: 'Available from 30ml travel sizes to 200ml bottles with live stock and pricing.' },
+  { icon: ShieldCheck, title: 'Safe Pan-India Delivery', desc: 'Carefully packed in protective wrapping and shipped with live tracking across India.' }
 ];
 
 async function getWebsiteInfo() {
@@ -75,7 +75,7 @@ export default async function AboutPage() {
           href="/brands"
           className="px-6 py-3 rounded-none bg-white border border-[#E8E3DA] text-[#111111] font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:border-[#C6A46A] transition-colors"
         >
-          Fragrance Houses
+          View All Brands
         </Link>
       </div>
     </div>

@@ -112,8 +112,8 @@ export default function AdminSuppliersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Procurement Network</p>
-        <h1 className="font-display text-3xl font-semibold">Suppliers &amp; Distributors</h1>
+        <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Supplier Directory</p>
+        <h1 className="font-display text-3xl font-semibold">Suppliers</h1>
       </div>
 
       {/* Add Supplier */}

@@ -26,7 +26,7 @@ export default function AdminAuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-3xl font-semibold">Administrative Audit Logs</h1>
+      <h1 className="font-display text-3xl font-semibold">Activity Logs</h1>
       <div className="bg-white border border-[#E9DFD0] rounded-2xl overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="bg-[#FAF9F6] border-b border-[#E9DFD0] uppercase text-[11px] text-[#6F675C]">

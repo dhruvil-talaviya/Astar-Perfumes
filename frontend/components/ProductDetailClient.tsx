@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   Check,
@@ -11,7 +12,6 @@ import {
   Share2,
   ShieldAlert,
   ShoppingBag,
-  Sparkles,
   Star
 } from 'lucide-react';
 import type { Product, ProductVariant } from '@/types';
@@ -46,11 +46,13 @@ export function ProductDetailClient({
   relatedProducts,
   frequentlyBoughtTogether
 }: ProductDetailClientProps) {
+  const router = useRouter();
   const { addToCart, toggleCompare, recordRecentlyViewed, user, showToast } = useStore();
   const defaultIdx = Math.max(0, variants.findIndex((v) => v.stockQuantity > 0));
   const [selectedIdx, setSelectedIdx] = useState(defaultIdx);
   const [qty, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
 
   const [reviews, setReviews] = useState(initialReviews);
   const [rating, setRating] = useState(5);
@@ -95,6 +97,21 @@ export function ProductDetailClient({
       await addToCart(product._id, selected._id, qty);
     } finally {
       setAdding(false);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (!selected || selected.stockQuantity < qty) return;
+    try {
+      setBuyingNow(true);
+      await addToCart(product._id, selected._id, qty);
+      if (!user) {
+        router.push('/login?redirect=/checkout');
+        return;
+      }
+      router.push('/checkout');
+    } finally {
+      setBuyingNow(false);
     }
   };
 
@@ -191,7 +208,7 @@ export function ProductDetailClient({
           {product.videoUrl && (
             <div className="bg-white border border-[#E9DFD0] rounded-2xl p-4 text-xs">
               <a href={product.videoUrl} target="_blank" rel="noreferrer" className="text-[#9E7E49] font-semibold underline">
-                Watch Editorial Campaign Film →
+                Watch Product Video →
               </a>
             </div>
           )}
@@ -264,10 +281,10 @@ export function ProductDetailClient({
           {/* Size Selector */}
           <div className="mt-6">
             <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs uppercase tracking-widest font-semibold">Select Size Variant</span>
+              <span className="text-xs uppercase tracking-widest font-semibold">Select Size</span>
               {selected && (
                 <span className={`text-xs font-medium ${selected.stockQuantity > 0 ? 'text-emerald-700' : 'text-red-600'}`}>
-                  {selected.stockQuantity > 0 ? `In Stock (${selected.stockQuantity} units)` : 'Out of Stock'}
+                  {selected.stockQuantity > 0 ? `In Stock (${selected.stockQuantity} left)` : 'Out of Stock'}
                 </span>
               )}
             </div>
@@ -319,38 +336,48 @@ export function ProductDetailClient({
 
             <button
               type="button"
-              disabled={!selected || selected.stockQuantity <= 0 || adding}
+              disabled={!selected || selected.stockQuantity <= 0 || adding || buyingNow}
               onClick={handleAddToCart}
-              className="flex-1 min-w-[155px] inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-3.5 rounded-full bg-[#111111] text-[#F8F6F1] font-label text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-40 cursor-pointer"
+              className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-[#111111] text-[#F8F6F1] font-label text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-40 cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
-              {!selected || selected.stockQuantity <= 0 ? 'Out of Stock' : adding ? 'Adding to Bag...' : 'Add to Bag'}
+              {!selected || selected.stockQuantity <= 0 ? 'Out of Stock' : adding ? 'Adding...' : 'Add to Bag'}
+            </button>
+
+            <button
+              type="button"
+              disabled={!selected || selected.stockQuantity <= 0 || adding || buyingNow}
+              onClick={handleBuyNow}
+              className="flex-1 min-w-[130px] inline-flex items-center justify-center px-5 py-3.5 rounded-full bg-[#C6A46A] text-[#111111] font-label text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#d7b87e] transition-colors disabled:opacity-40 cursor-pointer"
+            >
+              {buyingNow ? 'Opening Checkout...' : 'Buy Now'}
             </button>
 
             <button
               type="button"
               onClick={() => toggleCompare({ ...product, variants })}
-              className="p-3.5 rounded-full border bg-white border-[#E9DFD0] hover:border-[#C5A46D]"
-              aria-label="Compare"
+              className="p-3.5 rounded-full border bg-white border-[#E9DFD0] hover:border-[#C5A46D] cursor-pointer"
+              aria-label="Compare perfume"
+              title="Compare perfume"
             >
               <GitCompare className="w-4 h-4" />
             </button>
           </div>
 
-          {/* No-Return & Policy Notice */}
+          {/* Policy Notice */}
           <div className="mt-6 space-y-3">
             <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#F8F6F1] border border-[#E8E3DA] text-xs">
               <ShieldAlert className="w-4 h-4 text-[#9E7E49] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-[#111111]">Hygiene &amp; Seal Integrity — No-Return Policy</p>
+                <p className="font-semibold text-[#111111]">Important Policy Note</p>
                 <p className="text-[#555555] mt-0.5 leading-relaxed">
-                  Orders are non-refundable once confirmed, and opened perfumes cannot be returned. Review our{' '}
+                  Orders are non-refundable once confirmed, and opened perfumes cannot be returned. Read our{' '}
                   <Link href="/shipping-policy" className="underline font-semibold text-[#111111] hover:text-[#C6A46A]">
-                    Shipping &amp; Maintenance Policy
+                    Shipping &amp; Policy
                   </Link>{' '}
                   or{' '}
                   <Link href="/no-return-policy" className="underline font-semibold text-[#111111] hover:text-[#C6A46A]">
-                    Exception Claims
+                    Damage Claims
                   </Link>
                   .
                 </p>
@@ -358,11 +385,9 @@ export function ProductDetailClient({
             </div>
           </div>
 
-          {/* Olfactory Notes Pyramid */}
+          {/* Fragrance Notes Pyramid */}
           <div className="mt-8 bg-white border border-[#E8E3DA] rounded-2xl p-6">
-            <h2 className="font-display text-2xl font-medium mb-4 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#C6A46A]" /> Fragrance Notes
-            </h2>
+            <h2 className="font-display text-2xl font-medium mb-4">Fragrance Notes</h2>
             <div className="grid sm:grid-cols-3 gap-4 text-xs">
               <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0]">
                 <p className="uppercase tracking-widest text-[#9E7E49] font-semibold mb-1.5">Top Notes</p>
@@ -378,13 +403,19 @@ export function ProductDetailClient({
               </div>
             </div>
 
-            <div className="mt-5 pt-5 border-t border-[#E9DFD0] text-xs grid sm:grid-cols-2 gap-y-2.5 gap-x-6 text-[#4A443B]">
-              <div><strong>Longevity:</strong> {product.longevity || '8–10 Hours'}</div>
-              <div><strong>Sillage:</strong> {product.sillage || 'Moderate to Strong'}</div>
-              <div><strong>Country of Origin:</strong> {product.countryOfOrigin || 'India'}</div>
-              <div><strong>Manufacturer:</strong> {product.manufacturerDetails || product.brand?.name}</div>
-              <div className="sm:col-span-2"><strong>Ingredients:</strong> {product.ingredients || 'Alcohol Denat., Parfum, Aqua.'}</div>
-            </div>
+            {(product.longevity || product.sillage || product.countryOfOrigin || product.manufacturerDetails || product.brand?.name || product.ingredients) && (
+              <div className="mt-5 pt-5 border-t border-[#E9DFD0] text-xs grid sm:grid-cols-2 gap-y-2.5 gap-x-6 text-[#4A443B]">
+                {product.longevity && <div><strong>Longevity:</strong> {product.longevity}</div>}
+                {product.sillage && <div><strong>Sillage:</strong> {product.sillage}</div>}
+                {product.countryOfOrigin && <div><strong>Country of Origin:</strong> {product.countryOfOrigin}</div>}
+                {(product.manufacturerDetails || product.brand?.name) && (
+                  <div><strong>Brand / Maker:</strong> {product.manufacturerDetails || product.brand?.name}</div>
+                )}
+                {product.ingredients && (
+                  <div className="sm:col-span-2"><strong>Ingredients:</strong> {product.ingredients}</div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -438,8 +469,8 @@ export function ProductDetailClient({
       <section className="mt-14 bg-white border border-[#E9DFD0] rounded-2xl p-6 sm:p-8">
         <div className="grid lg:grid-cols-3 gap-8">
           <div>
-            <h2 className="font-display text-2xl font-semibold mb-2">Client Reviews</h2>
-            <p className="text-xs text-[#6F675C] mb-4">Share your impression of longevity, projection, and notes.</p>
+            <h2 className="font-display text-2xl font-semibold mb-2">Customer Reviews</h2>
+            <p className="text-xs text-[#6F675C] mb-4">Share your experience with this fragrance.</p>
             <form onSubmit={handleReviewSubmit} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold mb-1">Rating</label>
@@ -479,7 +510,7 @@ export function ProductDetailClient({
           <div className="lg:col-span-2 space-y-4">
             {reviews.length === 0 ? (
               <div className="flex items-center gap-2 text-sm text-[#6F675C]">
-                <AlertCircle className="w-4 h-4" /> Be the first collector to review {product.name}.
+                <AlertCircle className="w-4 h-4" /> Be the first to review {product.name}.
               </div>
             ) : (
               reviews.map((r) => (
@@ -511,7 +542,7 @@ export function ProductDetailClient({
       {/* Related Products */}
       {relatedProducts.length > 0 && (
         <section className="mt-16">
-          <h2 className="font-display text-3xl font-semibold mb-6">You May Also Appreciate</h2>
+          <h2 className="font-display text-3xl font-semibold mb-6">You May Also Like</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             {relatedProducts.map((p) => (
               <ProductCard key={p._id} product={p} />
