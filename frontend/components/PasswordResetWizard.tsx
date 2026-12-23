@@ -206,9 +206,6 @@ export function PasswordResetWizard({
                 transition={{ duration: 0.2, ease: 'easeOut' }}
                 className="space-y-4"
               >
-                <p className="text-xs text-center text-[#777777]">
-                  Enter your registered email address to receive a 4-digit OTP.
-                </p>
                 <div>
                   <label
                     htmlFor="forgot-email"
