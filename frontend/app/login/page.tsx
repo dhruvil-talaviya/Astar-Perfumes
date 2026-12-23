@@ -20,15 +20,15 @@ function LoginPageInner() {
   }, [authLoading, user, redirectTarget, router]);
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-5rem)] flex items-center justify-center px-4 py-8 sm:py-12">
-      <div className="w-full max-w-[460px] bg-white border border-[#E8E3DA] rounded-[28px] p-6 sm:p-8 shadow-sm">
+    <div className="min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-5rem)] flex items-center justify-center px-4 py-6 sm:py-10">
+      <div className="w-full max-w-[440px] bg-white border border-[#E8E3DA] rounded-3xl p-5 sm:p-6 shadow-sm">
         <CustomerAuthCard
           idPrefix="login-page"
           activeTab={activeTab}
           onTabChange={setActiveTab}
           redirectTo={redirectTarget}
         />
-        <div className="mt-4 text-center">
+        <div className="mt-3 text-center">
           <Link href="/shop" className="text-xs text-[#777777] hover:text-[#111111] underline">
             Continue browsing as guest
           </Link>

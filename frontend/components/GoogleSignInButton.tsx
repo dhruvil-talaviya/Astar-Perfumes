@@ -101,15 +101,27 @@ export function GoogleSignInButton({
       }
     });
 
-    const width = Math.min(360, Math.max(240, containerRef.current.parentElement?.clientWidth || 320));
-    containerRef.current.innerHTML = '';
-    window.google.accounts.id.renderButton(containerRef.current, {
-      theme: 'outline',
-      size: 'large',
-      shape: 'pill',
-      width,
-      text: mode === 'signup' ? 'signup_with' : 'continue_with'
-    });
+    const renderGoogleBtn = () => {
+      if (!containerRef.current || !window.google?.accounts?.id) return;
+      const boxWidth = Math.round(containerRef.current.getBoundingClientRect().width || 360);
+      const width = Math.min(400, Math.max(220, boxWidth));
+      containerRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(containerRef.current, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        width,
+        text: mode === 'signup' ? 'signup_with' : 'continue_with'
+      });
+    };
+
+    renderGoogleBtn();
+    const ro =
+      typeof ResizeObserver !== 'undefined' && containerRef.current
+        ? new ResizeObserver(() => renderGoogleBtn())
+        : null;
+    if (ro && containerRef.current) ro.observe(containerRef.current);
+    return () => ro?.disconnect();
   }, [clientId, gsiReady, loginWithTokens, mode, router, showToast]);
 
   return (
@@ -123,7 +135,7 @@ export function GoogleSignInButton({
         />
       )}
 
-      <div className="relative my-5">
+      <div className="relative my-3.5">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t border-[#E8E3DA]" />
         </div>
@@ -136,12 +148,12 @@ export function GoogleSignInButton({
         <div className="relative flex flex-col items-center w-full min-h-[44px] justify-center">
           <div
             ref={containerRef}
-            className={`min-h-[44px] flex items-center justify-center w-full transition-opacity ${
+            className={`min-h-[44px] flex items-center justify-center w-full overflow-hidden transition-opacity ${
               loading ? 'opacity-0 pointer-events-none' : 'opacity-100'
             }`}
           />
           {loading && (
-            <div className="absolute inset-0 max-w-[360px] mx-auto rounded-full border border-[#E8E3DA] bg-[#F8F6F1] flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border border-[#E8E3DA] bg-[#F8F6F1] flex items-center justify-center">
               <ButtonSpinner className="w-4 h-4 text-[#111111]" />
             </div>
           )}

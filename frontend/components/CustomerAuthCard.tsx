@@ -107,7 +107,7 @@ export function CustomerAuthCard({
         MEMBER ACCESS
       </p>
 
-      <div className="overflow-hidden min-h-[72px]">
+      <div className="overflow-hidden min-h-[58px]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`header-${activeTab}`}
@@ -118,11 +118,11 @@ export function CustomerAuthCard({
           >
             <h2
               id={`${idPrefix}-title`}
-              className="font-display text-2xl sm:text-3xl font-normal text-center text-[#111111] mt-1.5"
+              className="font-display text-2xl sm:text-3xl font-normal text-center text-[#111111] mt-1"
             >
               {activeTab === 'register' ? 'Create Your Account' : 'Welcome Back'}
             </h2>
-            <p className="text-xs text-center text-[#777777] mt-1.5 mb-5">
+            <p className="text-xs text-center text-[#777777] mt-1 mb-4">
               {activeTab === 'register'
                 ? 'Join with your email or Google to save your bag and order effortlessly.'
                 : 'Sign in with your email or Google to view orders and saved scents.'}
@@ -135,7 +135,7 @@ export function CustomerAuthCard({
       <div
         role="tablist"
         aria-label="Account mode"
-        className="relative grid grid-cols-2 p-1 rounded-full bg-[#F8F6F1] border border-[#E8E3DA] mb-5 select-none"
+        className="relative grid grid-cols-2 p-1 rounded-full bg-[#F8F6F1] border border-[#E8E3DA] mb-4 select-none"
       >
         <motion.div
           aria-hidden="true"
@@ -149,7 +149,7 @@ export function CustomerAuthCard({
           role="tab"
           aria-selected={activeTab === 'register'}
           onClick={() => switchTab('register')}
-          className={`relative z-10 py-2.5 rounded-full font-label text-[10px] uppercase tracking-[0.16em] font-semibold transition-colors duration-200 cursor-pointer ${
+          className={`relative z-10 py-2 rounded-full font-label text-[10px] uppercase tracking-[0.16em] font-semibold transition-colors duration-200 cursor-pointer ${
             activeTab === 'register' ? 'text-white' : 'text-[#6F675C] hover:text-[#111111]'
           }`}
         >
@@ -160,7 +160,7 @@ export function CustomerAuthCard({
           role="tab"
           aria-selected={activeTab === 'login'}
           onClick={() => switchTab('login')}
-          className={`relative z-10 py-2.5 rounded-full font-label text-[10px] uppercase tracking-[0.16em] font-semibold transition-colors duration-200 cursor-pointer ${
+          className={`relative z-10 py-2 rounded-full font-label text-[10px] uppercase tracking-[0.16em] font-semibold transition-colors duration-200 cursor-pointer ${
             activeTab === 'login' ? 'text-white' : 'text-[#6F675C] hover:text-[#111111]'
           }`}
         >
@@ -178,7 +178,7 @@ export function CustomerAuthCard({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: activeTab === 'register' ? 18 : -18 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="space-y-3.5"
+            className="space-y-3"
           >
             <div>
               <label
@@ -263,7 +263,7 @@ export function CustomerAuthCard({
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-[46px] rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-70 flex items-center justify-center cursor-pointer"
+              className="w-full h-[44px] rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-70 flex items-center justify-center cursor-pointer"
             >
               {loading ? <ButtonSpinner /> : activeTab === 'register' ? 'Create Account' : 'Sign In'}
             </button>

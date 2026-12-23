@@ -70,7 +70,7 @@ export function AuthPromptModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-[#111111]/60 backdrop-blur-[3px] flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-[60] bg-[#111111]/60 backdrop-blur-[3px] flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-prompt-title"
@@ -80,14 +80,14 @@ export function AuthPromptModal() {
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.22, ease: 'easeOut' }}
-        className="relative w-full max-w-[440px] my-auto bg-white border border-[#E8E3DA] rounded-[28px] p-6 sm:p-8 shadow-[0_24px_70px_-12px_rgba(17,17,17,0.4)]"
+        className="relative w-full max-w-[420px] my-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2.5rem)] overflow-y-auto bg-white border border-[#E8E3DA] rounded-3xl p-5 sm:p-6 shadow-[0_24px_70px_-12px_rgba(17,17,17,0.4)]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={closeAuthModal}
           aria-label="Close sign in dialog"
-          className="absolute top-4 right-4 p-2 rounded-full text-[#777777] hover:text-[#111111] hover:bg-[#F8F6F1] transition-colors cursor-pointer"
+          className="absolute top-3.5 right-3.5 p-2 rounded-full text-[#777777] hover:text-[#111111] hover:bg-[#F8F6F1] transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -104,7 +104,7 @@ export function AuthPromptModal() {
         <button
           type="button"
           onClick={closeAuthModal}
-          className="mt-4 w-full text-center text-xs text-[#777777] hover:text-[#111111] underline cursor-pointer"
+          className="mt-3 w-full text-center text-xs text-[#777777] hover:text-[#111111] underline cursor-pointer"
         >
           Continue browsing as guest
         </button>
