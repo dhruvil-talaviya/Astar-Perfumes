@@ -93,8 +93,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    const cleanMessage = String(message || '').trim();
+    if (!cleanMessage) return;
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    setToasts((prev) => {
+      const withoutDuplicate = prev.filter((t) => t.message !== cleanMessage);
+      return [...withoutDuplicate.slice(-1), { id, message: cleanMessage, type }];
+    });
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3600);

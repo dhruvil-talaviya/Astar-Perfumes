@@ -18,6 +18,7 @@ import { recordCouponRedemption, validateAndCalculateCoupon } from '../services/
 import { calculateShippingCharge } from '../services/shippingRuleService.js';
 import {
   createRazorpayOrder,
+  fetchRazorpayOrderPayments,
   fetchRazorpayPayment,
   verifyRazorpayPaymentSignature
 } from '../services/razorpayService.js';
@@ -479,6 +480,25 @@ export const verifyPayment = asyncHandler(async (req, res) => {
         throw new AppError('Unsupported payment currency', 400, 'CURRENCY_MISMATCH');
       }
       if (rzpPayment.status && !['captured', 'authorized'].includes(rzpPayment.status)) {
+        if (rzpPayment.status === 'failed') {
+          const gatewayFailReason =
+            rzpPayment.error_description || rzpPayment.error_reason || 'Payment failed at gateway';
+          await Payment.findOneAndUpdate(
+            { razorpayOrderId },
+            { razorpayPaymentId, status: 'failed', failureReason: gatewayFailReason }
+          );
+          if (order.paymentStatus !== 'paid') {
+            order.paymentStatus = 'failed';
+            order.orderStatus = 'Failed';
+            order.razorpayPaymentId = razorpayPaymentId;
+            order.statusHistory.push({
+              status: 'Failed',
+              note: gatewayFailReason,
+              timestamp: new Date()
+            });
+            await order.save();
+          }
+        }
         throw new AppError(`Payment status is "${rzpPayment.status}"`, 400, 'PAYMENT_NOT_CAPTURED');
       }
       gatewayDetails = {
@@ -599,7 +619,147 @@ export const recordPaymentFailure = asyncHandler(async (req, res) => {
   });
 });
 
-export const PAYMENT_RETRY_WINDOW_MS = 15 * 60 * 1000;
+export const PAYMENT_RETRY_WINDOW_MS = 5 * 60 * 1000;
+
+/**
+ * Reconciles an expired Pending Payment order once the 5-minute window lapses.
+ * Never marks an order Failed if a captured Razorpay payment already exists for it;
+ * otherwise marks unpaid/unsuccessful orders as Failed automatically.
+ */
+export async function reconcileExpiredOrderIfNeeded(orderOrId, { checkGateway = true } = {}) {
+  const isOrderDoc = Boolean(orderOrId && typeof orderOrId === 'object' && 'orderStatus' in orderOrId);
+  const order = isOrderDoc ? orderOrId : await Order.findById(orderOrId);
+
+  if (!order) return { status: 'missing', recovered: false, expired: false };
+  if (order.paymentStatus === 'paid') {
+    return { status: 'paid', order, recovered: false, expired: false };
+  }
+  if (order.orderStatus !== 'Pending Payment' || order.paymentStatus !== 'pending') {
+    return { status: 'settled', order, recovered: false, expired: false };
+  }
+
+  const placedAtMs = new Date(order.placedAt || order.createdAt).getTime();
+  if (Date.now() - placedAtMs <= PAYMENT_RETRY_WINDOW_MS) {
+    return { status: 'active', order, recovered: false, expired: false };
+  }
+
+  // 1. Check local Payment table first in case capture was recorded
+  const localCaptured = await Payment.findOne({ order: order._id, status: 'captured' }).lean();
+  if (localCaptured) {
+    const finalized = await finalizePaidOrder(order._id, {
+      razorpayPaymentId: localCaptured.razorpayPaymentId || order.razorpayPaymentId,
+      gatewayFee: localCaptured.gatewayFee
+    });
+    return { status: 'recovered', order: finalized.order, recovered: true, expired: false };
+  }
+
+  // 2. Check Razorpay gateway directly so paid orders are recovered instead of wrongly failed
+  let latestGatewayFailureNote = '';
+  if (checkGateway && order.razorpayOrderId) {
+    try {
+      const rzpPayments = await fetchRazorpayOrderPayments(order.razorpayOrderId);
+      const expectedPaise = Math.round(Number(order.totalAmount || 0) * 100);
+      const capturedPayment = rzpPayments.find(
+        (p) =>
+          p?.status === 'captured' &&
+          (!p.currency || p.currency === 'INR') &&
+          (p.amount === undefined || Number(p.amount) === expectedPaise)
+      );
+
+      if (capturedPayment) {
+        const gatewayFee = capturedPayment.fee ? Number((capturedPayment.fee / 100).toFixed(2)) : 0;
+        const gatewayTax = capturedPayment.tax ? Number((capturedPayment.tax / 100).toFixed(2)) : 0;
+        await Payment.findOneAndUpdate(
+          { razorpayOrderId: order.razorpayOrderId },
+          {
+            razorpayPaymentId: capturedPayment.id,
+            method: capturedPayment.method || '',
+            bank: capturedPayment.bank || '',
+            wallet: capturedPayment.wallet || '',
+            vpa: capturedPayment.vpa || '',
+            gatewayFee,
+            gatewayTax,
+            status: 'captured',
+            failureReason: '',
+            reconciled: true,
+            reconciledAt: new Date()
+          }
+        );
+        const finalized = await finalizePaidOrder(order._id, {
+          razorpayPaymentId: capturedPayment.id,
+          gatewayFee
+        });
+        return { status: 'recovered', order: finalized.order, recovered: true, expired: false };
+      }
+
+      const failedAttempt = rzpPayments.find((p) => p?.status === 'failed');
+      if (failedAttempt) {
+        latestGatewayFailureNote =
+          failedAttempt.error_description || failedAttempt.error_reason || 'Payment did not succeed';
+      }
+    } catch {
+      // Non-fatal in test/offline scenarios — fall back to timeout failure once 5 min has elapsed
+    }
+  }
+
+  const failureNote =
+    latestGatewayFailureNote || 'Payment not received within 5 minutes';
+
+  const updatedOrder = await Order.findOneAndUpdate(
+    { _id: order._id, paymentStatus: 'pending', orderStatus: 'Pending Payment' },
+    {
+      $set: {
+        paymentStatus: 'failed',
+        orderStatus: 'Failed'
+      },
+      $push: {
+        statusHistory: {
+          status: 'Failed',
+          note: failureNote,
+          timestamp: new Date()
+        }
+      }
+    },
+    { returnDocument: 'after' }
+  );
+
+  await Payment.updateMany(
+    { order: order._id, status: 'created' },
+    {
+      $set: {
+        status: 'failed',
+        failureReason: failureNote
+      }
+    }
+  );
+
+  return {
+    status: 'expired',
+    order: updatedOrder || order,
+    recovered: false,
+    expired: Boolean(updatedOrder)
+  };
+}
+
+export async function reconcileExpiredPendingOrders({ checkGateway = true, limit = 50 } = {}) {
+  const cutoff = new Date(Date.now() - PAYMENT_RETRY_WINDOW_MS);
+  const candidates = await Order.find({
+    paymentStatus: 'pending',
+    orderStatus: 'Pending Payment',
+    placedAt: { $lte: cutoff }
+  })
+    .limit(limit)
+    .exec();
+
+  let expiredCount = 0;
+  let recoveredCount = 0;
+  for (const ord of candidates) {
+    const res = await reconcileExpiredOrderIfNeeded(ord, { checkGateway });
+    if (res.expired) expiredCount += 1;
+    if (res.recovered) recoveredCount += 1;
+  }
+  return { checked: candidates.length, expiredCount, recoveredCount };
+}
 
 export const retryCheckoutOrder = asyncHandler(async (req, res) => {
   const { orderId } = req.body;
@@ -623,8 +783,12 @@ export const retryCheckoutOrder = asyncHandler(async (req, res) => {
 
   const placedAtMs = new Date(order.placedAt || order.createdAt).getTime();
   if (Date.now() - placedAtMs > PAYMENT_RETRY_WINDOW_MS) {
+    const reconciled = await reconcileExpiredOrderIfNeeded(order);
+    if (reconciled.recovered) {
+      throw new AppError('This order has already been paid and confirmed', 400, 'ORDER_ALREADY_PAID');
+    }
     throw new AppError(
-      'Payment retry window (15 minutes) has expired for this order. Please place a new order from your bag.',
+      'Payment window (5 minutes) has expired for this order. Please place a new order from your bag.',
       400,
       'RETRY_WINDOW_EXPIRED'
     );

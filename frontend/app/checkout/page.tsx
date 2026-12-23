@@ -52,7 +52,7 @@ const checkoutSchema = z.object({
   })
 });
 
-const RETRY_WINDOW_MS = 15 * 60 * 1000;
+const RETRY_WINDOW_MS = 5 * 60 * 1000;
 
 function formatCountdown(ms: number) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -96,13 +96,14 @@ export default function CheckoutPage() {
     prefill?: { name: string; email: string; contact: string };
   } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [gatewayNotice, setGatewayNotice] = useState('');
+  const expiredSyncOrderRef = useRef<string | null>(null);
   const latestFailureRef = useRef<{
     orderId: string;
     orderNumber: string;
     totalAmount: number;
     reason: string;
     paymentId?: string;
+    placedAt?: string;
   } | null>(null);
 
   const {
@@ -164,6 +165,15 @@ export default function CheckoutPage() {
   }, [failedOrder?.placedAt]);
 
   useEffect(() => {
+    if (!failedOrder?.orderId || !failedOrder.placedAt) return;
+    const deadline = new Date(failedOrder.placedAt).getTime() + RETRY_WINDOW_MS;
+    if (nowMs >= deadline && expiredSyncOrderRef.current !== failedOrder.orderId) {
+      expiredSyncOrderRef.current = failedOrder.orderId;
+      apiFetch(`/orders/${failedOrder.orderId}`).catch(() => {});
+    }
+  }, [failedOrder?.orderId, failedOrder?.placedAt, nowMs]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const retryId = new URLSearchParams(window.location.search).get('retryOrderId');
     if (!retryId) return;
@@ -173,7 +183,8 @@ export default function CheckoutPage() {
         if (ord && ord.paymentStatus !== 'paid' && ['Pending Payment', 'Failed'].includes(ord.orderStatus)) {
           const placedAt = ord.placedAt || ord.createdAt;
           if (placedAt && Date.now() - new Date(placedAt).getTime() > RETRY_WINDOW_MS) {
-            showToast(`Retry window expired for Order ${ord.orderNumber}. Please place a fresh order below.`, 'info');
+            showToast(`Payment window ended for ${ord.orderNumber}. You can place a new order below.`, 'info');
+            window.history.replaceState({}, '', '/checkout');
             return;
           }
           const lastNote = ord.statusHistory?.[ord.statusHistory.length - 1]?.note;
@@ -241,16 +252,21 @@ export default function CheckoutPage() {
   }, [cart.items, cart.couponCode, watchedState, watchedPincode]);
 
   const launchRazorpayCheckout = (
-    order: { _id: string; orderNumber: string; totalAmount: number },
+    order: { _id: string; orderNumber: string; totalAmount: number; placedAt?: string },
     razorpayOrder: { id: string; amount: number; currency: string; keyId: string; mode: string },
-    prefill: { name: string; email: string; contact: string }
+    prefill: { name: string; email: string; contact: string },
+    snapshot?: {
+      items?: Array<{ productName: string; sizeLabel: string; quantity: number; lineTotal: number }>;
+      addressSummary?: string;
+    }
   ) => {
     if (!window.Razorpay) {
-      setGatewayNotice('Razorpay checkout script is loading. Please try again in a moment.');
+      showToast('Payment window is still loading. Please try again in a moment.', 'error');
       setProcessing(false);
       return;
     }
 
+    const orderPlacedAt = order.placedAt || new Date().toISOString();
     latestFailureRef.current = null;
 
     const rzp = new window.Razorpay({
@@ -288,15 +304,17 @@ export default function CheckoutPage() {
           await refreshCart();
           showToast('Payment verified! Order confirmed.');
         } catch (err: any) {
-          setFailedOrder({
+          setFailedOrder((prev) => ({
             orderId: order._id,
             orderNumber: order.orderNumber,
             totalAmount: order.totalAmount,
-            reason: err.message || 'Payment verification failed',
+            reason: err.message || 'Payment verification could not be completed.',
             paymentId: response.razorpay_payment_id,
+            placedAt: prev?.placedAt || orderPlacedAt,
+            items: snapshot?.items || prev?.items,
+            addressSummary: snapshot?.addressSummary || prev?.addressSummary,
             prefill
-          });
-          showToast(err.message || 'Payment verification failed', 'error');
+          }));
         } finally {
           setProcessing(false);
         }
@@ -305,13 +323,9 @@ export default function CheckoutPage() {
         ondismiss: () => {
           setProcessing(false);
           if (latestFailureRef.current) {
-            showToast(
-              `Payment not completed (${latestFailureRef.current.reason}). Click Retry Payment below.`,
-              'error'
-            );
             window.scrollTo({ top: 0, behavior: 'smooth' });
           } else {
-            showToast('Payment window closed. Your bag is saved whenever you are ready.', 'info');
+            showToast('Payment window closed. Your bag is saved to edit or place a new order.', 'info');
           }
         }
       }
@@ -329,21 +343,25 @@ export default function CheckoutPage() {
         totalAmount: order.totalAmount,
         reason: failureReason,
         paymentId: failedPayId,
-        placedAt: new Date().toISOString(),
-        items: cart.items.map((i) => ({
-          productName: i.product.name,
-          sizeLabel: i.variant.sizeLabel,
-          quantity: i.quantity,
-          lineTotal: i.lineTotal
-        })),
-        addressSummary: `${prefill.name}, ${watch('city') || ''} - ${watch('pincode') || ''}`.replace(/,\s*-/, ' -'),
+        placedAt: orderPlacedAt,
+        items:
+          snapshot?.items ||
+          cart.items.map((i) => ({
+            productName: i.product.name,
+            sizeLabel: i.variant.sizeLabel,
+            quantity: i.quantity,
+            lineTotal: i.lineTotal
+          })),
+        addressSummary:
+          snapshot?.addressSummary ||
+          `${prefill.name}, ${watch('city') || ''} – ${watch('pincode') || ''}`.replace(/,\s*–/, ' –'),
         prefill
       };
       latestFailureRef.current = failureInfo;
       setFailedOrder(failureInfo);
       setProcessing(false);
 
-      // Sync failed attempt silently in background without covering Razorpay's retry modal with a toast
+      // Sync failed attempt silently in background without duplicating the error in a toast
       try {
         await apiFetch('/checkout/payment-failed', {
           method: 'POST',
@@ -356,7 +374,7 @@ export default function CheckoutPage() {
           })
         });
       } catch {
-        // non-blocking telemetry/status sync fallback
+        // non-blocking status sync fallback
       }
     });
 
@@ -367,10 +385,17 @@ export default function CheckoutPage() {
     if (!failedOrder?.orderId) return;
     try {
       setProcessing(true);
-      setGatewayNotice('');
       const res = await apiFetch<{
         data: {
-          order: { _id: string; orderNumber: string; totalAmount: number; shippingAddress?: any; customerEmail?: string; customerPhone?: string };
+          order: {
+            _id: string;
+            orderNumber: string;
+            totalAmount: number;
+            placedAt?: string;
+            shippingAddress?: any;
+            customerEmail?: string;
+            customerPhone?: string;
+          };
           razorpayOrder: { id: string; amount: number; currency: string; keyId: string; mode: string };
         };
       }>('/checkout/retry-order', {
@@ -384,10 +409,25 @@ export default function CheckoutPage() {
         email: order.customerEmail || watch('email') || '',
         contact: order.customerPhone || watch('phone') || ''
       };
-      launchRazorpayCheckout(order, razorpayOrder, prefill);
+      launchRazorpayCheckout(order, razorpayOrder, prefill, {
+        items: failedOrder.items,
+        addressSummary: failedOrder.addressSummary
+      });
     } catch (err: any) {
       setProcessing(false);
-      showToast(err.message || 'Could not initiate retry', 'error');
+      if (err.code === 'RETRY_WINDOW_EXPIRED') {
+        setFailedOrder((prev) =>
+          prev
+            ? {
+                ...prev,
+                placedAt: new Date(Date.now() - RETRY_WINDOW_MS - 1000).toISOString(),
+                reason: err.message
+              }
+            : prev
+        );
+        return;
+      }
+      showToast(err.message || 'Could not start payment retry', 'error');
     }
   };
 
@@ -401,12 +441,11 @@ export default function CheckoutPage() {
       setProcessing(true);
       setFailedOrder(null);
       latestFailureRef.current = null;
-      setGatewayNotice('');
       const idempotencyKey = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       const orderRes = await apiFetch<{
         data: {
-          order: { _id: string; orderNumber: string; totalAmount: number };
+          order: { _id: string; orderNumber: string; totalAmount: number; placedAt?: string };
           razorpayOrder: { id: string; amount: number; currency: string; keyId: string; mode: string };
         };
       }>('/checkout/create-order', {
@@ -432,19 +471,32 @@ export default function CheckoutPage() {
       });
 
       const { order, razorpayOrder } = orderRes.data;
-      launchRazorpayCheckout(order, razorpayOrder, {
-        name: form.fullName,
-        email: form.email,
-        contact: form.phone
-      });
+      launchRazorpayCheckout(
+        order,
+        razorpayOrder,
+        {
+          name: form.fullName,
+          email: form.email,
+          contact: form.phone
+        },
+        {
+          items: cart.items.map((i) => ({
+            productName: i.product.name,
+            sizeLabel: i.variant.sizeLabel,
+            quantity: i.quantity,
+            lineTotal: i.lineTotal
+          })),
+          addressSummary: `${form.fullName}, ${form.city} – ${form.pincode}`
+        }
+      );
     } catch (err: any) {
       setProcessing(false);
-      if (err.code === 'RAZORPAY_NOT_CONFIGURED') {
-        setGatewayNotice(
-          'Online payments are temporarily unavailable. Please try again shortly or contact our support team on WhatsApp.'
-        );
-      }
-      showToast(err.message || 'Checkout failed', 'error');
+      showToast(
+        err.code === 'RAZORPAY_NOT_CONFIGURED'
+          ? 'Online payments are temporarily unavailable. Please try again shortly.'
+          : err.message || 'Checkout could not be started',
+        'error'
+      );
     }
   };
 
@@ -514,126 +566,158 @@ export default function CheckoutPage() {
       ? Math.max(0, new Date(failedOrder.placedAt).getTime() + RETRY_WINDOW_MS - nowMs)
       : RETRY_WINDOW_MS;
     const canRetry = retryRemainingMs > 0;
+    const clearRetryState = () => {
+      setFailedOrder(null);
+      latestFailureRef.current = null;
+      if (typeof window !== 'undefined' && window.location.search.includes('retryOrderId')) {
+        window.history.replaceState({}, '', '/checkout');
+      }
+    };
 
     return (
       <div className="min-h-[calc(100dvh-4rem)] sm:min-h-[calc(100dvh-5rem)] flex items-center justify-center px-4 py-8 sm:py-12">
         <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
 
         <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.98 }}
+          initial={{ opacity: 0, y: 18, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.28, ease: 'easeOut' }}
-          className="w-full max-w-lg bg-white border border-[#E8E3DA] rounded-[28px] p-6 sm:p-8 shadow-sm space-y-6"
+          transition={{ duration: 0.26, ease: 'easeOut' }}
+          className="w-full max-w-lg bg-white border border-[#E8E3DA] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6"
         >
-          <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
-              <AlertCircle className="w-5 h-5 text-red-600" />
+          {/* Status Header */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 font-label text-[10px] uppercase tracking-[0.16em] text-red-700 font-semibold">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {canRetry ? 'Payment Incomplete' : 'Order Failed'}
+              </span>
+              <span className="text-xs font-medium text-[#777777] tabular-nums">
+                {failedOrder.orderNumber}
+              </span>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-label text-[10px] uppercase tracking-[0.22em] text-red-600 font-semibold">
-                  Payment Incomplete
-                </p>
-                <span className="font-label text-[10px] uppercase tracking-wider text-[#777777]">
-                  {failedOrder.orderNumber}
-                </span>
-              </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-normal text-[#111111] mt-1">
-                {canRetry ? 'Complete Your Payment' : 'Payment Window Closed'}
-              </h1>
-              <p className="text-xs sm:text-sm text-red-700 mt-1.5">{failedOrder.reason}</p>
-            </div>
+
+            <h1 className="font-display text-2xl sm:text-3xl font-normal text-[#111111]">
+              {canRetry ? 'Complete Your Payment' : 'Payment Window Ended'}
+            </h1>
+
+            <p className="text-sm text-[#555555] leading-relaxed">
+              {canRetry
+                ? `${failedOrder.reason}. No amount was charged.`
+                : 'Payment was not received within 5 minutes, so this order has been marked as Failed. Your bag items remain saved.'}
+            </p>
           </div>
 
-          {/* Clean Order & Countdown Box */}
-          <div className="rounded-2xl bg-[#F8F6F1] border border-[#E8E3DA] p-4 space-y-3 text-xs">
-            <div className="flex items-center justify-between border-b border-[#E8E3DA] pb-2.5">
-              <span className="text-[#777777]">Order Total</span>
-              <span className="text-base font-semibold text-[#111111]">
+          {/* Order Summary Box */}
+          <div className="rounded-2xl bg-[#F8F6F1] border border-[#E8E3DA] p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-baseline justify-between border-b border-[#E8E3DA] pb-3">
+              <span className="text-xs font-medium uppercase tracking-[0.12em] text-[#777777]">
+                Order Total
+              </span>
+              <span className="text-lg font-semibold text-[#111111] tabular-nums">
                 {formatINR(failedOrder.totalAmount)}
               </span>
             </div>
 
             {failedOrder.items && failedOrder.items.length > 0 && (
-              <div className="space-y-1.5">
+              <div className="space-y-2.5 border-b border-[#E8E3DA] pb-3">
                 {failedOrder.items.map((item, idx) => (
-                  <div key={idx} className="flex justify-between gap-2 text-[#4A443B]">
-                    <span className="truncate">
-                      {item.productName} ({item.sizeLabel}) × {item.quantity}
+                  <div key={idx} className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-medium text-[#111111] leading-snug">
+                        {item.productName}
+                      </p>
+                      <p className="text-[11px] text-[#777777] mt-0.5 tabular-nums">
+                        {item.sizeLabel} • Qty {item.quantity}
+                      </p>
+                    </div>
+                    <span className="text-xs sm:text-sm font-semibold text-[#111111] shrink-0 tabular-nums">
+                      {formatINR(item.lineTotal)}
                     </span>
-                    <span className="font-medium shrink-0">{formatINR(item.lineTotal)}</span>
                   </div>
                 ))}
               </div>
             )}
 
             {failedOrder.addressSummary && (
-              <p className="text-[#777777] border-t border-[#E8E3DA] pt-2.5">
-                Deliver to: <span className="text-[#111111]">{failedOrder.addressSummary}</span>
-              </p>
+              <div className="flex items-start justify-between gap-4 text-xs">
+                <span className="text-[#777777] shrink-0">Deliver to</span>
+                <span className="text-right font-medium text-[#111111]">{failedOrder.addressSummary}</span>
+              </div>
             )}
 
-            <div className="border-t border-[#E8E3DA] pt-2.5 flex items-center justify-between">
-              <span className="text-[#777777]">{canRetry ? 'Time left' : 'Status'}</span>
+            <div className="flex items-center justify-between pt-0.5 text-xs">
+              <span className="text-[#777777]">{canRetry ? 'Time remaining' : 'Status'}</span>
               {canRetry ? (
-                <span className="font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                <span className="font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full tabular-nums">
                   {formatCountdown(retryRemainingMs)}
                 </span>
               ) : (
-                <span className="font-semibold text-[#777777]">Expired</span>
+                <span className="font-semibold text-red-700 bg-red-50 border border-red-200 px-3 py-1 rounded-full">
+                  Payment Failed
+                </span>
               )}
             </div>
           </div>
 
-          <p className="text-xs text-[#777777] leading-relaxed">
-            {canRetry
-              ? 'No money was charged. Choose UPI, Card, or Net Banking on the next screen.'
-              : 'The 15-minute retry window has ended. Please return to checkout to place a fresh order.'}
-          </p>
-
-          <div className="space-y-2.5">
+          {/* Actions */}
+          <div className="space-y-3">
             {canRetry ? (
-              <button
-                type="button"
-                disabled={processing}
-                onClick={handleRetryPayment}
-                className="w-full h-[50px] inline-flex items-center justify-center gap-2.5 px-6 rounded-xl bg-[#111111] text-white hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
-              >
-                {processing ? (
-                  <ButtonSpinner />
-                ) : (
-                  <>
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span className="font-label text-[11px] font-semibold uppercase tracking-[0.16em]">
-                      Pay Now
-                    </span>
-                    <span className="font-sans text-sm font-semibold tabular-nums tracking-normal">
-                      {formatINR(failedOrder.totalAmount)}
-                    </span>
-                  </>
-                )}
-              </button>
-            ) : (
-              <Link
-                href="/shop"
-                className="block w-full text-center py-3.5 px-6 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors"
-              >
-                Continue Shopping
-              </Link>
-            )}
+              <>
+                <button
+                  type="button"
+                  disabled={processing}
+                  onClick={handleRetryPayment}
+                  className="w-full h-[50px] inline-flex items-center justify-center gap-2.5 px-6 rounded-xl bg-[#111111] text-white hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
+                >
+                  {processing ? (
+                    <ButtonSpinner />
+                  ) : (
+                    <>
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span className="font-label text-[11px] font-semibold uppercase tracking-[0.16em]">
+                        Pay Now
+                      </span>
+                      <span className="h-3.5 w-px bg-current opacity-25" aria-hidden="true" />
+                      <span className="font-sans text-sm font-semibold tabular-nums tracking-normal">
+                        {formatINR(failedOrder.totalAmount)}
+                      </span>
+                    </>
+                  )}
+                </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setFailedOrder(null);
-                if (typeof window !== 'undefined' && window.location.search.includes('retryOrderId')) {
-                  window.history.replaceState({}, '', '/checkout');
-                }
-              }}
-              className="w-full py-2.5 text-center text-xs text-[#777777] hover:text-[#111111] underline cursor-pointer"
-            >
-              Back to Checkout Details
-            </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <Link
+                    href="/shop"
+                    className="h-11 inline-flex items-center justify-center px-4 rounded-xl border border-[#E8E3DA] bg-white font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111111] hover:border-[#C6A46A] transition-colors"
+                  >
+                    Add More Items
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={clearRetryState}
+                    className="h-11 inline-flex items-center justify-center px-4 rounded-xl border border-[#E8E3DA] bg-[#F8F6F1] font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111111] hover:border-[#C6A46A] transition-colors cursor-pointer"
+                  >
+                    Place New Order
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={clearRetryState}
+                  className="w-full h-[50px] inline-flex items-center justify-center px-6 rounded-xl bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer"
+                >
+                  Place New Order
+                </button>
+                <Link
+                  href="/shop"
+                  className="w-full h-11 inline-flex items-center justify-center px-4 rounded-xl border border-[#E8E3DA] bg-white font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111111] hover:border-[#C6A46A] transition-colors"
+                >
+                  Add More Products
+                </Link>
+              </div>
+            )}
           </div>
         </motion.div>
       </div>
@@ -654,12 +738,6 @@ export default function CheckoutPage() {
           <span>Secure Checkout</span>
         </div>
       </div>
-
-      {gatewayNotice && (
-        <div className="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-900">
-          {gatewayNotice}
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
         <form onSubmit={handleSubmit(onSubmit)} className="lg:col-span-2 space-y-6">

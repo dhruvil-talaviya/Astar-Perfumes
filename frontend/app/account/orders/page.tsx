@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { FileText, LifeBuoy, Package, RotateCcw, Truck } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { API_URL, apiFetch, getAccessToken } from '@/lib/api';
 import { formatINR, formatISTDate } from '@/lib/format';
 
-const RETRY_WINDOW_MS = 15 * 60 * 1000;
+const RETRY_WINDOW_MS = 5 * 60 * 1000;
 
 function formatCountdown(ms: number) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -46,28 +46,52 @@ export default function MyOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const expiredSyncRef = useRef<Set<string>>(new Set());
+
+  const loadOrders = useCallback(async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await apiFetch<{ data: any[] }>('/orders/my');
+      setOrders(res.data || []);
+    } catch {
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
-    const hasRetryable = orders.some((o) => {
-      if (!['pending', 'failed'].includes(o.paymentStatus)) return false;
-      if (!['Pending Payment', 'Failed'].includes(o.orderStatus)) return false;
-      return new Date(o.placedAt || o.createdAt).getTime() + RETRY_WINDOW_MS > Date.now();
-    });
-    if (!hasRetryable) return;
+    loadOrders();
+  }, [loadOrders]);
+
+  useEffect(() => {
+    const hasActivePending = orders.some(
+      (o) =>
+        ['pending', 'failed'].includes(o.paymentStatus) &&
+        ['Pending Payment', 'Failed'].includes(o.orderStatus) &&
+        new Date(o.placedAt || o.createdAt).getTime() + RETRY_WINDOW_MS > Date.now()
+    );
+    if (!hasActivePending) return;
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [orders]);
 
   useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      return;
+    const newlyExpired = orders.find(
+      (o) =>
+        o.paymentStatus === 'pending' &&
+        o.orderStatus === 'Pending Payment' &&
+        new Date(o.placedAt || o.createdAt).getTime() + RETRY_WINDOW_MS <= nowMs &&
+        !expiredSyncRef.current.has(o._id)
+    );
+    if (newlyExpired) {
+      expiredSyncRef.current.add(newlyExpired._id);
+      loadOrders();
     }
-    apiFetch<{ data: any[] }>('/orders/my')
-      .then((res) => setOrders(res.data || []))
-      .catch(() => setOrders([]))
-      .finally(() => setLoading(false));
-  }, [user]);
+  }, [orders, nowMs, loadOrders]);
 
   const openInvoice = async (orderId: string) => {
     const token = getAccessToken();

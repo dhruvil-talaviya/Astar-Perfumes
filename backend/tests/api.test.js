@@ -29,7 +29,9 @@ const {
   TaxSetting,
   User
 } = await import('../src/models/index.js');
-const { finalizePaidOrder } = await import('../src/controllers/checkoutController.js');
+const { finalizePaidOrder, reconcileExpiredOrderIfNeeded, reconcileExpiredPendingOrders } = await import(
+  '../src/controllers/checkoutController.js'
+);
 const { executeRazorpayRequest } = await import('../src/services/razorpayService.js');
 const { errorHandler } = await import('../src/middleware/errorHandler.js');
 
@@ -1172,7 +1174,7 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     expect(retryAfterPaid.status).toBe(400);
     expect(retryAfterPaid.body.code).toBe('ORDER_ALREADY_PAID');
 
-    // Old unpaid order outside the 15-minute retry window must be rejected cleanly
+    // Old unpaid order outside the 5-minute retry window must be rejected and auto-marked Failed
     const expiredOrder = await Order.create({
       orderNumber: 'AST-551100',
       customerEmail: 'cust@astar.test',
@@ -1190,17 +1192,124 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       shippingCharge: 79,
       totalAmount: 528,
       totalPurchaseCost: 220,
-      paymentStatus: 'failed',
-      orderStatus: 'Failed',
+      paymentStatus: 'pending',
+      orderStatus: 'Pending Payment',
       noReturnAcknowledged: true,
-      noReturnAcknowledgedAt: new Date(Date.now() - 20 * 60 * 1000),
-      placedAt: new Date(Date.now() - 20 * 60 * 1000)
+      noReturnAcknowledgedAt: new Date(Date.now() - 6 * 60 * 1000),
+      placedAt: new Date(Date.now() - 6 * 60 * 1000)
+    });
+    await Payment.create({
+      order: expiredOrder._id,
+      orderNumber: expiredOrder.orderNumber,
+      razorpayOrderId: 'order_expired_unpaid_1',
+      amount: 528,
+      amountPaise: 52800,
+      email: 'cust@astar.test',
+      contact: '9876543210',
+      status: 'created'
     });
     const expiredRes = await request(app)
       .post('/api/v1/checkout/retry-order')
       .send({ orderId: String(expiredOrder._id) });
     expect(expiredRes.status).toBe(400);
     expect(expiredRes.body.code).toBe('RETRY_WINDOW_EXPIRED');
+
+    const refreshedExpired = await Order.findById(expiredOrder._id).lean();
+    expect(refreshedExpired.orderStatus).toBe('Failed');
+    expect(refreshedExpired.paymentStatus).toBe('failed');
+    const refreshedPayment = await Payment.findOne({ order: expiredOrder._id }).lean();
+    expect(refreshedPayment.status).toBe('failed');
+
+    // Old order older than 5 minutes whose payment WAS captured must recover to Confirmed instead of failing
+    const invBeforeRecovery = (await Inventory.findOne({ variant: variant50._id }).lean()).quantityOnHand;
+    const recoveredOrder = await Order.create({
+      orderNumber: 'AST-551101',
+      customerEmail: 'cust@astar.test',
+      customerPhone: '9876543210',
+      shippingAddress: {
+        fullName: 'Ananya',
+        phone: '9876543210',
+        email: 'cust@astar.test',
+        line1: '101 Marine Drive',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400001'
+      },
+      subtotal: 449,
+      shippingCharge: 79,
+      totalAmount: 528,
+      totalPurchaseCost: 220,
+      paymentStatus: 'pending',
+      orderStatus: 'Pending Payment',
+      razorpayOrderId: 'order_captured_recover_1',
+      noReturnAcknowledged: true,
+      noReturnAcknowledgedAt: new Date(Date.now() - 6 * 60 * 1000),
+      placedAt: new Date(Date.now() - 6 * 60 * 1000)
+    });
+    const recItem = await OrderItem.create({
+      order: recoveredOrder._id,
+      product: dadaProduct._id,
+      variant: variant50._id,
+      brand: dadaBrand._id,
+      productName: dadaProduct.name,
+      brandName: dadaBrand.name,
+      sizeLabel: variant50.sizeLabel,
+      sku: variant50.sku,
+      quantity: 1,
+      unitMrp: variant50.mrp,
+      unitSellingPrice: variant50.sellingPrice,
+      unitPurchaseCost: variant50.purchasePrice,
+      lineTotal: 449,
+      linePurchaseCost: 220
+    });
+    recoveredOrder.items = [recItem._id];
+    await recoveredOrder.save();
+    await Payment.create({
+      order: recoveredOrder._id,
+      orderNumber: recoveredOrder.orderNumber,
+      razorpayOrderId: 'order_captured_recover_1',
+      razorpayPaymentId: 'pay_captured_late_1',
+      amount: 528,
+      amountPaise: 52800,
+      email: 'cust@astar.test',
+      contact: '9876543210',
+      status: 'captured'
+    });
+
+    const batchReconcile = await reconcileExpiredPendingOrders({ checkGateway: false, limit: 20 });
+    expect(batchReconcile.recoveredCount).toBeGreaterThanOrEqual(1);
+    const refreshedRecovered = await Order.findById(recoveredOrder._id).lean();
+    expect(refreshedRecovered.orderStatus).toBe('Confirmed');
+    expect(refreshedRecovered.paymentStatus).toBe('paid');
+    expect((await Inventory.findOne({ variant: variant50._id }).lean()).quantityOnHand).toBe(invBeforeRecovery - 1);
+
+    // Fresh order still inside the 5-minute window remains active until 5 minutes pass
+    const activePendingOrder = await Order.create({
+      orderNumber: 'AST-551102',
+      customerEmail: 'cust@astar.test',
+      customerPhone: '9876543210',
+      shippingAddress: {
+        fullName: 'Ananya',
+        phone: '9876543210',
+        email: 'cust@astar.test',
+        line1: '101 Marine Drive',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400001'
+      },
+      subtotal: 449,
+      shippingCharge: 79,
+      totalAmount: 528,
+      totalPurchaseCost: 220,
+      paymentStatus: 'pending',
+      orderStatus: 'Pending Payment',
+      noReturnAcknowledged: true,
+      noReturnAcknowledgedAt: new Date(),
+      placedAt: new Date()
+    });
+    const activeCheck = await reconcileExpiredOrderIfNeeded(activePendingOrder._id, { checkGateway: false });
+    expect(activeCheck.status).toBe('active');
+    expect((await Order.findById(activePendingOrder._id).lean()).orderStatus).toBe('Pending Payment');
   });
 
   it('sends 4-digit OTP for password reset, attaches PDF invoice on order confirmation, and resets password securely', async () => {

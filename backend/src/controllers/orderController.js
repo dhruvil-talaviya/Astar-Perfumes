@@ -8,6 +8,11 @@ import { refundRazorpayPayment } from '../services/razorpayService.js';
 import { cancelShiprocketOrder } from '../services/shiprocketService.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
 import { sendOrderStatusEmail, sendRefundConfirmationEmail } from '../services/emailService.js';
+import {
+  PAYMENT_RETRY_WINDOW_MS,
+  reconcileExpiredOrderIfNeeded,
+  reconcileExpiredPendingOrders
+} from './checkoutController.js';
 
 function sanitizeOrderForCustomer(order) {
   if (!order) return order;
@@ -31,20 +36,47 @@ function sanitizeOrderForCustomer(order) {
 }
 
 export const listMyOrders = asyncHandler(async (req, res) => {
-  const orders = await Order.find({ user: req.user._id })
+  let orders = await Order.find({ user: req.user._id })
     .populate('items')
     .sort({ createdAt: -1 })
     .lean();
+
+  const expiredIds = orders
+    .filter(
+      (o) =>
+        o.paymentStatus === 'pending' &&
+        o.orderStatus === 'Pending Payment' &&
+        Date.now() - new Date(o.placedAt || o.createdAt).getTime() > PAYMENT_RETRY_WINDOW_MS
+    )
+    .map((o) => o._id);
+
+  if (expiredIds.length > 0) {
+    await Promise.allSettled(expiredIds.map((id) => reconcileExpiredOrderIfNeeded(id)));
+    orders = await Order.find({ user: req.user._id })
+      .populate('items')
+      .sort({ createdAt: -1 })
+      .lean();
+  }
+
   res.json({ success: true, data: orders.map(sanitizeOrderForCustomer) });
 });
 
 export const getOrderDetails = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id).populate('items').lean();
+  let order = await Order.findById(req.params.id).populate('items').lean();
   if (!order) throw new AppError('Order not found', 404, 'ORDER_NOT_FOUND');
 
   const isAdmin = Boolean(req.admin);
   if (!isAdmin && (!req.user || String(order.user) !== String(req.user._id))) {
     throw new AppError('Access denied to this order', 403, 'FORBIDDEN');
+  }
+
+  if (
+    order.paymentStatus === 'pending' &&
+    order.orderStatus === 'Pending Payment' &&
+    Date.now() - new Date(order.placedAt || order.createdAt).getTime() > PAYMENT_RETRY_WINDOW_MS
+  ) {
+    await reconcileExpiredOrderIfNeeded(order._id);
+    order = await Order.findById(req.params.id).populate('items').lean();
   }
 
   const [payment, shipment] = await Promise.all([
@@ -69,7 +101,7 @@ export const trackOrderPublic = asyncHandler(async (req, res) => {
   }
 
   const normalizedContact = String(contact).trim().toLowerCase();
-  const order = await Order.findOne({
+  let order = await Order.findOne({
     orderNumber: String(orderNumber).trim().toUpperCase(),
     $or: [{ customerEmail: normalizedContact }, { customerPhone: String(contact).trim() }]
   })
@@ -77,6 +109,16 @@ export const trackOrderPublic = asyncHandler(async (req, res) => {
     .lean();
 
   if (!order) throw new AppError('No matching order found', 404, 'ORDER_NOT_FOUND');
+
+  if (
+    order.paymentStatus === 'pending' &&
+    order.orderStatus === 'Pending Payment' &&
+    Date.now() - new Date(order.placedAt || order.createdAt).getTime() > PAYMENT_RETRY_WINDOW_MS
+  ) {
+    await reconcileExpiredOrderIfNeeded(order._id);
+    order = await Order.findById(order._id).populate('items').lean();
+  }
+
   const shipment = await Shipment.findOne({ order: order._id }).lean();
 
   res.json({
@@ -124,6 +166,8 @@ export const downloadInvoicePdf = asyncHandler(async (req, res) => {
 
 // --- ADMIN ORDER MANAGEMENT ---
 export const listOrdersAdmin = asyncHandler(async (req, res) => {
+  await reconcileExpiredPendingOrders({ checkGateway: true, limit: 25 }).catch(() => {});
+
   const { status, paymentStatus, search, fromDate, toDate, unreadOnly, page = 1, limit = 25 } = req.query;
   const filter = {};
   if (status) filter.orderStatus = status;

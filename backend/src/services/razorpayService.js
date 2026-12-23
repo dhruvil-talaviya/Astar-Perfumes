@@ -138,6 +138,17 @@ export async function fetchRazorpayPayment(paymentId) {
   );
 }
 
+export async function fetchRazorpayOrderPayments(razorpayOrderId) {
+  if (!razorpayOrderId) return [];
+  const client = getRazorpayClient();
+  if (!client) return [];
+  const res = await executeRazorpayRequest(
+    () => client.orders.fetchPayments(razorpayOrderId),
+    'Unable to fetch order payments from gateway.'
+  );
+  return Array.isArray(res?.items) ? res.items : [];
+}
+
 export async function refundRazorpayPayment({ paymentId, amountInr, notes = {} }) {
   const client = getRazorpayClient();
   if (!client) {

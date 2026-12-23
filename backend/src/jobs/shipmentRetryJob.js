@@ -3,8 +3,27 @@ import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { trackShiprocketAwb } from '../services/shiprocketService.js';
 import { processDueEmailJobs } from '../services/emailService.js';
+import { reconcileExpiredPendingOrders } from '../controllers/checkoutController.js';
 
 let isDrainingEmails = false;
+let isReconcilingOrders = false;
+
+export async function runPendingOrderExpiryTick() {
+  if (isReconcilingOrders) return null;
+  isReconcilingOrders = true;
+  try {
+    const result = await reconcileExpiredPendingOrders({ checkGateway: true, limit: 50 });
+    if (result.expiredCount > 0 || result.recoveredCount > 0) {
+      logger.info('Reconciled expired pending-payment orders', result);
+    }
+    return result;
+  } catch (err) {
+    logger.error('Pending order expiry job error', { error: err.message });
+    return null;
+  } finally {
+    isReconcilingOrders = false;
+  }
+}
 
 export async function runEmailOutboxTick() {
   if (isDrainingEmails) return [];
@@ -50,17 +69,21 @@ export function startBackgroundJobs() {
   if (env.NODE_ENV === 'test') return null;
   const shipmentIntervalMs = 30 * 60 * 1000;
   const emailWorkerIntervalMs = Number(env.EMAIL_WORKER_INTERVAL_MS || 5000);
+  const orderExpiryIntervalMs = 30 * 1000;
 
   const shipmentTimer = setInterval(runShipmentSyncJob, shipmentIntervalMs);
   const emailTimer = setInterval(runEmailOutboxTick, emailWorkerIntervalMs);
+  const orderExpiryTimer = setInterval(runPendingOrderExpiryTick, orderExpiryIntervalMs);
 
-  // Kick off one non-blocking drain shortly after boot to recover any pending/abandoned jobs
+  // Kick off non-blocking recovery shortly after boot
   setTimeout(runEmailOutboxTick, 1500);
+  setTimeout(runPendingOrderExpiryTick, 4000);
 
   return {
     stop() {
       clearInterval(shipmentTimer);
       clearInterval(emailTimer);
+      clearInterval(orderExpiryTimer);
     }
   };
 }
