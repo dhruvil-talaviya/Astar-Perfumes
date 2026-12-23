@@ -1858,5 +1858,14 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     expect(capturedStatus).toBe(429);
     expect(capturedBody?.code).toBe('GATEWAY_RATE_LIMITED');
     expect(capturedBody?.message).toBe('Payment gateway is temporarily busy. Please try again in a moment.');
+
+    await expect(
+      executeRazorpayRequest(async () => {
+        throw { statusCode: 401, error: { code: 'BAD_REQUEST_ERROR', description: 'Authentication failed' } };
+      })
+    ).rejects.toMatchObject({
+      statusCode: 502,
+      code: 'RAZORPAY_AUTH_FAILED'
+    });
   });
 });

@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { ArrowUp } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 
 export function WhatsAppFloating() {
+  const pathname = usePathname();
   const { websiteSettings } = useStore();
   const [showTop, setShowTop] = useState(false);
   const cleanNumber = (
@@ -22,6 +24,10 @@ export function WhatsAppFloating() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  if (pathname?.startsWith('/checkout')) {
+    return null;
+  }
 
   return (
     <div className="fixed bottom-5 right-5 z-40 flex flex-col items-center gap-2.5">

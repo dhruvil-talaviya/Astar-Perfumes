@@ -32,6 +32,14 @@ function toRazorpayAppError(err, fallbackMessage) {
   const gatewayStatus = getRazorpayStatusCode(err);
   const gatewayDesc = getRazorpayDescription(err);
 
+  if (gatewayStatus === 401 || gatewayStatus === 403) {
+    return new AppError(
+      'Payment gateway authentication failed. Please contact support while we verify Razorpay credentials.',
+      502,
+      'RAZORPAY_AUTH_FAILED',
+      gatewayDesc ? { gatewayDescription: gatewayDesc } : undefined
+    );
+  }
   if (gatewayStatus === 429) {
     return new AppError(
       'Payment gateway is temporarily busy. Please try again in a moment.',

@@ -28,10 +28,10 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional().default(''),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
 
-  RAZORPAY_MODE: z.enum(['test', 'live']).default('test'),
-  RAZORPAY_KEY_ID: z.string().optional().default(''),
-  RAZORPAY_KEY_SECRET: z.string().optional().default(''),
-  RAZORPAY_WEBHOOK_SECRET: z.string().optional().default(''),
+  RAZORPAY_MODE: z.string().trim().pipe(z.enum(['test', 'live'])).default('test'),
+  RAZORPAY_KEY_ID: z.string().trim().optional().default(''),
+  RAZORPAY_KEY_SECRET: z.string().trim().optional().default(''),
+  RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional().default(''),
 
   SHIPROCKET_EMAIL: z.string().optional().default(''),
   SHIPROCKET_PASSWORD: z.string().optional().default(''),
