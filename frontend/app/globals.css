@@ -110,17 +110,7 @@
 .animate-notice-marquee {
   display: flex;
   width: max-content;
-  animation: luxuryMarquee 24s linear infinite;
-}
-
-.animate-notice-marquee:hover {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-notice-marquee {
-    animation: none;
-  }
+  animation: luxuryMarquee 22s linear infinite;
 }
 
 @media (max-width: 639px) {

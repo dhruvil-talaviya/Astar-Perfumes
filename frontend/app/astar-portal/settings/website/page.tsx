@@ -196,27 +196,15 @@ export default function AdminWebsiteSettingsPage() {
             </label>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block font-semibold mb-1">Badge Label (Optional)</label>
-              <input
-                value={form.noticeLabel}
-                onChange={(e) => setForm({ ...form, noticeLabel: e.target.value })}
-                placeholder="NOTICE"
-                maxLength={24}
-                className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl uppercase"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block font-semibold mb-1">Notice Message (Displayed in Red &amp; White Animated Bar)</label>
-              <input
-                value={form.noticeText}
-                onChange={(e) => setForm({ ...form, noticeText: e.target.value })}
-                placeholder="We are going to start selling real products from next week."
-                maxLength={240}
-                className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl"
-              />
-            </div>
+          <div>
+            <label className="block font-semibold mb-1">Notice Message (Displayed in Red &amp; White Animated Bar)</label>
+            <input
+              value={form.noticeText}
+              onChange={(e) => setForm({ ...form, noticeText: e.target.value })}
+              placeholder="We are going to start selling real products from next week."
+              maxLength={240}
+              className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl"
+            />
           </div>
 
           {form.noticeEnabled && form.noticeText.trim() && (
@@ -227,16 +215,12 @@ export default function AdminWebsiteSettingsPage() {
               <div className="bg-gradient-to-r from-[#991B1B] via-[#B91C1C] to-[#991B1B] text-white py-2.5 overflow-hidden">
                 <div className="animate-notice-marquee items-center">
                   {[0, 1].map((dup) => (
-                    <div key={dup} className="flex items-center gap-3 px-6 shrink-0">
-                      <span className="inline-flex h-2 w-2 rounded-full bg-white animate-pulse shrink-0" />
-                      {form.noticeLabel.trim() && (
-                        <span className="px-2 py-0.5 rounded-sm bg-white text-[#991B1B] text-[9px] font-bold uppercase tracking-[0.16em] shrink-0">
-                          {form.noticeLabel.trim()}
+                    <div key={dup} className="flex items-center shrink-0">
+                      {[0, 1, 2].map((rep) => (
+                        <span key={rep} className="px-8 text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap shrink-0">
+                          {form.noticeText.trim()}
                         </span>
-                      )}
-                      <span className="text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap">
-                        {form.noticeText.trim()}
-                      </span>
+                      ))}
                     </div>
                   ))}
                 </div>

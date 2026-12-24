@@ -83,7 +83,7 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettings = {
   },
   heroSlides: DEFAULT_HERO_SLIDES,
   noticeEnabled: true,
-  noticeLabel: 'NOTICE',
+  noticeLabel: '',
   noticeText: 'We are going to start selling real products from next week.'
 };
 

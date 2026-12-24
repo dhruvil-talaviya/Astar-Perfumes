@@ -130,7 +130,6 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
           className="bg-gradient-to-r from-[#991B1B] via-[#B91C1C] to-[#991B1B] text-white border-y border-white/25 overflow-hidden select-none shadow-[0_8px_24px_-12px_rgba(153,27,27,0.55)]"
         >
           <div className="relative flex items-center py-2.5 sm:py-3">
-            {/* Fixed crisp left badge on larger screens + readable live status indicator */}
             <div className="animate-notice-marquee items-center">
               {[0, 1].map((dupIdx) => (
                 <div
@@ -141,22 +140,10 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
                   {[0, 1, 2, 3].map((repeatIdx) => (
                     <div
                       key={repeatIdx}
-                      className="flex items-center gap-3 sm:gap-4 px-5 sm:px-8 shrink-0"
+                      className="flex items-center px-8 sm:px-14 shrink-0"
                     >
-                      <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
-                      </span>
-                      {site.noticeLabel?.trim() && (
-                        <span className="px-2.5 py-0.5 rounded-sm bg-white text-[#991B1B] font-label text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] shrink-0 shadow-xs">
-                          {site.noticeLabel.trim()}
-                        </span>
-                      )}
                       <span className="font-label text-[11px] sm:text-xs font-semibold tracking-[0.06em] text-white whitespace-nowrap">
                         {site.noticeText.trim()}
-                      </span>
-                      <span className="text-white/55 text-xs pl-2" aria-hidden="true">
-                        •
                       </span>
                     </div>
                   ))}
