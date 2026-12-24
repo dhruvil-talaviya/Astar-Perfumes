@@ -94,8 +94,8 @@ const TESTIMONIALS = [
 ];
 
 export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initialWebsite }: HomeClientProps) {
-  const { showToast, websiteSettings } = useStore();
-  const site = initialWebsite || websiteSettings || DEFAULT_WEBSITE_SETTINGS;
+  const { showToast, websiteSettings, websiteLoaded } = useStore();
+  const site = websiteLoaded ? websiteSettings : initialWebsite || websiteSettings || DEFAULT_WEBSITE_SETTINGS;
   const activeSlides = heroSlides && heroSlides.length ? heroSlides : site.heroSlides || DEFAULT_HERO_SLIDES;
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -122,6 +122,50 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
     <div className="bg-[#F8F6F1] text-[#111111]">
       {/* 3. FULL-SCREEN ANIMATED HERO CAROUSEL (MAX 4 REPEATING SLIDES • MOBILE & DESKTOP SIZED PHOTOS) */}
       <HeroCarousel slides={activeSlides} />
+
+      {/* 3B. ANIMATED RED & WHITE STORE NOTICE BANNER (ADMIN CONFIGURABLE) */}
+      {site.noticeEnabled !== false && Boolean(site.noticeText?.trim()) && (
+        <section
+          aria-label="Store announcement"
+          className="bg-gradient-to-r from-[#991B1B] via-[#B91C1C] to-[#991B1B] text-white border-y border-white/25 overflow-hidden select-none shadow-[0_8px_24px_-12px_rgba(153,27,27,0.55)]"
+        >
+          <div className="relative flex items-center py-2.5 sm:py-3">
+            {/* Fixed crisp left badge on larger screens + readable live status indicator */}
+            <div className="animate-notice-marquee items-center">
+              {[0, 1].map((dupIdx) => (
+                <div
+                  key={dupIdx}
+                  aria-hidden={dupIdx > 0}
+                  className="flex items-center shrink-0"
+                >
+                  {[0, 1, 2, 3].map((repeatIdx) => (
+                    <div
+                      key={repeatIdx}
+                      className="flex items-center gap-3 sm:gap-4 px-5 sm:px-8 shrink-0"
+                    >
+                      <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
+                      </span>
+                      {site.noticeLabel?.trim() && (
+                        <span className="px-2.5 py-0.5 rounded-sm bg-white text-[#991B1B] font-label text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] shrink-0 shadow-xs">
+                          {site.noticeLabel.trim()}
+                        </span>
+                      )}
+                      <span className="font-label text-[11px] sm:text-xs font-semibold tracking-[0.06em] text-white whitespace-nowrap">
+                        {site.noticeText.trim()}
+                      </span>
+                      <span className="text-white/55 text-xs pl-2" aria-hidden="true">
+                        •
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 4. FEATURED COLLECTIONS & HOUSES */}
       <motion.section

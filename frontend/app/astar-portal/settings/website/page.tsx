@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Mail,
   MapPin,
+  Megaphone,
   Monitor,
   Plus,
   Share2,
@@ -87,7 +88,7 @@ export default function AdminWebsiteSettingsPage() {
           heroSlides: form.heroSlides.slice(0, MAX_HERO_SLIDES)
         })
       });
-      await refreshWebsiteSettings();
+      await refreshWebsiteSettings(true);
       showToast('All website, store, footer, hero & social settings updated');
     } catch (err: any) {
       showToast(err.message || 'Save failed', 'error');
@@ -176,6 +177,72 @@ export default function AdminWebsiteSettingsPage() {
               )}
             </div>
           </div>
+        </div>
+
+        {/* Homepage Animated Red & White Notice Banner */}
+        <div className="bg-white border border-[#E9DFD0] rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-semibold flex items-center gap-2">
+              <Megaphone className="w-4 h-4 text-[#B91C1C]" /> Homepage Notice Banner (After Hero Photo)
+            </h2>
+            <label className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E9DFD0] font-semibold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.noticeEnabled}
+                onChange={(e) => setForm({ ...form, noticeEnabled: e.target.checked })}
+                className="accent-[#B91C1C] w-4 h-4"
+              />
+              <span>{form.noticeEnabled ? 'Notice Visible' : 'Notice Hidden'}</span>
+            </label>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block font-semibold mb-1">Badge Label (Optional)</label>
+              <input
+                value={form.noticeLabel}
+                onChange={(e) => setForm({ ...form, noticeLabel: e.target.value })}
+                placeholder="NOTICE"
+                maxLength={24}
+                className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl uppercase"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block font-semibold mb-1">Notice Message (Displayed in Red &amp; White Animated Bar)</label>
+              <input
+                value={form.noticeText}
+                onChange={(e) => setForm({ ...form, noticeText: e.target.value })}
+                placeholder="We are going to start selling real products from next week."
+                maxLength={240}
+                className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl"
+              />
+            </div>
+          </div>
+
+          {form.noticeEnabled && form.noticeText.trim() && (
+            <div className="rounded-xl overflow-hidden border border-[#991B1B]">
+              <p className="text-[10px] uppercase tracking-widest font-semibold text-[#6F675C] px-3 py-1 bg-[#FAF9F6] border-b border-[#E9DFD0]">
+                Live Preview
+              </p>
+              <div className="bg-gradient-to-r from-[#991B1B] via-[#B91C1C] to-[#991B1B] text-white py-2.5 overflow-hidden">
+                <div className="animate-notice-marquee items-center">
+                  {[0, 1].map((dup) => (
+                    <div key={dup} className="flex items-center gap-3 px-6 shrink-0">
+                      <span className="inline-flex h-2 w-2 rounded-full bg-white animate-pulse shrink-0" />
+                      {form.noticeLabel.trim() && (
+                        <span className="px-2 py-0.5 rounded-sm bg-white text-[#991B1B] text-[9px] font-bold uppercase tracking-[0.16em] shrink-0">
+                          {form.noticeLabel.trim()}
+                        </span>
+                      )}
+                      <span className="text-[11px] font-semibold tracking-[0.05em] whitespace-nowrap">
+                        {form.noticeText.trim()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Contact, Studio Address & WhatsApp */}

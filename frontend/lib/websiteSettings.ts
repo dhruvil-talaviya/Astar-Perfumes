@@ -36,6 +36,9 @@ export interface WebsiteSettings {
   aboutDescription2: string;
   socialLinks: SocialLinks;
   heroSlides: HeroSlide[];
+  noticeEnabled: boolean;
+  noticeLabel: string;
+  noticeText: string;
 }
 
 export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettings = {
@@ -78,7 +81,10 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettings = {
     pinterest: '',
     whatsapp: 'https://wa.me/919999999999'
   },
-  heroSlides: DEFAULT_HERO_SLIDES
+  heroSlides: DEFAULT_HERO_SLIDES,
+  noticeEnabled: true,
+  noticeLabel: 'NOTICE',
+  noticeText: 'We are going to start selling real products from next week.'
 };
 
 export function normalizeWebsiteSettings(raw?: Partial<WebsiteSettings> | null): WebsiteSettings {
@@ -128,6 +134,18 @@ export function normalizeWebsiteSettings(raw?: Partial<WebsiteSettings> | null):
     aboutDescription1: str(raw.aboutDescription1, DEFAULT_WEBSITE_SETTINGS.aboutDescription1),
     aboutDescription2: str(raw.aboutDescription2, DEFAULT_WEBSITE_SETTINGS.aboutDescription2),
     socialLinks: mergedSocials,
-    heroSlides: normalizeHeroSlides(raw.heroSlides)
+    heroSlides: normalizeHeroSlides(raw.heroSlides),
+    noticeEnabled:
+      typeof raw.noticeEnabled === 'boolean'
+        ? raw.noticeEnabled
+        : DEFAULT_WEBSITE_SETTINGS.noticeEnabled,
+    noticeLabel:
+      typeof raw.noticeLabel === 'string'
+        ? raw.noticeLabel.trim()
+        : DEFAULT_WEBSITE_SETTINGS.noticeLabel,
+    noticeText:
+      typeof raw.noticeText === 'string'
+        ? raw.noticeText.trim()
+        : DEFAULT_WEBSITE_SETTINGS.noticeText
   };
 }

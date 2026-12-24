@@ -36,7 +36,8 @@ interface StoreContextValue {
   openAuthModal: (tab?: 'register' | 'login') => void;
   closeAuthModal: () => void;
   websiteSettings: WebsiteSettings;
-  refreshWebsiteSettings: () => Promise<void>;
+  websiteLoaded: boolean;
+  refreshWebsiteSettings: (force?: boolean) => Promise<void>;
 }
 
 const emptyCart: CartState = {
@@ -64,16 +65,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<'register' | 'login'>('register');
   const [websiteSettings, setWebsiteSettings] = useState<WebsiteSettings>(DEFAULT_WEBSITE_SETTINGS);
+  const [websiteLoaded, setWebsiteLoaded] = useState(false);
 
-  const refreshWebsiteSettings = useCallback(async () => {
+  const refreshWebsiteSettings = useCallback(async (force = false) => {
     try {
       if (typeof window !== 'undefined') {
-        const raw = sessionStorage.getItem('astar_website_cache_v1');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.ts && Date.now() - parsed.ts < 120000 && parsed?.data) {
-            setWebsiteSettings(normalizeWebsiteSettings(parsed.data));
-            return;
+        if (force) {
+          sessionStorage.removeItem('astar_website_cache_v1');
+        } else {
+          const raw = sessionStorage.getItem('astar_website_cache_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.ts && Date.now() - parsed.ts < 120000 && parsed?.data) {
+              setWebsiteSettings(normalizeWebsiteSettings(parsed.data));
+              setWebsiteLoaded(true);
+              return;
+            }
           }
         }
       }
@@ -82,6 +89,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
       if (res?.data) {
         setWebsiteSettings(normalizeWebsiteSettings(res.data));
+        setWebsiteLoaded(true);
         if (typeof window !== 'undefined') {
           try {
             sessionStorage.setItem(
@@ -317,6 +325,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         openAuthModal,
         closeAuthModal,
         websiteSettings,
+        websiteLoaded,
         refreshWebsiteSettings
       }}
     >

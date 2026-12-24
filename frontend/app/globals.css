@@ -107,6 +107,22 @@
   animation-play-state: paused;
 }
 
+.animate-notice-marquee {
+  display: flex;
+  width: max-content;
+  animation: luxuryMarquee 24s linear infinite;
+}
+
+.animate-notice-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-notice-marquee {
+    animation: none;
+  }
+}
+
 @media (max-width: 639px) {
   .admin-portal-main h1 {
     font-size: 1.5rem;
