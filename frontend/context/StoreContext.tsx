@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { apiFetch, refreshCustomerSession, setAccessToken } from '@/lib/api';
 import { DEFAULT_WEBSITE_SETTINGS, normalizeWebsiteSettings, type WebsiteSettings } from '@/lib/websiteSettings';
 import type { CartState, Product, User } from '@/types';
@@ -66,6 +66,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [authModalTab, setAuthModalTab] = useState<'register' | 'login'>('register');
   const [websiteSettings, setWebsiteSettings] = useState<WebsiteSettings>(DEFAULT_WEBSITE_SETTINGS);
   const [websiteLoaded, setWebsiteLoaded] = useState(false);
+  const qtyDebounceRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const qtySeqRef = useRef<Record<string, number>>({});
 
   const refreshWebsiteSettings = useCallback(async (force = false) => {
     try {
@@ -224,21 +226,70 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateCartQty = useCallback(
     async (variantId: string, quantity: number) => {
-      try {
-        const res = await apiFetch<{ data: CartState }>(`/cart/items/${variantId}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ quantity })
-        });
-        setCart(res.data);
-      } catch (err: any) {
-        showToast(err.message || 'Could not update quantity', 'error');
+      const nextQty = Math.max(0, Math.min(20, Math.floor(Number(quantity) || 0)));
+
+      // Clear any pending debounced sync for this variant so rapid taps coalesce cleanly
+      if (qtyDebounceRef.current[variantId]) {
+        clearTimeout(qtyDebounceRef.current[variantId]);
       }
+
+      // Immediate optimistic UI update so the counter never freezes or flashes '...'
+      setCart((prev) => {
+        const nextItems =
+          nextQty <= 0
+            ? prev.items.filter((i) => i.variant._id !== variantId)
+            : prev.items.map((i) =>
+                i.variant._id === variantId
+                  ? {
+                      ...i,
+                      quantity: nextQty,
+                      lineTotal: Number((i.variant.sellingPrice * nextQty).toFixed(2)),
+                      inStock: (i.variant.stockQuantity ?? 0) >= nextQty
+                    }
+                  : i
+              );
+        const nextSubtotal = Number(nextItems.reduce((sum, i) => sum + Number(i.lineTotal || 0), 0).toFixed(2));
+        return {
+          ...prev,
+          items: nextItems,
+          subtotal: nextSubtotal,
+          totalAmount: Math.max(0, Number((nextSubtotal - (prev.discountAmount || 0) + (prev.shippingCharge || 0)).toFixed(2)))
+        };
+      });
+
+      const seq = (qtySeqRef.current[variantId] || 0) + 1;
+      qtySeqRef.current[variantId] = seq;
+
+      return new Promise<void>((resolve) => {
+        qtyDebounceRef.current[variantId] = setTimeout(async () => {
+          try {
+            const res = await apiFetch<{ data: CartState }>(`/cart/items/${variantId}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ quantity: nextQty })
+            });
+            if (qtySeqRef.current[variantId] === seq && res?.data) {
+              setCart(res.data);
+            }
+          } catch (err: any) {
+            if (qtySeqRef.current[variantId] === seq) {
+              showToast(err.message || 'Could not update quantity', 'error');
+              await refreshCart();
+            }
+          } finally {
+            resolve();
+          }
+        }, 180);
+      });
     },
-    [showToast]
+    [refreshCart, showToast]
   );
 
   const removeFromCart = useCallback(
     async (variantId: string) => {
+      if (qtyDebounceRef.current[variantId]) {
+        clearTimeout(qtyDebounceRef.current[variantId]);
+      }
+      qtySeqRef.current[variantId] = (qtySeqRef.current[variantId] || 0) + 1;
       try {
         const res = await apiFetch<{ data: CartState }>(`/cart/items/${variantId}`, { method: 'DELETE' });
         setCart(res.data);

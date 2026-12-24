@@ -15,26 +15,20 @@ export default function CartPage() {
   const { user, authLoading, cart, cartLoading, updateCartQty, removeFromCart, applyCoupon, removeCoupon, showToast } = useStore();
   const [couponInput, setCouponInput] = useState('');
   const [applying, setApplying] = useState(false);
-  const [busyVariantId, setBusyVariantId] = useState<string | null>(null);
+  const [removingVariantId, setRemovingVariantId] = useState<string | null>(null);
   const [availableCoupons, setAvailableCoupons] = useState<AvailableCoupon[]>([]);
 
-  const handleQtyChange = async (variantId: string, nextQty: number) => {
-    if (busyVariantId) return;
-    try {
-      setBusyVariantId(variantId);
-      await updateCartQty(variantId, nextQty);
-    } finally {
-      setBusyVariantId(null);
-    }
+  const handleQtyChange = (variantId: string, nextQty: number) => {
+    void updateCartQty(variantId, nextQty);
   };
 
   const handleRemoveItem = async (variantId: string) => {
-    if (busyVariantId) return;
+    if (removingVariantId) return;
     try {
-      setBusyVariantId(variantId);
+      setRemovingVariantId(variantId);
       await removeFromCart(variantId);
     } finally {
-      setBusyVariantId(null);
+      setRemovingVariantId(null);
     }
   };
 
@@ -43,10 +37,13 @@ export default function CartPage() {
       setAvailableCoupons([]);
       return;
     }
-    apiFetch<{ data: AvailableCoupon[] }>('/cart/coupons', { skipAuthRefresh: true })
-      .then((res) => setAvailableCoupons(res.data || []))
-      .catch(() => setAvailableCoupons([]));
-  }, [cart.items, cart.subtotal, cart.appliedCoupon?.code, user]);
+    const timer = setTimeout(() => {
+      apiFetch<{ data: AvailableCoupon[] }>('/cart/coupons', { skipAuthRefresh: true })
+        .then((res) => setAvailableCoupons(res.data || []))
+        .catch(() => setAvailableCoupons([]));
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [cart.items.length, cart.subtotal, cart.appliedCoupon?.code, user]);
 
   const handleProceedCheckout = () => {
     if (authLoading) return;
@@ -145,44 +142,65 @@ export default function CartPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between w-full sm:w-auto gap-3 sm:gap-5 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F2ECE1]">
-                <div className="flex items-center border border-[#E9DFD0] rounded-full px-1.5 py-1">
-                  <button
-                    type="button"
-                    disabled={busyVariantId === item.variant._id}
-                    onClick={() => handleQtyChange(item.variant._id, item.quantity - 1)}
-                    aria-label={`Decrease quantity for ${item.product.name}`}
-                    className="p-1.5 hover:text-[#8A6A34] disabled:opacity-40 cursor-pointer"
+              <div className="flex items-center justify-between w-full sm:w-auto gap-3 sm:gap-5 pt-3 sm:pt-0 border-t sm:border-t-0 border-[#F2ECE1]">
+                <div className="flex flex-col gap-1">
+                  <div
+                    className="inline-flex items-center h-9 rounded-full border border-[#E2D8C8] bg-[#FAF8F4] overflow-hidden select-none shadow-2xs"
+                    role="group"
+                    aria-label={`Quantity selector for ${item.product.name}`}
                   >
-                    <Minus className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="w-7 text-center text-xs font-semibold tabular-nums">
-                    {busyVariantId === item.variant._id ? '…' : item.quantity}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={busyVariantId === item.variant._id}
-                    onClick={() => handleQtyChange(item.variant._id, item.quantity + 1)}
-                    aria-label={`Increase quantity for ${item.product.name}`}
-                    className="p-1.5 hover:text-[#8A6A34] disabled:opacity-40 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
+                    <button
+                      type="button"
+                      disabled={removingVariantId === item.variant._id}
+                      onClick={() => handleQtyChange(item.variant._id, item.quantity - 1)}
+                      aria-label={item.quantity <= 1 ? `Remove ${item.product.name}` : `Decrease quantity for ${item.product.name}`}
+                      title={item.quantity <= 1 ? 'Remove item' : 'Decrease quantity'}
+                      className="w-9 h-full inline-flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white active:scale-95 transition-colors disabled:opacity-35 cursor-pointer"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span
+                      aria-live="polite"
+                      className="min-w-[2.25rem] px-2 h-full inline-flex items-center justify-center text-xs sm:text-sm font-semibold text-[#111111] tabular-nums bg-white border-x border-[#E2D8C8]"
+                    >
+                      {item.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={
+                        removingVariantId === item.variant._id ||
+                        item.quantity >= Math.min(20, Number(item.variant.stockQuantity || 20))
+                      }
+                      onClick={() => handleQtyChange(item.variant._id, item.quantity + 1)}
+                      aria-label={`Increase quantity for ${item.product.name}`}
+                      title={
+                        item.quantity >= Math.min(20, Number(item.variant.stockQuantity || 20))
+                          ? 'Maximum available quantity reached'
+                          : 'Increase quantity'
+                      }
+                      className="w-9 h-full inline-flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-[#C6A46A] active:scale-95 transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#111111] disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="text-right min-w-[80px]">
-                  <p className="font-bold text-sm">{formatINR(item.lineTotal)}</p>
-                </div>
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="text-right min-w-[76px]">
+                    <p className="font-bold text-sm sm:text-base tabular-nums text-[#111111]">{formatINR(item.lineTotal)}</p>
+                  </div>
 
-                <button
-                  type="button"
-                  disabled={busyVariantId === item.variant._id}
-                  onClick={() => handleRemoveItem(item.variant._id)}
-                  aria-label={`Remove ${item.product.name} from bag`}
-                  className="p-2 text-[#888] hover:text-red-600 disabled:opacity-40 cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                  <button
+                    type="button"
+                    disabled={removingVariantId === item.variant._id}
+                    onClick={() => handleRemoveItem(item.variant._id)}
+                    aria-label={`Remove ${item.product.name} from bag`}
+                    title="Remove item"
+                    className="w-9 h-9 rounded-full inline-flex items-center justify-center border border-transparent text-[#6F675C] hover:text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors disabled:opacity-40 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}

@@ -319,20 +319,28 @@ export function ProductDetailClient({
 
           {/* Quantity & Add to Cart */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <div className="flex items-center border border-[#E9DFD0] bg-white rounded-full px-2 py-1">
+            <div
+              className="inline-flex items-center h-[48px] border border-[#E2D8C8] bg-[#FAF8F4] rounded-full overflow-hidden select-none shadow-2xs"
+              role="group"
+              aria-label="Select quantity"
+            >
               <button
                 type="button"
+                disabled={qty <= 1}
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="p-2 text-[#171717] hover:text-[#C5A46D]"
+                className="w-11 h-full inline-flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-white active:scale-95 transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#111111] disabled:cursor-not-allowed cursor-pointer"
                 aria-label="Decrease quantity"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="w-8 text-center text-sm font-semibold">{qty}</span>
+              <span className="min-w-[2.5rem] px-2 h-full inline-flex items-center justify-center text-sm font-semibold text-[#111111] tabular-nums bg-white border-x border-[#E2D8C8]">
+                {qty}
+              </span>
               <button
                 type="button"
-                onClick={() => setQty((q) => Math.min(selected?.stockQuantity || 1, q + 1))}
-                className="p-2 text-[#171717] hover:text-[#C5A46D]"
+                disabled={!selected || qty >= Math.min(20, selected.stockQuantity || 1)}
+                onClick={() => setQty((q) => Math.min(20, selected?.stockQuantity || 1, q + 1))}
+                className="w-11 h-full inline-flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-[#C6A46A] active:scale-95 transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#111111] disabled:cursor-not-allowed cursor-pointer"
                 aria-label="Increase quantity"
               >
                 <Plus className="w-4 h-4" />
