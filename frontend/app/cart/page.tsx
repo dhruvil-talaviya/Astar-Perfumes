@@ -46,7 +46,7 @@ export default function CartPage() {
     apiFetch<{ data: AvailableCoupon[] }>('/cart/coupons', { skipAuthRefresh: true })
       .then((res) => setAvailableCoupons(res.data || []))
       .catch(() => setAvailableCoupons([]));
-  }, [cart.items, cart.subtotal, cart.couponCode, user]);
+  }, [cart.items, cart.subtotal, cart.appliedCoupon?.code, user]);
 
   const handleProceedCheckout = () => {
     if (authLoading) return;
@@ -213,7 +213,7 @@ export default function CartPage() {
             <label className="text-xs uppercase tracking-wider font-semibold text-[#6F675C] flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5 text-[#C5A46D]" /> Promo Code
             </label>
-            {cart.couponCode ? (
+            {cart.appliedCoupon ? (
               <div className="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-[#FAF9F6] border border-[#C5A46D] text-xs">
                 <div>
                   <span className="inline-flex items-center gap-1">
@@ -249,7 +249,7 @@ export default function CartPage() {
           </form>
 
           {/* Backend-Driven Available Coupons */}
-          {availableCoupons.length > 0 && !cart.couponCode && (
+          {availableCoupons.length > 0 && !cart.appliedCoupon && (
             <div className="space-y-2 pt-1">
               <p className="font-label text-[10px] uppercase tracking-[0.18em] text-[#777777] font-medium">
                 Available Offers

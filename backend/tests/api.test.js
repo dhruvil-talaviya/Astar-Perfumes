@@ -1625,6 +1625,66 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       .delete(`/api/v1/ops/coupons/${couponId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(delRes.status).toBe(200);
+
+    // Regression: coupons never auto-apply, and stale coupons auto-clear when cart conditions no longer match
+    const minCouponRes = await request(app)
+      .post('/api/v1/ops/coupons')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        code: 'MIN800',
+        description: 'Flat ₹150 off above ₹800',
+        type: 'fixed',
+        value: 150,
+        minOrderValue: 800,
+        expiryDate: expiry,
+        isPublic: true,
+        isActive: true
+      });
+    expect(minCouponRes.status).toBe(201);
+    const minCouponId = minCouponRes.body.data._id;
+
+    const cleanSess = 'coupon_autoclear_sess_1';
+    const addOneRes = await request(app)
+      .post('/api/v1/cart/items')
+      .set('x-cart-session', cleanSess)
+      .send({ productId: String(dadaProduct._id), variantId: String(variant50._id), quantity: 1 });
+    expect(addOneRes.status).toBe(200);
+    expect(addOneRes.body.data.couponCode).toBe('');
+    expect(addOneRes.body.data.appliedCoupon).toBeNull();
+
+    // Below ₹800 cannot apply MIN800
+    const failMinRes = await request(app)
+      .post('/api/v1/cart/coupon')
+      .set('x-cart-session', cleanSess)
+      .send({ code: 'MIN800' });
+    expect(failMinRes.status).toBe(400);
+    expect(failMinRes.body.code).toBe('INVALID_COUPON');
+    expect(failMinRes.body.message).toMatch(/Minimum order value/i);
+
+    // Increase qty to 2 (₹898 >= ₹800) and apply MIN800
+    await request(app)
+      .patch(`/api/v1/cart/items/${variant50._id}`)
+      .set('x-cart-session', cleanSess)
+      .send({ quantity: 2 });
+    const applyMinRes = await request(app)
+      .post('/api/v1/cart/coupon')
+      .set('x-cart-session', cleanSess)
+      .send({ code: 'MIN800' });
+    expect(applyMinRes.status).toBe(200);
+    expect(applyMinRes.body.data.couponCode).toBe('MIN800');
+    expect(applyMinRes.body.data.discountAmount).toBe(150);
+
+    // Lower qty back to 1 (₹449 < ₹800): cart automatically clears MIN800 so checkout never fails with stale coupon error
+    const dropQtyRes = await request(app)
+      .patch(`/api/v1/cart/items/${variant50._id}`)
+      .set('x-cart-session', cleanSess)
+      .send({ quantity: 1 });
+    expect(dropQtyRes.status).toBe(200);
+    expect(dropQtyRes.body.data.couponCode).toBe('');
+    expect(dropQtyRes.body.data.appliedCoupon).toBeNull();
+    expect(dropQtyRes.body.data.discountAmount).toBe(0);
+
+    await request(app).delete(`/api/v1/ops/coupons/${minCouponId}`).set('Authorization', `Bearer ${adminToken}`);
   });
 
   it('enforces pre-launch security: blocks query NoSQL injection, unauth retry IDOR, webhook amount tampering, and strips customer COGS', async () => {

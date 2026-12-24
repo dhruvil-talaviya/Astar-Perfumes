@@ -125,6 +125,11 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined) {
     }
   }
 
+  if (overrideCouponCode === undefined && cart?.couponCode && (!validItems.length || couponError)) {
+    cart.couponCode = '';
+    await cart.save();
+  }
+
   const gst = calculateGstBreakdown({
     subtotal,
     discountAmount,
@@ -134,7 +139,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined) {
 
   return {
     items: validItems,
-    couponCode: appliedCoupon ? appliedCoupon.code : activeCouponCode,
+    couponCode: appliedCoupon ? appliedCoupon.code : '',
     appliedCoupon,
     couponError,
     subtotal: round2(subtotal),
@@ -221,6 +226,10 @@ export const updateCartItem = asyncHandler(async (req, res) => {
     item.quantity = Math.min(20, Number(quantity));
   }
 
+  if (cart.items.length === 0) {
+    cart.couponCode = '';
+  }
+
   await cart.save();
   const hydrated = await hydrateCart(cart, req);
   res.json({ success: true, data: hydrated });
@@ -233,6 +242,9 @@ export const removeCartItem = asyncHandler(async (req, res) => {
   const cart = await Cart.findOne(query);
   if (cart) {
     cart.items = cart.items.filter((i) => String(i.variant) !== String(req.params.variantId));
+    if (cart.items.length === 0) {
+      cart.couponCode = '';
+    }
     await cart.save();
   }
   const hydrated = await hydrateCart(cart, req);

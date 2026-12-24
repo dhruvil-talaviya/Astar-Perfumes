@@ -235,7 +235,7 @@ export default function CheckoutPage() {
         method: 'POST',
         body: JSON.stringify({
           items: cart.items.map((i) => ({ variantId: i.variant._id, quantity: i.quantity })),
-          couponCode: cart.couponCode,
+          couponCode: cart.appliedCoupon?.code || '',
           state: watchedState,
           pincode: cleanPincode
         })
@@ -249,7 +249,7 @@ export default function CheckoutPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [cart.items, cart.couponCode, watchedState, watchedPincode]);
+  }, [cart.items, cart.appliedCoupon?.code, watchedState, watchedPincode]);
 
   const launchRazorpayCheckout = (
     order: { _id: string; orderNumber: string; totalAmount: number; placedAt?: string },
@@ -464,7 +464,7 @@ export default function CheckoutPage() {
             pincode: form.pincode,
             country: 'India'
           },
-          couponCode: cart.couponCode || '',
+          couponCode: cart.appliedCoupon?.code || '',
           noReturnAcknowledged: true,
           idempotencyKey
         })
@@ -491,6 +491,9 @@ export default function CheckoutPage() {
       );
     } catch (err: any) {
       setProcessing(false);
+      if (typeof err?.code === 'string' && (err.code.startsWith('COUPON_') || err.code === 'INVALID_COUPON')) {
+        await refreshCart();
+      }
       showToast(
         err.code === 'RAZORPAY_NOT_CONFIGURED'
           ? 'Online payments are temporarily unavailable. Please try again shortly.'
