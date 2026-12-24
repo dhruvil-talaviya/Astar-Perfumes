@@ -76,6 +76,9 @@ export function createApp() {
       integrations: {
         razorpayConfigured: env.isRazorpayConfigured,
         razorpayMode: env.RAZORPAY_MODE,
+        shippingProvider: env.activeShippingProvider,
+        shippingConfigured: env.isShippingConfigured,
+        shipmozoConfigured: env.isShipmozoConfigured,
         shiprocketConfigured: env.isShiprocketConfigured,
         whatsappConfigured: env.isWhatsAppConfigured,
         smtpConfigured: env.isSmtpConfigured,

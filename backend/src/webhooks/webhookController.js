@@ -351,6 +351,119 @@ export async function handleShiprocketWebhook(req, res) {
   }
 }
 
+export async function handleShipmozoWebhook(req, res) {
+  try {
+    if (env.isProduction && !env.SHIPMOZO_WEBHOOK_TOKEN) {
+      return res.status(503).json({ success: false, message: 'Shipmozo webhook verification token is not configured' });
+    }
+    if (env.SHIPMOZO_WEBHOOK_TOKEN) {
+      const token = String(req.headers['x-webhook-token'] || req.headers['x-api-key'] || '');
+      const expectedBuf = Buffer.from(env.SHIPMOZO_WEBHOOK_TOKEN, 'utf8');
+      const actualBuf = Buffer.from(token, 'utf8');
+      if (expectedBuf.length !== actualBuf.length || !crypto.timingSafeEqual(expectedBuf, actualBuf)) {
+        return res.status(401).json({ success: false, message: 'Invalid Shipmozo webhook token' });
+      }
+    }
+
+    const body = req.body || {};
+    const awb = body.awb_number || body.awb || body.tracking_number || '';
+    const orderNumber = body.order_id || body.reference_id || '';
+    const currentStatus = body.current_status || body.status || body.shipment_status || '';
+    const etd = body.expected_delivery_date || body.edd || null;
+    const scans = Array.isArray(body.scans)
+      ? body.scans
+      : Array.isArray(body.tracking_history)
+      ? body.tracking_history
+      : null;
+
+    const shipment = await Shipment.findOne({
+      $or: [
+        ...(awb ? [{ awbCode: String(awb) }] : []),
+        ...(orderNumber ? [{ shipmozoOrderId: String(orderNumber) }, { orderNumber: String(orderNumber) }] : [])
+      ]
+    });
+
+    if (!shipment) return res.json({ success: true, ignored: true });
+
+    shipment.currentStatus = currentStatus || shipment.currentStatus;
+    if (etd) shipment.estimatedDeliveryDate = new Date(etd);
+    if (scans) {
+      shipment.trackingHistory = scans.map((s) => ({
+        status: s.status || s.activity || '',
+        location: s.location || s.city || '',
+        activity: s.activity || s.remark || s.status || '',
+        date: s.date || s.timestamp ? new Date(s.date || s.timestamp) : new Date()
+      }));
+    }
+
+    const classification = classifyShiprocketStatus(currentStatus);
+    if (classification.mappedOrderStatus === 'Delivered') {
+      shipment.deliveredAt = new Date();
+    }
+
+    await shipment.save();
+
+    if (classification.mappedOrderStatus) {
+      const order = await Order.findByIdAndUpdate(
+        shipment.order,
+        {
+          $set: { orderStatus: classification.mappedOrderStatus },
+          $push: {
+            statusHistory: {
+              status: classification.mappedOrderStatus,
+              note: `Shipmozo webhook: ${currentStatus}`,
+              timestamp: new Date()
+            }
+          }
+        },
+        { returnDocument: 'after' }
+      );
+      if (order) {
+        await Promise.allSettled([
+          notifyShipmentUpdateWhatsApp(order, shipment),
+          sendOrderStatusEmail(order, {
+            status: classification.mappedOrderStatus,
+            shipment,
+            awaitDelivery: false
+          })
+        ]);
+      }
+    } else if (classification.isNegativeOutcome) {
+      await Order.updateOne(
+        { _id: shipment.order },
+        {
+          $push: {
+            statusHistory: {
+              status: shipment.currentStatus,
+              note: `Courier exception (${classification.deliveryOutcome}): ${currentStatus}`,
+              timestamp: new Date()
+            }
+          }
+        }
+      );
+    }
+
+    await emitAdminNotification({
+      category: 'shipment',
+      title: classification.isNegativeOutcome
+        ? `Courier Delivery Alert: ${shipment.orderNumber}`
+        : `Shipmozo Update: ${shipment.orderNumber}`,
+      message: `Live status updated to "${shipment.currentStatus}" (AWB: ${shipment.awbCode || 'N/A'})`,
+      link: '/astar-portal/logistics',
+      metadata: {
+        orderNumber: shipment.orderNumber,
+        currentStatus: shipment.currentStatus,
+        deliveryOutcome: classification.deliveryOutcome
+      }
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    logger.error('Shipmozo webhook error', { error: err.message });
+    res.status(500).json({ success: false, message: 'Webhook processing error' });
+  }
+}
+
 /**
  * ESP Bounce & Complaint Webhook Endpoint (Resend / Amazon SES / Postmark compatible).
  */

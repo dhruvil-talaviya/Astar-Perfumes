@@ -40,7 +40,10 @@ export default function AdminSettingsKeyPage() {
         <div className="bg-white border border-[#E9DFD0] rounded-2xl p-5 text-xs space-y-1.5">
           <p className="font-semibold uppercase tracking-wider text-[#9E7E49]">Live Environment Integration Status</p>
           <p>Razorpay Mode: <strong>{health.razorpayMode}</strong> ({health.razorpayConfigured ? 'Configured' : 'Missing RAZORPAY_KEY_ID / SECRET in backend/.env'})</p>
-          <p>Shiprocket API: <strong>{health.shiprocketConfigured ? 'Configured' : 'Missing SHIPROCKET_EMAIL / PASSWORD in backend/.env'}</strong></p>
+          <p>
+            Shipping Partner ({String(health.shippingProvider || 'shipmozo').toUpperCase()}):{' '}
+            <strong>{health.shipmozoConfigured ? 'Shipmozo Configured' : health.shiprocketConfigured ? 'Shiprocket Configured' : 'Missing Shipping API keys in backend/.env'}</strong>
+          </p>
           <p>WhatsApp Cloud API: <strong>{health.whatsappConfigured ? 'Configured' : 'Missing WHATSAPP_* in backend/.env'}</strong></p>
         </div>
       )}

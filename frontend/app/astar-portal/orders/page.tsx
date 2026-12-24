@@ -7,8 +7,11 @@ import {
   CheckCheck,
   ChevronDown,
   ChevronUp,
+  Download,
   Eye,
   FileText,
+  PackageCheck,
+  Printer,
   RefreshCw,
   RotateCcw,
   Search,
@@ -97,6 +100,14 @@ export default function AdminOrdersPage() {
   const [refundMode, setRefundMode] = useState<'razorpay' | 'manual'>('razorpay');
   const [manualReference, setManualReference] = useState('');
   const [modalSubmitting, setModalSubmitting] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [shipModalOrder, setShipModalOrder] = useState<any | null>(null);
+  const [shipWeightKg, setShipWeightKg] = useState('0.4');
+  const [shipLengthCm, setShipLengthCm] = useState('14');
+  const [shipBreadthCm, setShipBreadthCm] = useState('10');
+  const [shipHeightCm, setShipHeightCm] = useState('18');
+  const [shipWarehouseId, setShipWarehouseId] = useState('');
+  const [shippingSubmitting, setShippingSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -293,14 +304,123 @@ export default function AdminOrdersPage() {
     }
   };
 
-  const shipNow = async (orderId: string) => {
+  const openShipModal = (order: any) => {
+    const estGrams = (order.items || []).reduce((sum: number, i: any) => sum + 250 * Number(i.quantity || 1), 0);
+    setShipWeightKg(String(Math.max(0.2, Number((estGrams / 1000).toFixed(2)))));
+    setShipLengthCm('14');
+    setShipBreadthCm('10');
+    setShipHeightCm('18');
+    setShipModalOrder(order);
+  };
+
+  const submitShipOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!shipModalOrder) return;
     try {
-      await adminFetch(`/shipments/orders/${orderId}/ship`, { method: 'POST', body: JSON.stringify({}) });
-      showToast('Shiprocket shipment & AWB created');
-      await markOrderSeen(orderId);
+      setShippingSubmitting(true);
+      await adminFetch(`/shipments/orders/${shipModalOrder._id}/ship`, {
+        method: 'POST',
+        body: JSON.stringify({
+          weightKg: Number(shipWeightKg) || 0.4,
+          dimensionsCm: {
+            length: Number(shipLengthCm) || 14,
+            breadth: Number(shipBreadthCm) || 10,
+            height: Number(shipHeightCm) || 18
+          },
+          ...(shipWarehouseId.trim() ? { warehouseId: shipWarehouseId.trim() } : {})
+        })
+      });
+      showToast(`Shipmozo shipment booked for ${shipModalOrder.orderNumber}`);
+      await markOrderSeen(shipModalOrder._id);
+      setShipModalOrder(null);
       load();
     } catch (err: any) {
-      showToast(err.message || 'Shiprocket shipment failed', 'error');
+      showToast(err.message || 'Shipmozo dispatch failed', 'error');
+    } finally {
+      setShippingSubmitting(false);
+    }
+  };
+
+  const openPackingSlip = async (orderId: string) => {
+    const token = getAdminAccessToken();
+    const res = await fetch(`${API_URL}/orders/${orderId}/packing-slip`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include'
+    });
+    if (!res.ok) return showToast('Could not fetch packing slip', 'error');
+    const blob = await res.blob();
+    window.open(URL.createObjectURL(blob), '_blank');
+  };
+
+  const openShipmozoLabel = async (shipment: any) => {
+    try {
+      if (shipment.labelUrl && shipment.labelUrl.startsWith('http')) {
+        window.open(shipment.labelUrl, '_blank');
+        return;
+      }
+      const token = getAdminAccessToken();
+      const res = await fetch(`${API_URL}/shipments/${shipment._id}/label`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include'
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/pdf')) {
+        const blob = await res.blob();
+        window.open(URL.createObjectURL(blob), '_blank');
+        return;
+      }
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || 'Could not fetch Shipmozo label');
+      if (json?.data?.labelUrl) {
+        window.open(json.data.labelUrl, '_blank');
+        load();
+      }
+    } catch (err: any) {
+      showToast(err.message || 'Shipmozo label not ready', 'error');
+    }
+  };
+
+  const syncOrderTracking = async (shipmentId: string) => {
+    try {
+      await adminFetch(`/shipments/${shipmentId}/sync`, { method: 'POST' });
+      showToast('Live courier tracking synced');
+      load();
+    } catch (err: any) {
+      showToast(err.message || 'Tracking sync failed', 'error');
+    }
+  };
+
+  const downloadDateWiseCsv = async () => {
+    try {
+      setExportingCsv(true);
+      const q = new URLSearchParams();
+      if (statusFilter) q.set('status', statusFilter);
+      if (unreadOnly) q.set('unreadOnly', 'true');
+      if (fromDate) q.set('fromDate', fromDate);
+      if (toDate) q.set('toDate', toDate);
+      if (appliedSearch) q.set('search', appliedSearch);
+
+      const token = getAdminAccessToken();
+      const res = await fetch(`${API_URL}/orders/admin/export?${q.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Could not export orders CSV');
+      const blob = await res.blob();
+      const stamp = fromDate || new Date().toISOString().slice(0, 10);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `astar-orders-${stamp}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Date-wise orders & customer details downloaded');
+    } catch (err: any) {
+      showToast(err.message || 'CSV export failed', 'error');
+    } finally {
+      setExportingCsv(false);
     }
   };
 
@@ -460,6 +580,15 @@ export default function AdminOrdersPage() {
             }}
             className="w-full sm:w-auto px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg text-xs bg-[#FAF9F6]"
           />
+          <button
+            type="button"
+            disabled={exportingCsv}
+            onClick={downloadDateWiseCsv}
+            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#171717] text-[#C5A46D] hover:bg-[#2a2a2a] font-semibold cursor-pointer disabled:opacity-60"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {exportingCsv ? 'Exporting...' : 'Download Date-Wise CSV'}
+          </button>
         </div>
       </div>
 
@@ -648,17 +777,52 @@ export default function AdminOrdersPage() {
                           >
                             <FileText className="w-3.5 h-3.5" /> Invoice
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => openPackingSlip(order._id)}
+                            className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" /> Pack Slip
+                          </button>
+                          {order.paymentStatus === 'paid' &&
+                            ['Confirmed', 'Processing'].includes(order.orderStatus) && (
+                              <button
+                                type="button"
+                                onClick={() => changeStatus(order._id, 'Packed')}
+                                className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 font-semibold cursor-pointer"
+                              >
+                                <PackageCheck className="w-3.5 h-3.5" /> Mark Packed
+                              </button>
+                            )}
                           {order.paymentStatus === 'paid' &&
                             !['Cancelled', 'Failed', 'Refund Requested', 'Refunded', 'Delivered'].includes(order.orderStatus) &&
                             !order.shipment?.awbCode && (
                               <button
                                 type="button"
-                                onClick={() => shipNow(order._id)}
+                                onClick={() => openShipModal(order)}
                                 className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer"
                               >
-                                <Truck className="w-3.5 h-3.5" /> Ship / AWB
+                                <Truck className="w-3.5 h-3.5" /> Shipmozo / AWB
                               </button>
                             )}
+                          {(order.shipment?.awbCode || order.shipment?.shipmozoOrderId || order.shipment?.labelUrl) && (
+                            <button
+                              type="button"
+                              onClick={() => openShipmozoLabel(order.shipment)}
+                              className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 font-semibold cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5" /> Shipmozo Label
+                            </button>
+                          )}
+                          {(order.shipment?.awbCode || order.shipment?.shipmozoOrderId) && (
+                            <button
+                              type="button"
+                              onClick={() => syncOrderTracking(order.shipment._id)}
+                              className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" /> Sync Track
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -1013,6 +1177,96 @@ export default function AdminOrdersPage() {
                     : actionModal.mode === 'refund_request'
                     ? 'Mark Refund Requested'
                     : `Process Refund ${formatINR(Number(refundAmountInput || actionModal.order.totalAmount))}`}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Pack & Shipmozo Dispatch Modal */}
+      {shipModalOrder && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !shippingSubmitting && setShipModalOrder(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white border border-[#E8E3DA] rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              disabled={shippingSubmitting}
+              onClick={() => setShipModalOrder(null)}
+              aria-label="Close dispatch dialog"
+              className="absolute top-4 right-4 p-2 rounded-full text-[#777777] hover:text-[#111111] hover:bg-[#F8F6F1] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-[#C5A46D] font-semibold">Shipmozo Dispatch</p>
+              <h2 className="font-display text-2xl font-normal text-[#111111] mt-1">
+                Book Parcel — {shipModalOrder.orderNumber}
+              </h2>
+              <p className="text-xs text-[#6F675C] mt-1">
+                {shipModalOrder.shippingAddress?.fullName} • {shipModalOrder.shippingAddress?.city} ({shipModalOrder.shippingAddress?.pincode})
+              </p>
+            </div>
+            <form onSubmit={submitShipOrder} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Parcel Weight (kg)</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0.1"
+                    required
+                    value={shipWeightKg}
+                    onChange={(e) => setShipWeightKg(e.target.value)}
+                    className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Warehouse ID (Optional)</label>
+                  <input
+                    placeholder="Uses default warehouse"
+                    value={shipWarehouseId}
+                    onChange={(e) => setShipWarehouseId(e.target.value)}
+                    className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block font-semibold mb-1">Length (cm)</label>
+                  <input type="number" min="1" required value={shipLengthCm} onChange={(e) => setShipLengthCm(e.target.value)} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl" />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Breadth (cm)</label>
+                  <input type="number" min="1" required value={shipBreadthCm} onChange={(e) => setShipBreadthCm(e.target.value)} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl" />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Height (cm)</label>
+                  <input type="number" min="1" required value={shipHeightCm} onChange={(e) => setShipHeightCm(e.target.value)} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl" />
+                </div>
+              </div>
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={shippingSubmitting}
+                  onClick={() => setShipModalOrder(null)}
+                  className="px-4 py-2 rounded-full border border-[#E9DFD0] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={shippingSubmitting}
+                  className="px-5 py-2.5 rounded-full bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {shippingSubmitting ? 'Booking Shipmozo...' : 'Push & Assign AWB'}
                 </button>
               </div>
             </form>

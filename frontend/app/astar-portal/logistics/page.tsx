@@ -1,13 +1,18 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { adminFetch } from '@/lib/adminApi';
+import { FileText, Printer, RefreshCw, Truck, XCircle } from 'lucide-react';
+import { API_URL } from '@/lib/api';
+import { adminFetch, getAdminAccessToken } from '@/lib/adminApi';
+import { formatINR } from '@/lib/format';
 import { useStore } from '@/context/StoreContext';
 import { AdminPagination } from '@/components/admin/AdminPagination';
 
 export default function AdminLogisticsPage() {
   const { showToast } = useStore();
   const [shipments, setShipments] = useState<any[]>([]);
+  const [partnerStatus, setPartnerStatus] = useState<any>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [total, setTotal] = useState(0);
@@ -24,45 +29,173 @@ export default function AdminLogisticsPage() {
 
   useEffect(() => {
     load(page, limit).catch(() => {});
+    adminFetch<{ data: any }>('/shipments/shipmozo/status')
+      .then((r) => setPartnerStatus(r.data))
+      .catch(() => {});
   }, [page, limit]);
 
   const sync = async (id: string) => {
     try {
+      setBusyId(id);
       await adminFetch(`/shipments/${id}/sync`, { method: 'POST' });
-      showToast('Tracking synced from Shiprocket');
+      showToast('Tracking synced from courier partner');
       load(page, limit);
     } catch (err: any) {
       showToast(err.message || 'Sync failed', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openShipmozoLabel = async (s: any) => {
+    try {
+      setBusyId(s._id);
+      if (s.labelUrl && s.labelUrl.startsWith('http')) {
+        window.open(s.labelUrl, '_blank');
+        return;
+      }
+      const token = getAdminAccessToken();
+      const res = await fetch(`${API_URL}/shipments/${s._id}/label`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include'
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/pdf')) {
+        const blob = await res.blob();
+        window.open(URL.createObjectURL(blob), '_blank');
+        return;
+      }
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || 'Could not fetch shipping label');
+      if (json?.data?.labelUrl) {
+        window.open(json.data.labelUrl, '_blank');
+        load(page, limit);
+      }
+    } catch (err: any) {
+      showToast(err.message || 'Label not ready yet', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openPackingSlip = async (orderId: string) => {
+    const token = getAdminAccessToken();
+    const res = await fetch(`${API_URL}/orders/${orderId}/packing-slip`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include'
+    });
+    if (!res.ok) return showToast('Could not open packing slip', 'error');
+    const blob = await res.blob();
+    window.open(URL.createObjectURL(blob), '_blank');
+  };
+
+  const cancel = async (s: any) => {
+    try {
+      setBusyId(s._id);
+      await adminFetch(`/shipments/${s._id}/cancel`, { method: 'POST' });
+      showToast(`Shipment cancelled for ${s.orderNumber}`);
+      load(page, limit);
+    } catch (err: any) {
+      showToast(err.message || 'Cancel failed', 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-3xl font-semibold">Shipping &amp; Tracking</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Fulfillment &amp; Couriers</p>
+          <h1 className="font-display text-3xl font-semibold">Shipmozo Packing, Labels &amp; Tracking</h1>
+        </div>
+        {partnerStatus && (
+          <span
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold ${
+              partnerStatus.verified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+            }`}
+          >
+            <Truck className="w-3.5 h-3.5" />
+            Shipmozo: {partnerStatus.verified ? 'Connected & Verified' : partnerStatus.message || 'Verification Pending'}
+          </span>
+        )}
+      </div>
+
       {shipments.length === 0 ? (
         <div className="bg-white border border-[#E9DFD0] rounded-2xl p-8 text-sm text-[#6F675C]">
-          No shipments dispatched yet. Use &ldquo;Ship Now / AWB&rdquo; on any paid order in the Orders screen.
+          No shipments dispatched yet. Open any paid order in <strong>Orders</strong>, click <strong>Mark Packed</strong> or{' '}
+          <strong>Shipmozo / AWB</strong>, and print the packing slip &amp; Shipmozo label here.
         </div>
       ) : (
         <>
           <div className="space-y-3">
-            {shipments.map((s) => (
-              <div key={s._id} className="bg-white border border-[#E9DFD0] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div>
-                  <p className="font-bold text-sm">{s.orderNumber}</p>
-                  <p className="text-[#6F675C]">Courier: {s.courierName || 'N/A'} • AWB: <span className="font-mono">{s.awbCode || 'Pending'}</span></p>
-                  {s.lastError && <p className="text-red-600 mt-1">Error: {s.lastError}</p>}
+            {shipments.map((s) => {
+              const ord = s.order || {};
+              const addr = ord.shippingAddress || {};
+              return (
+                <div key={s._id} className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold text-sm">{s.orderNumber}</p>
+                      <span className="px-2 py-0.5 rounded bg-[#171717] text-[#C5A46D] text-[10px] font-semibold uppercase">
+                        {s.provider || 'shipmozo'}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#E9DFD0] font-semibold">{s.currentStatus}</span>
+                    </div>
+                    <p className="text-[#4A443B]">
+                      {addr.fullName || 'Customer'} • {addr.city || ''}{addr.pincode ? ` - ${addr.pincode}` : ''} •{' '}
+                      {ord.customerPhone || addr.phone || ''} {ord.totalAmount ? `• ${formatINR(ord.totalAmount)}` : ''}
+                    </p>
+                    <p className="text-[#6F675C]">
+                      Courier: <strong>{s.courierName || 'Auto / Pending'}</strong> • AWB:{' '}
+                      <span className="font-mono text-[#111111]">{s.awbCode || 'Pending'}</span> • Weight: {s.weightKg || 0.4}kg
+                    </p>
+                    {s.lastError && <p className="text-red-600 mt-1">Partner Note: {s.lastError}</p>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {ord._id && (
+                      <button
+                        type="button"
+                        onClick={() => openPackingSlip(ord._id)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E9DFD0] hover:bg-[#FAF9F6] font-semibold cursor-pointer"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> Pack Slip
+                      </button>
+                    )}
+                    {(s.awbCode || s.shipmozoOrderId || s.labelUrl) && !s.isCancelled && (
+                      <button
+                        type="button"
+                        disabled={busyId === s._id}
+                        onClick={() => openShipmozoLabel(s)}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        <Printer className="w-3.5 h-3.5" /> Shipmozo Label
+                      </button>
+                    )}
+                    {(s.awbCode || s.shipmozoOrderId) && !s.isCancelled && (
+                      <button
+                        type="button"
+                        disabled={busyId === s._id}
+                        onClick={() => sync(s._id)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E9DFD0] hover:bg-[#FAF9F6] font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${busyId === s._id ? 'animate-spin' : ''}`} /> Sync Tracking
+                      </button>
+                    )}
+                    {!s.isCancelled && (
+                      <button
+                        type="button"
+                        disabled={busyId === s._id}
+                        onClick={() => cancel(s)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-red-200 text-red-700 hover:bg-red-50 font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> Cancel
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-[#E9DFD0] font-semibold">{s.currentStatus}</span>
-                  {s.awbCode && (
-                    <button type="button" onClick={() => sync(s._id)} className="px-3 py-1.5 rounded-full bg-[#171717] text-[#FAF9F6] cursor-pointer">
-                      Sync Tracking
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <AdminPagination

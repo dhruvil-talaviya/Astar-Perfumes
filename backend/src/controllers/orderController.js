@@ -1,11 +1,13 @@
 import { ALLOWED_ORDER_TRANSITIONS, Order, OrderItem, Payment, Shipment } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { buildOrderInvoicePdfBuffer } from '../services/invoiceService.js';
+import { buildOrderInvoicePdfBuffer, buildOrderPackingSlipPdfBuffer } from '../services/invoiceService.js';
 import { restoreStockForOrder } from '../services/inventoryService.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { refundRazorpayPayment } from '../services/razorpayService.js';
 import { cancelShiprocketOrder } from '../services/shiprocketService.js';
+import { cancelShipmozoOrder } from '../services/shipmozoService.js';
+import { formatISTDateTime } from '../utils/dateIST.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
 import { sendOrderStatusEmail, sendRefundConfirmationEmail } from '../services/emailService.js';
 import {
@@ -246,7 +248,12 @@ export const markAllOrdersSeenAdmin = asyncHandler(async (_req, res) => {
 async function cancelAssociatedShipmentIfActive(order) {
   const shipment = await Shipment.findOne({ order: order._id });
   if (!shipment || shipment.isCancelled) return;
-  if (shipment.shiprocketOrderId) {
+  if (shipment.provider === 'shipmozo' && (shipment.shipmozoOrderId || shipment.awbCode)) {
+    await cancelShipmozoOrder({
+      orderId: shipment.shipmozoOrderId || order.orderNumber,
+      awbNumber: shipment.awbCode || ''
+    }).catch(() => {});
+  } else if (shipment.shiprocketOrderId) {
     await cancelShiprocketOrder([Number(shipment.shiprocketOrderId)]).catch(() => {});
   }
   shipment.isCancelled = true;
@@ -486,4 +493,141 @@ export const processOrderRefundAdmin = asyncHandler(async (req, res) => {
   });
 
   res.json({ success: true, data: result });
+});
+
+function buildOrderAdminFilter(query = {}) {
+  const { status, paymentStatus, search, fromDate, toDate, unreadOnly } = query;
+  const filter = {};
+  if (status) filter.orderStatus = status;
+  if (paymentStatus) filter.paymentStatus = paymentStatus;
+  if (unreadOnly === 'true') filter.adminSeenAt = null;
+  if (fromDate || toDate) {
+    filter.placedAt = {};
+    if (fromDate) filter.placedAt.$gte = new Date(`${fromDate}T00:00:00.000+05:30`);
+    if (toDate) filter.placedAt.$lte = new Date(`${toDate}T23:59:59.999+05:30`);
+  }
+  if (search) {
+    const regex = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ orderNumber: regex }, { customerEmail: regex }, { customerPhone: regex }];
+  }
+  return filter;
+}
+
+function escapeCsvCell(val) {
+  const str = String(val ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export const downloadPackingSlipPdf = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id).lean();
+  if (!order) throw new AppError('Order not found', 404, 'ORDER_NOT_FOUND');
+
+  const [items, shipment] = await Promise.all([
+    OrderItem.find({ order: order._id }).lean(),
+    Shipment.findOne({ order: order._id }).lean()
+  ]);
+
+  const pdfBuffer = await buildOrderPackingSlipPdfBuffer(order, items, shipment);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="ASTAR-Packing-${order.orderNumber}.pdf"`);
+  res.send(pdfBuffer);
+});
+
+export const exportOrdersCsvAdmin = asyncHandler(async (req, res) => {
+  const filter = buildOrderAdminFilter(req.query);
+  const orders = await Order.find(filter)
+    .populate('items')
+    .sort({ placedAt: -1, createdAt: -1 })
+    .limit(5000)
+    .lean();
+
+  const orderIds = orders.map((o) => o._id);
+  const [shipments, payments] = await Promise.all([
+    Shipment.find({ order: { $in: orderIds } }).lean(),
+    Payment.find({ order: { $in: orderIds } }).select('order razorpayPaymentId refundedAmount status').lean()
+  ]);
+  const shipMap = new Map(shipments.map((s) => [String(s.order), s]));
+  const payMap = new Map(payments.map((p) => [String(p.order), p]));
+
+  const headers = [
+    'Date (IST)',
+    'Order Number',
+    'Order Status',
+    'Payment Status',
+    'Customer Name',
+    'Customer Email',
+    'Customer Mobile',
+    'Shipping Address',
+    'City',
+    'State',
+    'Pincode',
+    'Items Summary',
+    'Total Units',
+    'Subtotal (INR)',
+    'Discount (INR)',
+    'Coupon Code',
+    'Shipping Charge (INR)',
+    'GST Tax (INR)',
+    'Grand Total (INR)',
+    'Razorpay Order ID',
+    'Razorpay Payment ID',
+    'Refunded (INR)',
+    'Shipping Partner',
+    'Courier Name',
+    'AWB / Tracking Number',
+    'Shipment Status',
+    'Label URL'
+  ];
+
+  const rows = [headers.map(escapeCsvCell).join(',')];
+
+  for (const o of orders) {
+    const addr = o.shippingAddress || {};
+    const ship = shipMap.get(String(o._id));
+    const pay = payMap.get(String(o._id));
+    const itemsList = (o.items || [])
+      .map((i) => `${i.brandName || ''} ${i.productName || ''} (${i.sizeLabel || ''}) x${i.quantity || 1}`.trim())
+      .join(' | ');
+    const totalUnits = (o.items || []).reduce((sum, i) => sum + Number(i.quantity || 1), 0);
+    const fullAddr = [addr.line1, addr.line2, addr.landmark].filter(Boolean).join(', ');
+
+    const cols = [
+      formatISTDateTime(o.placedAt || o.createdAt),
+      o.orderNumber,
+      o.orderStatus,
+      o.paymentStatus,
+      addr.fullName || '',
+      o.customerEmail || '',
+      o.customerPhone || addr.phone || '',
+      fullAddr,
+      addr.city || '',
+      addr.state || '',
+      addr.pincode || '',
+      itemsList,
+      totalUnits,
+      Number(o.subtotal || 0).toFixed(2),
+      Number(o.discountAmount || 0).toFixed(2),
+      o.couponCode || '',
+      Number(o.shippingCharge || 0).toFixed(2),
+      Number(o.taxAmount || 0).toFixed(2),
+      Number(o.totalAmount || 0).toFixed(2),
+      o.razorpayOrderId || '',
+      pay?.razorpayPaymentId || o.razorpayPaymentId || '',
+      Number(pay?.refundedAmount || 0).toFixed(2),
+      ship?.provider ? String(ship.provider).toUpperCase() : '',
+      ship?.courierName || '',
+      ship?.awbCode || '',
+      ship?.currentStatus || '',
+      ship?.labelUrl || ''
+    ];
+
+    rows.push(cols.map(escapeCsvCell).join(','));
+  }
+
+  const stamp = req.query.fromDate || new Date().toISOString().slice(0, 10);
+  const csv = `\uFEFF${rows.join('\n')}`;
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="astar-orders-${stamp}.csv"`);
+  res.send(csv);
 });

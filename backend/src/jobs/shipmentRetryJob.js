@@ -2,6 +2,7 @@ import { Shipment } from '../models/index.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { trackShiprocketAwb } from '../services/shiprocketService.js';
+import { trackShipmozoOrder } from '../services/shipmozoService.js';
 import { processDueEmailJobs } from '../services/emailService.js';
 import { reconcileExpiredPendingOrders } from '../controllers/checkoutController.js';
 
@@ -39,7 +40,7 @@ export async function runEmailOutboxTick() {
 }
 
 export async function runShipmentSyncJob() {
-  if (!env.isShiprocketConfigured) return;
+  if (!env.isShippingConfigured) return;
   try {
     const activeShipments = await Shipment.find({
       awbCode: { $ne: '' },
@@ -49,15 +50,28 @@ export async function runShipmentSyncJob() {
 
     for (const s of activeShipments) {
       try {
-        const res = await trackShiprocketAwb(s.awbCode);
-        const latest = res?.tracking_data?.shipment_track?.[0];
-        if (latest) {
-          s.currentStatus = latest.current_status || s.currentStatus;
-          if (latest.delivered_date) s.deliveredAt = new Date(latest.delivered_date);
-          await s.save();
+        if (s.provider === 'shiprocket' && env.isShiprocketConfigured) {
+          const res = await trackShiprocketAwb(s.awbCode);
+          const latest = res?.tracking_data?.shipment_track?.[0];
+          if (latest) {
+            s.currentStatus = latest.current_status || s.currentStatus;
+            if (latest.delivered_date) s.deliveredAt = new Date(latest.delivered_date);
+            await s.save();
+          }
+        } else if (s.provider === 'shipmozo' && env.isShipmozoConfigured) {
+          const res = await trackShipmozoOrder({ awbNumber: s.awbCode, orderId: s.shipmozoOrderId || s.orderNumber });
+          const trackObj = res?.data || res;
+          const latestStatus = trackObj?.current_status || trackObj?.status || trackObj?.shipment_status;
+          if (latestStatus) {
+            s.currentStatus = latestStatus;
+            if (String(latestStatus).toLowerCase() === 'delivered') {
+              s.deliveredAt = s.deliveredAt || new Date();
+            }
+            await s.save();
+          }
         }
       } catch (err) {
-        logger.warn('Tracking sync failed for AWB', { awb: s.awbCode, error: err.message });
+        logger.warn('Tracking sync failed for AWB', { awb: s.awbCode, provider: s.provider, error: err.message });
       }
     }
   } catch (err) {

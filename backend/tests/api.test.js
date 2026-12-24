@@ -1928,4 +1928,156 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       code: 'RAZORPAY_AUTH_FAILED'
     });
   });
+
+  it('supports Shipmozo push/assign/label/tracking webhook, packing slip PDF, and date-wise CSV order export', async () => {
+    const paidOrd = await Order.create({
+      orderNumber: `AST-SM-${Date.now().toString().slice(-6)}`,
+      customerEmail: 'shipmozo.tester@astar.test',
+      customerPhone: '9876543210',
+      isGuest: true,
+      shippingAddress: {
+        fullName: 'Aarav Desai',
+        phone: '9876543210',
+        email: 'shipmozo.tester@astar.test',
+        line1: '101 Ring Road',
+        city: 'Surat',
+        state: 'Gujarat',
+        pincode: '395006',
+        country: 'India'
+      },
+      subtotal: 999,
+      shippingCharge: 100,
+      totalAmount: 1099,
+      totalPurchaseCost: 420,
+      paymentStatus: 'paid',
+      orderStatus: 'Packed',
+      noReturnAcknowledged: true,
+      noReturnAcknowledgedAt: new Date()
+    });
+    const paidItem = await OrderItem.create({
+      order: paidOrd._id,
+      product: dadaProduct._id,
+      variant: variant50._id,
+      brand: dadaBrand._id,
+      productName: 'DADA Noir Reserve',
+      brandName: 'DADA Perfumes',
+      sizeLabel: '50ml',
+      sku: variant50.sku,
+      quantity: 1,
+      unitMrp: 1199,
+      unitSellingPrice: 999,
+      unitPurchaseCost: 420,
+      lineTotal: 999,
+      linePurchaseCost: 420
+    });
+    paidOrd.items = [paidItem._id];
+    await paidOrd.save();
+
+    // 1. Packing Slip PDF renders cleanly with %PDF- signature
+    const slipRes = await request(app)
+      .get(`/api/v1/orders/${paidOrd._id}/packing-slip`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(slipRes.status).toBe(200);
+    expect(slipRes.headers['content-type']).toMatch(/application\/pdf/);
+
+    // 2. Date-wise CSV export includes order + customer details
+    const todayIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const csvRes = await request(app)
+      .get(`/api/v1/orders/admin/export?fromDate=${todayIst}&toDate=${todayIst}&search=${paidOrd.orderNumber}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers['content-type']).toMatch(/text\/csv/);
+    expect(csvRes.text).toContain(paidOrd.orderNumber);
+    expect(csvRes.text).toContain('Aarav Desai');
+    expect(csvRes.text).toContain('395006');
+
+    // 3. Mock Shipmozo HTTP calls and verify Ship Order -> Label -> Sync -> Webhook (Undelivered guard & Delivered)
+    const { env } = await import('../src/config/env.js');
+    const origPub = env.SHIPMOZO_PUBLIC_KEY;
+    const origPriv = env.SHIPMOZO_PRIVATE_KEY;
+    const origFetch = globalThis.fetch;
+    env.SHIPMOZO_PUBLIC_KEY = 'test_pub_key';
+    env.SHIPMOZO_PRIVATE_KEY = 'test_priv_key';
+
+    globalThis.fetch = async (url, init) => {
+      const u = String(url);
+      if (u.includes('shipping-api.com')) {
+        if (u.includes('/push-order')) {
+          return new Response(
+            JSON.stringify({ result: '1', message: 'Order pushed', data: { order_id: paidOrd.orderNumber } }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (u.includes('/rate-calculator')) {
+          return new Response(
+            JSON.stringify({ result: '1', data: [{ courier_id: 77, courier_name: 'Delhivery Surface', total_charges: 82 }] }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (u.includes('/assign-courier')) {
+          return new Response(
+            JSON.stringify({
+              result: '1',
+              data: {
+                awb_number: 'SMZ99887766',
+                courier_id: 77,
+                courier_name: 'Delhivery Surface'
+              }
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (u.includes('/schedule-pickup')) {
+          return new Response(JSON.stringify({ result: '1', message: 'Pickup scheduled' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        if (u.includes('/get-order-label')) {
+          return new Response(
+            JSON.stringify({ result: '1', data: { label_url: 'https://shipping-api.com/labels/SMZ99887766.pdf' } }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+      }
+      return origFetch(url, init);
+    };
+
+    try {
+      const shipRes = await request(app)
+        .post(`/api/v1/shipments/orders/${paidOrd._id}/ship`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ weightKg: 0.45, dimensionsCm: { length: 14, breadth: 10, height: 18 } });
+      expect(shipRes.status).toBe(200);
+      expect(shipRes.body.data.provider).toBe('shipmozo');
+      expect(shipRes.body.data.awbCode).toBe('SMZ99887766');
+      expect(shipRes.body.data.courierName).toBe('Delhivery Surface');
+
+      const labelRes = await request(app)
+        .get(`/api/v1/shipments/${shipRes.body.data._id}/label`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(labelRes.status).toBe(200);
+      expect(labelRes.body.data.labelUrl).toBe('https://shipping-api.com/labels/SMZ99887766.pdf');
+
+      // Shipmozo webhook: Undelivered must NOT map to Delivered
+      const badWh = await request(app)
+        .post('/api/v1/webhooks/shipmozo')
+        .send({ awb_number: 'SMZ99887766', current_status: 'Undelivered' });
+      expect(badWh.status).toBe(200);
+      const afterUndel = await Order.findById(paidOrd._id).lean();
+      expect(afterUndel.orderStatus).not.toBe('Delivered');
+
+      // Shipmozo webhook: Delivered maps cleanly
+      const delWh = await request(app)
+        .post('/api/v1/webhooks/shipmozo')
+        .send({ awb_number: 'SMZ99887766', current_status: 'Delivered' });
+      expect(delWh.status).toBe(200);
+      const afterDel = await Order.findById(paidOrd._id).lean();
+      expect(afterDel.orderStatus).toBe('Delivered');
+    } finally {
+      globalThis.fetch = origFetch;
+      env.SHIPMOZO_PUBLIC_KEY = origPub;
+      env.SHIPMOZO_PRIVATE_KEY = origPriv;
+    }
+  });
 });

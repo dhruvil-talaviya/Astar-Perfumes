@@ -33,6 +33,15 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().trim().optional().default(''),
   RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional().default(''),
 
+  SHIPPING_PROVIDER: z.string().trim().pipe(z.enum(['shipmozo', 'shiprocket'])).default('shipmozo'),
+
+  SHIPMOZO_PUBLIC_KEY: z.string().trim().optional().default(''),
+  SHIPMOZO_PRIVATE_KEY: z.string().trim().optional().default(''),
+  SHIPMOZO_BASE_URL: z.string().trim().default('https://shipping-api.com/app/api/v1'),
+  SHIPMOZO_WAREHOUSE_ID: z.string().trim().optional().default(''),
+  SHIPMOZO_PICKUP_PINCODE: z.string().trim().default('400001'),
+  SHIPMOZO_WEBHOOK_TOKEN: z.string().trim().optional().default(''),
+
   SHIPROCKET_EMAIL: z.string().optional().default(''),
   SHIPROCKET_PASSWORD: z.string().optional().default(''),
   SHIPROCKET_BASE_URL: z.string().default('https://apiv2.shiprocket.in/v1/external'),
@@ -110,7 +119,17 @@ export const env = {
     .filter(Boolean),
   isProduction: parsed.data.NODE_ENV === 'production',
   isRazorpayConfigured: Boolean(parsed.data.RAZORPAY_KEY_ID && parsed.data.RAZORPAY_KEY_SECRET),
+  isShipmozoConfigured: Boolean(parsed.data.SHIPMOZO_PUBLIC_KEY && parsed.data.SHIPMOZO_PRIVATE_KEY),
   isShiprocketConfigured: Boolean(parsed.data.SHIPROCKET_EMAIL && parsed.data.SHIPROCKET_PASSWORD),
+  get isShippingConfigured() {
+    return this.isShipmozoConfigured || this.isShiprocketConfigured;
+  },
+  get activeShippingProvider() {
+    if (parsed.data.SHIPPING_PROVIDER === 'shiprocket' && this.isShiprocketConfigured) return 'shiprocket';
+    if (this.isShipmozoConfigured) return 'shipmozo';
+    if (this.isShiprocketConfigured) return 'shiprocket';
+    return parsed.data.SHIPPING_PROVIDER;
+  },
   isWhatsAppConfigured: Boolean(parsed.data.WHATSAPP_PHONE_NUMBER_ID && parsed.data.WHATSAPP_ACCESS_TOKEN),
   isSmtpConfigured: Boolean(parsed.data.SMTP_HOST && parsed.data.SMTP_USER && parsed.data.SMTP_PASS),
   isCloudinaryConfigured: Boolean(
