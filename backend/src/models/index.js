@@ -20,6 +20,7 @@ export { Shipment } from './Shipment.js';
 export { Coupon } from './Coupon.js';
 export { Review } from './Review.js';
 export { Complaint } from './Complaint.js';
+export { ContactMessage } from './ContactMessage.js';
 export { Expense, EXPENSE_CATEGORIES } from './Expense.js';
 export { TaxSetting } from './TaxSetting.js';
 export { Notification } from './Notification.js';

@@ -9,7 +9,7 @@ const router = Router();
 
 // Public storefront endpoints
 router.post('/newsletter', publicWriteLimiter, opsCtrl.subscribeNewsletter);
-router.post('/contact', publicWriteLimiter, opsCtrl.submitContactMessage);
+router.post('/contact', publicWriteLimiter, optionalAuth, opsCtrl.submitContactMessage);
 router.post('/complaints', publicWriteLimiter, optionalAuth, validate(complaintCreateSchema), opsCtrl.submitComplaint);
 router.get('/settings/public/:key', (req, res, next) => {
   if (!['website', 'shipping'].includes(req.params.key)) {
@@ -26,6 +26,10 @@ router.delete('/coupons/:id', authenticateAdmin, opsCtrl.deleteCoupon);
 
 router.get('/complaints', authenticateAdmin, opsCtrl.listComplaintsAdmin);
 router.patch('/complaints/:id', authenticateAdmin, opsCtrl.reviewComplaintAdmin);
+
+router.get('/contact-messages', authenticateAdmin, opsCtrl.listContactMessagesAdmin);
+router.patch('/contact-messages/:id', authenticateAdmin, opsCtrl.updateContactMessageAdmin);
+router.delete('/contact-messages/:id', authenticateAdmin, opsCtrl.deleteContactMessageAdmin);
 
 router.get('/expenses', authenticateAdmin, opsCtrl.listExpenses);
 router.post('/expenses', authenticateAdmin, opsCtrl.createExpense);

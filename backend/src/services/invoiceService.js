@@ -315,17 +315,24 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
     const WIDTH = 515;
 
     // Header
-    doc.rect(LEFT, 36, WIDTH, 68).fillAndStroke('#111111', '#111111');
+    doc.rect(LEFT, 36, WIDTH, 72).fillAndStroke('#111111', '#111111');
     doc.rect(LEFT, 36, WIDTH, 3).fill('#C6A46A');
-    doc.font('Helvetica-Bold').fontSize(15).fillColor('#FFFFFF').text('ASTAR PERFUMES — PACKING & DISPATCH SLIP', LEFT + 16, 50);
+    const shipPartner = String(shipment?.provider || 'shipmozo').toUpperCase();
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(14.5)
+      .fillColor('#FFFFFF')
+      .text(`${shipPartner} DISPATCH & PACKING SLIP — ASTAR PERFUMES`, LEFT + 16, 50);
     doc
       .font('Helvetica')
       .fontSize(8.5)
       .fillColor('#E8E3DA')
       .text(
-        `Order: ${order.orderNumber}   |   Date: ${formatISTDateTime(order.placedAt || order.createdAt)}   |   Status: ${order.orderStatus}`,
+        `Order: ${order.orderNumber}   |   Shipmozo Ref: ${shipment?.shipmozoOrderId || order.orderNumber}   |   Date: ${formatISTDateTime(
+          order.placedAt || order.createdAt
+        )}`,
         LEFT + 16,
-        74
+        75
       );
 
     // Ship To + Logistics Box
@@ -355,16 +362,16 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
       });
 
     const shipX = LEFT + 317;
-    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#8A6A34').text('SHIPMENT & COURIER', shipX, y + 10);
+    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#8A6A34').text('SHIPMOZO COURIER SLIP DETAILS', shipX, y + 10);
     const providerLabel = String(shipment?.provider || 'shipmozo').toUpperCase();
     const shipLines = [
-      `Partner: ${providerLabel}`,
-      `Courier: ${shipment?.courierName || 'Not Assigned Yet'}`,
+      `Partner: ${providerLabel}${shipment?.shipmozoWarehouseId ? ` (WH: ${shipment.shipmozoWarehouseId})` : ''}`,
+      `Courier: ${shipment?.courierName || 'Auto Surface / Pending'}`,
       `AWB: ${shipment?.awbCode || 'Pending AWB'}`,
-      `Weight: ${shipment?.weightKg || 0.4} kg`,
-      `Payment: ${String(order.paymentStatus || '').toUpperCase()} (${formatRs(order.totalAmount)})`
+      `Weight: ${shipment?.weightKg || 0.4} kg (${shipment?.dimensionsCm?.length || 14}x${shipment?.dimensionsCm?.breadth || 10}x${shipment?.dimensionsCm?.height || 18} cm)`,
+      `Mode: PREPAID • ${formatRs(order.totalAmount)}`
     ].join('\n');
-    doc.font('Helvetica').fontSize(8.5).fillColor('#222222').text(shipLines, shipX, y + 28, { width: 185, lineGap: 3 });
+    doc.font('Helvetica').fontSize(8.3).fillColor('#222222').text(shipLines, shipX, y + 26, { width: 185, lineGap: 2.5 });
 
     // Items Checklist Table
     y += boxH + 18;

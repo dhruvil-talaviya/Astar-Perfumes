@@ -16,6 +16,7 @@ import {
   cancelShipmozoOrder,
   checkShipmozoRates,
   getShipmozoAccountStatus,
+  getShipmozoManifest,
   getShipmozoOrderLabel,
   getShipmozoRuntimeConfig,
   pushShipmozoOrder,
@@ -497,6 +498,43 @@ export const downloadShipmentLabel = asyncHandler(async (req, res) => {
   }
   if (!url) throw new AppError('Shipping label URL not available yet', 404, 'LABEL_NOT_FOUND');
   return res.json({ success: true, data: { labelUrl: url } });
+});
+
+export const downloadShipmentManifest = asyncHandler(async (req, res) => {
+  const shipment = await Shipment.findById(req.params.id);
+  if (!shipment) throw new AppError('Shipment not found', 404, 'SHIPMENT_NOT_FOUND');
+
+  if (shipment.provider === 'shipmozo') {
+    const manifestRes = await getShipmozoManifest({
+      awbNumber: shipment.awbCode,
+      orderId: shipment.shipmozoOrderId || shipment.orderNumber
+    });
+    if (manifestRes?.isBinaryPdf && manifestRes.buffer) {
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="Shipmozo-Manifest-${shipment.orderNumber}.pdf"`);
+      return res.send(manifestRes.buffer);
+    }
+    const dataObj = manifestRes?.data || manifestRes || {};
+    const manifestUrl = dataObj.manifest_url || dataObj.url || shipment.manifestUrl || '';
+    const base64Pdf = dataObj.manifest_pdf || dataObj.pdf_base64 || dataObj.base64 || '';
+    if (base64Pdf && typeof base64Pdf === 'string') {
+      const buf = Buffer.from(base64Pdf.replace(/^data:application\/pdf;base64,/, ''), 'base64');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="Shipmozo-Manifest-${shipment.orderNumber}.pdf"`);
+      return res.send(buf);
+    }
+    if (manifestUrl && typeof manifestUrl === 'string' && manifestUrl.startsWith('http')) {
+      shipment.manifestUrl = manifestUrl;
+      await shipment.save();
+      return res.json({ success: true, data: { manifestUrl } });
+    }
+    throw new AppError('Shipmozo manifest is not available yet.', 502, 'SHIPMOZO_MANIFEST_UNAVAILABLE');
+  }
+
+  if (!shipment.manifestUrl) {
+    throw new AppError('Manifest URL not available yet', 404, 'MANIFEST_NOT_FOUND');
+  }
+  return res.json({ success: true, data: { manifestUrl: shipment.manifestUrl } });
 });
 
 export const syncShipmentTracking = asyncHandler(async (req, res) => {

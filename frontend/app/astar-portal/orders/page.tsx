@@ -782,7 +782,7 @@ export default function AdminOrdersPage() {
                             onClick={() => openPackingSlip(order._id)}
                             className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
                           >
-                            <Printer className="w-3.5 h-3.5" /> Pack Slip
+                            <Printer className="w-3.5 h-3.5" /> Shipmozo Slip
                           </button>
                           {order.paymentStatus === 'paid' &&
                             ['Confirmed', 'Processing'].includes(order.orderStatus) && (

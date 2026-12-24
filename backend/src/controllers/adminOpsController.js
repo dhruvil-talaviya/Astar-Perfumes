@@ -3,6 +3,7 @@ import {
   AdminUser,
   AuditLog,
   Complaint,
+  ContactMessage,
   Coupon,
   Customer,
   EmailJob,
@@ -603,20 +604,126 @@ export const subscribeNewsletter = asyncHandler(async (req, res) => {
 });
 
 export const submitContactMessage = asyncHandler(async (req, res) => {
-  const { name, email, phone, subject, message } = req.body;
+  const name = String(req.body?.name || '').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const phone = String(req.body?.phone || '').trim();
+  const subject = String(req.body?.subject || '').trim() || 'General Inquiry';
+  const message = String(req.body?.message || '').trim();
+
   if (!name || !email || !message) {
     throw new AppError('Name, email, and message are required', 400, 'VALIDATION_ERROR');
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    throw new AppError('Please enter a valid email address', 400, 'INVALID_EMAIL');
+  }
+
+  const ticketNumber = `MSG-${Math.floor(100000 + Math.random() * 900000)}`;
+  const saved = await ContactMessage.create({
+    ticketNumber,
+    user: req.user?._id || null,
+    name,
+    email,
+    phone,
+    subject,
+    message,
+    status: 'new',
+    isRead: false
+  });
+
+  await emitAdminNotification({
+    category: 'system',
+    title: `New Contact Message (${ticketNumber}): ${subject}`,
+    message: `${name} (${email}${phone ? `, ${phone}` : ''}) sent an inquiry.`,
+    link: '/astar-portal/messages',
+    metadata: { contactMessageId: String(saved._id), ticketNumber, email }
+  });
+
   const websiteSetting = await Setting.findOne({ key: 'website' }).lean();
   const recipientEmail =
     websiteSetting?.value?.supportEmail?.trim() || process.env.SMTP_USER || 'astarperfumes01@gmail.com';
   await sendEmail({
     to: recipientEmail,
-    subject: `Contact Inquiry: ${subject || 'General'} — ${name}`,
-    html: `<p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)}, ${escapeHtml(phone || 'N/A')})</p><p>${escapeHtml(message).replace(/\n/g, '<br/>')}</p>`,
-    text: `From: ${name} (${email}, ${phone || 'N/A'})\nSubject: ${subject || 'General'}\n\n${message}`,
+    subject: `Contact Inquiry [${ticketNumber}]: ${subject} — ${name}`,
+    html: `<p><strong>Ticket:</strong> ${escapeHtml(ticketNumber)}</p><p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)}, ${escapeHtml(phone || 'N/A')})</p><p>${escapeHtml(message).replace(/\n/g, '<br/>')}</p>`,
+    text: `Ticket: ${ticketNumber}\nFrom: ${name} (${email}, ${phone || 'N/A'})\nSubject: ${subject}\n\n${message}`,
     replyTo: email,
-    templateName: 'contact_form'
+    templateName: 'contact_form',
+    awaitDelivery: false
+  }).catch(() => {});
+
+  res.status(201).json({
+    success: true,
+    data: saved,
+    message: 'Thank you. Our fragrance concierge will respond shortly.'
   });
-  res.status(201).json({ success: true, message: 'Thank you. Our fragrance concierge will respond shortly.' });
+});
+
+export const listContactMessagesAdmin = asyncHandler(async (req, res) => {
+  const { status, unreadOnly, search } = req.query;
+  const filter = {};
+  if (status) filter.status = status;
+  if (unreadOnly === 'true') filter.isRead = false;
+  if (search) {
+    const regex = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ ticketNumber: regex }, { name: regex }, { email: regex }, { phone: regex }, { subject: regex }];
+  }
+
+  const { page, limit, skip } = parsePaginationParams({ page: req.query.page || 1, limit: req.query.limit || 15 }, 15, 100);
+  const [items, total, unreadCount] = await Promise.all([
+    ContactMessage.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    ContactMessage.countDocuments(filter),
+    ContactMessage.countDocuments({ isRead: false })
+  ]);
+
+  res.json({
+    success: true,
+    data: {
+      items,
+      unreadCount,
+      pagination: buildPaginationMeta(page, limit, total)
+    }
+  });
+});
+
+export const updateContactMessageAdmin = asyncHandler(async (req, res) => {
+  const { status, adminNotes, isRead } = req.body || {};
+  const updates = {};
+  if (status && ['new', 'in_progress', 'resolved', 'archived'].includes(status)) {
+    updates.status = status;
+    updates.reviewedBy = req.user._id;
+    updates.reviewedAt = new Date();
+  }
+  if (typeof adminNotes === 'string') {
+    updates.adminNotes = adminNotes.trim();
+  }
+  if (typeof isRead === 'boolean') {
+    updates.isRead = isRead;
+    if (isRead) updates.readAt = new Date();
+  }
+
+  const doc = await ContactMessage.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true }).lean();
+  if (!doc) throw new AppError('Contact message not found', 404, 'CONTACT_MESSAGE_NOT_FOUND');
+
+  await recordAuditLog({
+    req,
+    action: 'UPDATE_CONTACT_MESSAGE',
+    resourceType: 'ContactMessage',
+    resourceId: doc._id,
+    summary: `Updated inquiry ${doc.ticketNumber}${updates.status ? ` -> ${updates.status}` : ''}`
+  });
+
+  res.json({ success: true, data: doc });
+});
+
+export const deleteContactMessageAdmin = asyncHandler(async (req, res) => {
+  const doc = await ContactMessage.findByIdAndDelete(req.params.id).lean();
+  if (!doc) throw new AppError('Contact message not found', 404, 'CONTACT_MESSAGE_NOT_FOUND');
+  await recordAuditLog({
+    req,
+    action: 'DELETE_CONTACT_MESSAGE',
+    resourceType: 'ContactMessage',
+    resourceId: doc._id,
+    summary: `Deleted contact inquiry ${doc.ticketNumber}`
+  });
+  res.json({ success: true, data: doc });
 });

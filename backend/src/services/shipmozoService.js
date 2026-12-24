@@ -222,6 +222,17 @@ export async function getShipmozoOrderLabel({ awbNumber, orderId }) {
   });
 }
 
+export async function getShipmozoManifest({ awbNumber, orderId }) {
+  const query = {};
+  if (awbNumber) query.awb_number = awbNumber;
+  if (orderId) query.order_id = orderId;
+  return shipmozoRequest('/get-manifest', {
+    method: 'GET',
+    query,
+    rawBinary: true
+  });
+}
+
 export async function trackShipmozoOrder({ awbNumber, orderId }) {
   const query = {};
   if (awbNumber) query.awb_number = awbNumber;

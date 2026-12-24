@@ -6,7 +6,7 @@ import { restoreStockForOrder } from '../services/inventoryService.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { refundRazorpayPayment } from '../services/razorpayService.js';
 import { cancelShiprocketOrder } from '../services/shiprocketService.js';
-import { cancelShipmozoOrder } from '../services/shipmozoService.js';
+import { cancelShipmozoOrder, getShipmozoOrderLabel } from '../services/shipmozoService.js';
 import { formatISTDateTime } from '../utils/dateIST.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
 import { sendOrderStatusEmail, sendRefundConfirmationEmail } from '../services/emailService.js';
@@ -528,9 +528,44 @@ export const downloadPackingSlipPdf = asyncHandler(async (req, res) => {
     Shipment.findOne({ order: order._id }).lean()
   ]);
 
+  // Prefer official Shipmozo Label / Slip PDF when AWB/order exists unless checklist mode requested
+  if (shipment?.provider === 'shipmozo' && (shipment.awbCode || shipment.labelUrl) && req.query.source !== 'checklist') {
+    try {
+      const labelRes = await getShipmozoOrderLabel({
+        awbNumber: shipment.awbCode,
+        orderId: shipment.shipmozoOrderId || order.orderNumber
+      });
+      if (labelRes?.isBinaryPdf && labelRes.buffer) {
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="Shipmozo-Slip-${order.orderNumber}.pdf"`);
+        return res.send(labelRes.buffer);
+      }
+      const dataObj = labelRes?.data || labelRes || {};
+      const base64Pdf = dataObj.label_pdf || dataObj.pdf_base64 || dataObj.base64 || '';
+      if (base64Pdf && typeof base64Pdf === 'string') {
+        const buf = Buffer.from(base64Pdf.replace(/^data:application\/pdf;base64,/, ''), 'base64');
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="Shipmozo-Slip-${order.orderNumber}.pdf"`);
+        return res.send(buf);
+      }
+      const labelUrl = dataObj.label_url || dataObj.url || dataObj.label || shipment.labelUrl || '';
+      if (labelUrl && typeof labelUrl === 'string' && labelUrl.startsWith('http')) {
+        const fetched = await fetch(labelUrl, { signal: AbortSignal.timeout(12000) });
+        if (fetched.ok && String(fetched.headers.get('content-type') || '').toLowerCase().includes('pdf')) {
+          const pdfBuf = Buffer.from(await fetched.arrayBuffer());
+          res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader('Content-Disposition', `inline; filename="Shipmozo-Slip-${order.orderNumber}.pdf"`);
+          return res.send(pdfBuf);
+        }
+      }
+    } catch {
+      // Fallback cleanly to Shipmozo-formatted Dispatch & Packing Slip PDF
+    }
+  }
+
   const pdfBuffer = await buildOrderPackingSlipPdfBuffer(order, items, shipment);
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="ASTAR-Packing-${order.orderNumber}.pdf"`);
+  res.setHeader('Content-Disposition', `inline; filename="Shipmozo-PackSlip-${order.orderNumber}.pdf"`);
   res.send(pdfBuffer);
 });
 

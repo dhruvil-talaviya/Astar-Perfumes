@@ -78,6 +78,37 @@ export default function AdminLogisticsPage() {
     }
   };
 
+  const openShipmozoManifest = async (s: any) => {
+    try {
+      setBusyId(s._id);
+      if (s.manifestUrl && s.manifestUrl.startsWith('http')) {
+        window.open(s.manifestUrl, '_blank');
+        return;
+      }
+      const token = getAdminAccessToken();
+      const res = await fetch(`${API_URL}/shipments/${s._id}/manifest`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include'
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/pdf')) {
+        const blob = await res.blob();
+        window.open(URL.createObjectURL(blob), '_blank');
+        return;
+      }
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.message || 'Could not fetch Shipmozo manifest');
+      if (json?.data?.manifestUrl) {
+        window.open(json.data.manifestUrl, '_blank');
+        load(page, limit);
+      }
+    } catch (err: any) {
+      showToast(err.message || 'Manifest not ready yet', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const openPackingSlip = async (orderId: string) => {
     const token = getAdminAccessToken();
     const res = await fetch(`${API_URL}/orders/${orderId}/packing-slip`, {
@@ -159,7 +190,7 @@ export default function AdminLogisticsPage() {
                         onClick={() => openPackingSlip(ord._id)}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E9DFD0] hover:bg-[#FAF9F6] font-semibold cursor-pointer"
                       >
-                        <FileText className="w-3.5 h-3.5" /> Pack Slip
+                        <FileText className="w-3.5 h-3.5" /> Shipmozo Slip
                       </button>
                     )}
                     {(s.awbCode || s.shipmozoOrderId || s.labelUrl) && !s.isCancelled && (
@@ -170,6 +201,16 @@ export default function AdminLogisticsPage() {
                         className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer disabled:opacity-50"
                       >
                         <Printer className="w-3.5 h-3.5" /> Shipmozo Label
+                      </button>
+                    )}
+                    {(s.awbCode || s.shipmozoOrderId || s.manifestUrl) && !s.isCancelled && (
+                      <button
+                        type="button"
+                        disabled={busyId === s._id}
+                        onClick={() => openShipmozoManifest(s)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E9DFD0] hover:bg-[#FAF9F6] font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> Manifest
                       </button>
                     )}
                     {(s.awbCode || s.shipmozoOrderId) && !s.isCancelled && (

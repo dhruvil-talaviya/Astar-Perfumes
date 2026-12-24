@@ -2039,6 +2039,12 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
             { status: 200, headers: { 'Content-Type': 'application/json' } }
           );
         }
+        if (u.includes('/get-manifest')) {
+          return new Response(
+            JSON.stringify({ result: '1', data: { manifest_url: 'https://shipping-api.com/manifests/SMZ99887766.pdf' } }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
       }
       return origFetch(url, init);
     };
@@ -2058,6 +2064,12 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
         .set('Authorization', `Bearer ${adminToken}`);
       expect(labelRes.status).toBe(200);
       expect(labelRes.body.data.labelUrl).toBe('https://shipping-api.com/labels/SMZ99887766.pdf');
+
+      const manifestRes = await request(app)
+        .get(`/api/v1/shipments/${shipRes.body.data._id}/manifest`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(manifestRes.status).toBe(200);
+      expect(manifestRes.body.data.manifestUrl).toBe('https://shipping-api.com/manifests/SMZ99887766.pdf');
 
       // Shipmozo webhook: Undelivered must NOT map to Delivered
       const badWh = await request(app)
@@ -2079,5 +2091,48 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       env.SHIPMOZO_PUBLIC_KEY = origPub;
       env.SHIPMOZO_PRIVATE_KEY = origPriv;
     }
+  });
+
+  it('persists Contact Us submissions for admin inbox review, status updates, and notifications', async () => {
+    const postRes = await request(app).post('/api/v1/ops/contact').send({
+      name: 'Riya Shah',
+      email: 'riya.shah@astar.test',
+      phone: '9876543210',
+      subject: 'Bulk Wedding Gifting',
+      message: 'Looking for 40 sealed 50ml perfume gift sets next week.'
+    });
+    expect(postRes.status).toBe(201);
+    expect(postRes.body.data.ticketNumber).toMatch(/^MSG-\d{6}$/);
+    const msgId = postRes.body.data._id;
+
+    // Customer token is rejected from admin contact-messages inbox
+    const custDenied = await request(app)
+      .get('/api/v1/ops/contact-messages')
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect([401, 403]).toContain(custDenied.status);
+
+    // Admin sees inquiry with unreadCount
+    const listRes = await request(app)
+      .get('/api/v1/ops/contact-messages?unreadOnly=true')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.data.unreadCount).toBeGreaterThanOrEqual(1);
+    expect(listRes.body.data.items.some((m) => m._id === msgId)).toBe(true);
+
+    // Admin marks read, resolves, and saves notes
+    const patchRes = await request(app)
+      .patch(`/api/v1/ops/contact-messages/${msgId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isRead: true, status: 'resolved', adminNotes: 'Quoted via WhatsApp' });
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.data.isRead).toBe(true);
+    expect(patchRes.body.data.status).toBe('resolved');
+    expect(patchRes.body.data.adminNotes).toBe('Quoted via WhatsApp');
+
+    // Admin can delete test inquiry cleanly
+    const delRes = await request(app)
+      .delete(`/api/v1/ops/contact-messages/${msgId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(200);
   });
 });
