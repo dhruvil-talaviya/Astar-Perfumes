@@ -15,7 +15,28 @@ export default function CartPage() {
   const { user, authLoading, cart, cartLoading, updateCartQty, removeFromCart, applyCoupon, removeCoupon, showToast } = useStore();
   const [couponInput, setCouponInput] = useState('');
   const [applying, setApplying] = useState(false);
+  const [busyVariantId, setBusyVariantId] = useState<string | null>(null);
   const [availableCoupons, setAvailableCoupons] = useState<AvailableCoupon[]>([]);
+
+  const handleQtyChange = async (variantId: string, nextQty: number) => {
+    if (busyVariantId) return;
+    try {
+      setBusyVariantId(variantId);
+      await updateCartQty(variantId, nextQty);
+    } finally {
+      setBusyVariantId(null);
+    }
+  };
+
+  const handleRemoveItem = async (variantId: string) => {
+    if (busyVariantId) return;
+    try {
+      setBusyVariantId(variantId);
+      await removeFromCart(variantId);
+    } finally {
+      setBusyVariantId(null);
+    }
+  };
 
   useEffect(() => {
     if (!cart.items.length) {
@@ -99,11 +120,15 @@ export default function CartPage() {
                   <img
                     src={item.variant.images?.[0]?.url || item.product.images?.[0]?.url || '/images/perfumes/dada-noir.svg'}
                     alt={item.product.name}
+                    width={80}
+                    height={96}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </Link>
                 <div className="min-w-0">
-                  <p className="font-label text-[10px] uppercase tracking-[0.18em] text-[#C6A46A] font-medium">
+                  <p className="font-label text-[10px] uppercase tracking-[0.18em] text-[#8A6A34] font-semibold">
                     {item.product.brand?.name}
                   </p>
                   <Link href={`/product/${item.product.slug}`} className="font-display text-lg font-normal text-[#111111] hover:underline block truncate">
@@ -124,16 +149,22 @@ export default function CartPage() {
                 <div className="flex items-center border border-[#E9DFD0] rounded-full px-1.5 py-1">
                   <button
                     type="button"
-                    onClick={() => updateCartQty(item.variant._id, item.quantity - 1)}
-                    className="p-1.5 hover:text-[#C5A46D]"
+                    disabled={busyVariantId === item.variant._id}
+                    onClick={() => handleQtyChange(item.variant._id, item.quantity - 1)}
+                    aria-label={`Decrease quantity for ${item.product.name}`}
+                    className="p-1.5 hover:text-[#8A6A34] disabled:opacity-40 cursor-pointer"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="w-7 text-center text-xs font-semibold">{item.quantity}</span>
+                  <span className="w-7 text-center text-xs font-semibold tabular-nums">
+                    {busyVariantId === item.variant._id ? '…' : item.quantity}
+                  </span>
                   <button
                     type="button"
-                    onClick={() => updateCartQty(item.variant._id, item.quantity + 1)}
-                    className="p-1.5 hover:text-[#C5A46D]"
+                    disabled={busyVariantId === item.variant._id}
+                    onClick={() => handleQtyChange(item.variant._id, item.quantity + 1)}
+                    aria-label={`Increase quantity for ${item.product.name}`}
+                    className="p-1.5 hover:text-[#8A6A34] disabled:opacity-40 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -145,9 +176,10 @@ export default function CartPage() {
 
                 <button
                   type="button"
-                  onClick={() => removeFromCart(item.variant._id)}
-                  aria-label="Remove item"
-                  className="p-2 text-[#888] hover:text-red-600"
+                  disabled={busyVariantId === item.variant._id}
+                  onClick={() => handleRemoveItem(item.variant._id)}
+                  aria-label={`Remove ${item.product.name} from bag`}
+                  className="p-2 text-[#888] hover:text-red-600 disabled:opacity-40 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -208,9 +240,9 @@ export default function CartPage() {
                 <button
                   type="submit"
                   disabled={applying}
-                  className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#111111] text-white font-label text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                  className="w-full sm:w-auto min-w-[82px] inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#111111] text-white font-label text-xs font-semibold uppercase tracking-wider hover:bg-[#8A6A34] disabled:opacity-60 cursor-pointer"
                 >
-                  {applying ? '...' : 'Apply'}
+                  {applying ? <ButtonSpinner /> : 'Apply'}
                 </button>
               </div>
             )}

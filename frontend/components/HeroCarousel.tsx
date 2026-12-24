@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { getImageProps } from 'next/image';
 import { AnimatePresence, motion } from 'motion/react';
 import type { HeroSlide } from '@/lib/heroSlides';
 
@@ -54,6 +55,32 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const buttonBgColor = activeSlide.buttonBgColor || '#C6A46A';
   const buttonTextColor = activeSlide.buttonTextColor || '#111111';
 
+  const desktopSrc = activeSlide.desktopImage;
+  const mobileSrc = activeSlide.mobileImage || activeSlide.desktopImage;
+  const desktopCanOptimize = desktopSrc.startsWith('/') || desktopSrc.startsWith('https://res.cloudinary.com') || desktopSrc.startsWith('https://images.unsplash.com');
+  const mobileCanOptimize = mobileSrc.startsWith('/') || mobileSrc.startsWith('https://res.cloudinary.com') || mobileSrc.startsWith('https://images.unsplash.com');
+
+  const {
+    props: { srcSet: desktopSrcSet }
+  } = getImageProps({
+    src: desktopSrc,
+    alt: activeSlide.title,
+    width: 1600,
+    height: 900,
+    sizes: '100vw',
+    quality: 82,
+    unoptimized: !desktopCanOptimize
+  });
+  const { props: mobileImgProps } = getImageProps({
+    src: mobileSrc,
+    alt: activeSlide.title,
+    width: 824,
+    height: 1098,
+    sizes: '100vw',
+    quality: 80,
+    unoptimized: !mobileCanOptimize
+  });
+
   return (
     <section
       id="hero-banner"
@@ -62,56 +89,36 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       onMouseLeave={() => setPaused(false)}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      className="relative w-full aspect-[3/4] min-h-[500px] max-h-[700px] sm:aspect-auto sm:h-[100svh] sm:min-h-[640px] sm:max-h-none flex items-end overflow-hidden bg-[#ECE5D8]"
+      className={`relative w-full aspect-[3/4] min-h-[500px] max-h-[700px] sm:aspect-auto sm:h-[100svh] sm:min-h-[640px] sm:max-h-none flex items-end overflow-hidden ${
+        isContain ? 'bg-gradient-to-br from-[#231F1A] via-[#171411] to-[#2C251D]' : 'bg-[#ECE5D8]'
+      }`}
     >
-      {/* Animated Photo Stage — Separate Mobile Portrait & Desktop Screen Assets */}
+      {/* Animated Photo Stage — Art-Directed Mobile Portrait & Desktop Picture */}
       <AnimatePresence mode="sync" initial={false}>
         <motion.div
           key={`photo-${activeSlide.id}-${currentIndex}`}
-          initial={{ opacity: 0, scale: 1.05 }}
+          initial={currentIndex === 0 ? false : { opacity: 0, scale: 1.03 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
           transition={{
-            opacity: { duration: 0.75, ease: 'easeOut' },
-            scale: { duration: 5.5, ease: 'easeOut' }
+            opacity: { duration: 0.65, ease: 'easeOut' },
+            scale: { duration: 4.5, ease: 'easeOut' }
           }}
           className="absolute inset-0"
         >
-          {/* Ambient Blurred Backdrop when imageFit='contain' so full photo fits cleanly without harsh bars */}
-          {isContain && (
-            <>
-              <img
-                src={activeSlide.desktopImage}
-                alt=""
-                aria-hidden="true"
-                className="hidden sm:block absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-75"
-              />
-              <img
-                src={activeSlide.mobileImage || activeSlide.desktopImage}
-                alt=""
-                aria-hidden="true"
-                className="block sm:hidden absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-75"
-              />
-            </>
-          )}
-
-          {/* Primary Responsive Desktop Photo (16:9 / Screen) */}
-          <img
-            src={activeSlide.desktopImage}
-            alt={activeSlide.title}
-            className={`hidden sm:block relative w-full h-full ${
-              isContain ? 'object-contain object-center' : 'object-cover object-center'
-            }`}
-          />
-
-          {/* Primary Responsive Mobile Portrait Photo (3:4 / Mobile) */}
-          <img
-            src={activeSlide.mobileImage || activeSlide.desktopImage}
-            alt={activeSlide.title}
-            className={`block sm:hidden relative w-full h-full ${
-              isContain ? 'object-contain object-center' : 'object-cover object-center'
-            }`}
-          />
+          <picture className="block w-full h-full">
+            <source media="(min-width: 640px)" srcSet={desktopSrcSet || desktopSrc} />
+            <img
+              {...mobileImgProps}
+              alt={activeSlide.title}
+              loading="eager"
+              decoding="async"
+              fetchPriority={currentIndex === 0 ? 'high' : 'auto'}
+              className={`w-full h-full ${
+                isContain ? 'object-contain object-center' : 'object-cover object-center'
+              }`}
+            />
+          </picture>
         </motion.div>
       </AnimatePresence>
 

@@ -128,3 +128,49 @@
     padding: 0.65rem 0.75rem;
   }
 }
+
+/* Consistent, GPU-composited tactile feedback across interactive buttons & primary links */
+button,
+[role="button"],
+a[class*="bg-"] {
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    opacity 180ms ease,
+    box-shadow 180ms ease;
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+a[class*="bg-"]:not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #8A6A34;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  [role="button"],
+  a[class*="bg-"] {
+    transition: none;
+  }
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  a[class*="bg-"]:not([aria-disabled="true"]):active {
+    transform: none;
+  }
+}

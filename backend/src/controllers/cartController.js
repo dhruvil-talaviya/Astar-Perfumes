@@ -17,8 +17,8 @@ function getRequestCustomerKeys(req, populated = null) {
 }
 
 async function hydrateCart(cart, req = null, overrideCouponCode = undefined) {
-  const taxSetting = await getActiveTaxSetting();
   if (!cart) {
+    const taxSetting = await getActiveTaxSetting();
     return {
       items: [],
       couponCode: '',
@@ -36,23 +36,32 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined) {
     };
   }
 
-  const populated = await Cart.findById(cart._id)
-    .populate({
-      path: 'items.product',
-      select: 'name slug brand images isActive gender concentration',
-      populate: { path: 'brand', select: 'name slug' }
-    })
-    .populate('items.variant')
-    .lean();
+  const [taxSetting, populated] = await Promise.all([
+    getActiveTaxSetting(),
+    Cart.findById(cart._id)
+      .populate({
+        path: 'items.product',
+        select: 'name slug brand images isActive gender concentration',
+        populate: { path: 'brand', select: 'name slug' }
+      })
+      .populate('items.variant')
+      .lean()
+  ]);
+
+  const variantIds = (populated?.items || []).map((i) => i?.variant?._id).filter(Boolean);
+  const inventories = variantIds.length
+    ? await Inventory.find({ variant: { $in: variantIds } }).select('variant quantityOnHand').lean()
+    : [];
+  const inventoryMap = new Map(inventories.map((inv) => [String(inv.variant), inv.quantityOnHand]));
 
   const validItems = [];
   let subtotal = 0;
   let totalWeightGrams = 0;
 
-  for (const item of populated.items || []) {
+  for (const item of populated?.items || []) {
     if (!item.product || !item.variant || !item.product.isActive || !item.variant.isActive) continue;
-    const inv = await Inventory.findOne({ variant: item.variant._id }).lean();
-    const availableStock = inv?.quantityOnHand ?? item.variant.stockQuantity ?? 0;
+    const invQty = inventoryMap.get(String(item.variant._id));
+    const availableStock = invQty ?? item.variant.stockQuantity ?? 0;
     const lineTotal = Number((item.variant.sellingPrice * item.quantity).toFixed(2));
     subtotal += lineTotal;
     totalWeightGrams += (item.variant.weightGrams || 250) * item.quantity;

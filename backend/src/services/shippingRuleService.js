@@ -1,4 +1,5 @@
 import { Setting } from '../models/index.js';
+import { getCached, setCached } from '../utils/memoryCache.js';
 
 export const DEFAULT_SHIPPING_RULES = {
   freeShippingThreshold: 0, // 0 disables automatic free threshold; standard parcel shipping applies unless FREESHIP coupon is used
@@ -23,15 +24,22 @@ export const DEFAULT_SHIPPING_RULES = {
 };
 
 export async function getShippingSettings() {
+  const cached = getCached('settings:shipping');
+  if (cached) return cached;
+
   const doc = await Setting.findOne({ key: 'shipping' }).lean();
   const merged = { ...DEFAULT_SHIPPING_RULES, ...(doc?.value || {}) };
-  return {
-    ...merged,
-    freeShippingThreshold: Math.max(0, Number(merged.freeShippingThreshold ?? 0)),
-    standardCharge: Math.max(0, Number(merged.standardCharge ?? 100)),
-    weightSurchargePer500g: Math.max(0, Number(merged.weightSurchargePer500g ?? 0)),
-    remoteZoneSurcharge: Math.max(0, Number(merged.remoteZoneSurcharge ?? 0))
-  };
+  return setCached(
+    'settings:shipping',
+    {
+      ...merged,
+      freeShippingThreshold: Math.max(0, Number(merged.freeShippingThreshold ?? 0)),
+      standardCharge: Math.max(0, Number(merged.standardCharge ?? 100)),
+      weightSurchargePer500g: Math.max(0, Number(merged.weightSurchargePer500g ?? 0)),
+      remoteZoneSurcharge: Math.max(0, Number(merged.remoteZoneSurcharge ?? 0))
+    },
+    60000
+  );
 }
 
 export async function calculateShippingCharge({ subtotal, totalWeightGrams = 300, state = '', pincode = '' }) {

@@ -91,6 +91,8 @@ export function Footer() {
           <img
             src={websiteSettings.logoLightUrl || '/brand/astar-logo-light.svg'}
             alt={websiteSettings.storeName}
+            width={140}
+            height={56}
             className="h-14 w-auto mb-4"
           />
           <p className="font-brand text-xs tracking-[0.22em] uppercase text-[#C6A46A] mb-3">
@@ -124,9 +126,9 @@ export function Footer() {
         </div>
 
         <div>
-          <h4 className="font-label text-[11px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium mb-5">
+          <h3 className="font-label text-[11px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium mb-5">
             The Collection
-          </h4>
+          </h3>
           <ul className="space-y-3 text-sm text-[#D6D0C6]">
             <li><Link href="/shop" className="hover:text-[#C6A46A] transition-colors">Shop All Perfumes</Link></li>
             <li><Link href="/men" className="hover:text-[#C6A46A] transition-colors">Men&apos;s Fragrances</Link></li>
@@ -138,9 +140,9 @@ export function Footer() {
         </div>
 
         <div>
-          <h4 className="font-label text-[11px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium mb-5">
+          <h3 className="font-label text-[11px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium mb-5">
             Customer Care
-          </h4>
+          </h3>
           <ul className="space-y-3 text-sm text-[#D6D0C6]">
             <li><Link href="/track-order" className="hover:text-[#C6A46A] transition-colors">Track Your Order</Link></li>
             <li><Link href="/no-return-policy" className="hover:text-[#C6A46A] transition-colors">No-Return Policy &amp; Claims</Link></li>
@@ -152,9 +154,9 @@ export function Footer() {
         </div>
 
         <div>
-          <h4 className="font-label text-[11px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium mb-5">
+          <h3 className="font-label text-[11px] uppercase tracking-[0.2em] text-[#C6A46A] font-medium mb-5">
             {websiteSettings.footerNewsletterTitle}
-          </h4>
+          </h3>
           <p className="text-sm text-[#A6A096] mb-4 leading-relaxed">
             {websiteSettings.footerNewsletterDescription}
           </p>
@@ -165,7 +167,7 @@ export function Footer() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Your email address"
-              className="px-4 py-2.5 rounded-full bg-white/5 border border-white/15 text-sm text-white placeholder-[#777777] focus:outline-none focus:border-[#C6A46A]"
+              className="px-4 py-2.5 rounded-full bg-white/5 border border-white/15 text-sm text-white placeholder-[#A3A3A3] focus:outline-none focus:border-[#C6A46A]"
             />
             <button
               type="submit"
@@ -179,7 +181,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 py-6 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#777777]">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#A3A3A3]">
           <p>
             © {new Date().getFullYear()}{' '}
             <span className="font-brand text-[#C6A46A]">{websiteSettings.storeName}</span>.{' '}

@@ -7,7 +7,11 @@ export async function connectDB(uri = env.MONGODB_URI) {
   try {
     await mongoose.connect(uri, {
       autoIndex: !env.isProduction,
-      serverSelectionTimeoutMS: 8000
+      serverSelectionTimeoutMS: 8000,
+      socketTimeoutMS: 45000,
+      maxPoolSize: 20,
+      minPoolSize: 2,
+      maxIdleTimeMS: 30000
     });
     logger.info('MongoDB connected', { host: mongoose.connection.host, db: mongoose.connection.name });
   } catch (error) {

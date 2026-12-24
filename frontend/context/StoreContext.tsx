@@ -67,11 +67,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const refreshWebsiteSettings = useCallback(async () => {
     try {
+      if (typeof window !== 'undefined') {
+        const raw = sessionStorage.getItem('astar_website_cache_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.ts && Date.now() - parsed.ts < 120000 && parsed?.data) {
+            setWebsiteSettings(normalizeWebsiteSettings(parsed.data));
+            return;
+          }
+        }
+      }
       const res = await apiFetch<{ data: Partial<WebsiteSettings> }>('/ops/settings/public/website', {
         skipAuthRefresh: true
       });
       if (res?.data) {
         setWebsiteSettings(normalizeWebsiteSettings(res.data));
+        if (typeof window !== 'undefined') {
+          try {
+            sessionStorage.setItem(
+              'astar_website_cache_v1',
+              JSON.stringify({ ts: Date.now(), data: res.data })
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
       }
     } catch {
       // keep defaults when offline

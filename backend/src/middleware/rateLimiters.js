@@ -5,10 +5,10 @@ const skipInTest = () => env.NODE_ENV === 'test';
 
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 500,
+  max: 2500,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: skipInTest,
+  skip: (req) => skipInTest() || req.originalUrl?.startsWith('/api/v1/health'),
   message: { success: false, code: 'RATE_LIMITED', message: 'Too many requests. Please try again shortly.' }
 });
 

@@ -35,6 +35,14 @@ const dmSans = DM_Sans({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
+const apiOrigin = (() => {
+  try {
+    return new URL(apiBaseUrl).origin;
+  } catch {
+    return '';
+  }
+})();
 const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-ND2CD5JM';
 const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2ZY9RZCBWL';
 
@@ -82,18 +90,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       data-scroll-behavior="smooth"
       className={`${cinzel.variable} ${cormorant.variable} ${montserrat.variable} ${dmSans.variable}`}
     >
+      <head>
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+        {apiOrigin && apiOrigin.startsWith('https://') && (
+          <>
+            <link rel="preconnect" href={apiOrigin} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={apiOrigin} />
+          </>
+        )}
+      </head>
       <body className="min-h-screen flex flex-col bg-[#F8F6F1] text-[#111111]">
         <Script
           id="ga4-script"
           src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
         />
         <Script
           id="gtm-script"
           src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
         />
-        <Script id="gtm-datalayer" strategy="beforeInteractive">
+        <Script id="gtm-datalayer" strategy="afterInteractive">
           {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());

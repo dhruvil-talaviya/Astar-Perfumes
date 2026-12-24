@@ -34,20 +34,28 @@ async function computeCheckoutPricing({ items, couponCode, state, pincode, custo
   let totalPurchaseCost = 0;
   let totalWeightGrams = 0;
 
-  for (const entry of items) {
-    const variant = await ProductVariant.findById(entry.variantId)
+  const variantIds = [...new Set(items.map((e) => String(e.variantId)).filter(Boolean))];
+  const [variantsList, inventoriesList] = await Promise.all([
+    ProductVariant.find({ _id: { $in: variantIds } })
       .populate({
         path: 'product',
         populate: { path: 'brand', select: 'name slug' }
       })
-      .lean();
+      .lean(),
+    Inventory.find({ variant: { $in: variantIds } }).select('variant quantityOnHand').lean()
+  ]);
+
+  const variantMap = new Map(variantsList.map((v) => [String(v._id), v]));
+  const inventoryMap = new Map(inventoriesList.map((inv) => [String(inv.variant), inv.quantityOnHand]));
+
+  for (const entry of items) {
+    const variant = variantMap.get(String(entry.variantId));
 
     if (!variant || !variant.isActive || !variant.product || !variant.product.isActive) {
       throw new AppError('One or more perfume variants are no longer available', 404, 'VARIANT_UNAVAILABLE');
     }
 
-    const inv = await Inventory.findOne({ variant: variant._id }).lean();
-    const availableStock = inv?.quantityOnHand ?? variant.stockQuantity ?? 0;
+    const availableStock = inventoryMap.get(String(variant._id)) ?? variant.stockQuantity ?? 0;
     if (availableStock < entry.quantity) {
       throw new AppError(
         `Insufficient stock for ${variant.product.name} (${variant.sizeLabel}). Available: ${availableStock}`,

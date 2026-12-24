@@ -29,6 +29,8 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
         <img
           src={brand.logoUrl || '/images/brands/dada.svg'}
           alt={brand.name}
+          width={208}
+          height={128}
           className="w-40 sm:w-52 h-24 sm:h-32 object-contain rounded-2xl border border-white/15 bg-white p-2"
         />
         <div>
@@ -44,8 +46,8 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
         Curated {brand.name} Collection ({products.length})
       </h2>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-        {products.map((p) => (
-          <ProductCard key={p._id} product={p} />
+        {products.map((p, idx) => (
+          <ProductCard key={p._id} product={p} priority={idx < 4} />
         ))}
       </div>
     </div>

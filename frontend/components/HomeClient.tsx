@@ -132,7 +132,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-20"
       >
         <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-12">
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1.5 sm:mb-2">
             Crafted For Every Occasion
           </p>
           <h2 className="font-display text-2xl sm:text-5xl font-normal">Featured Collections</h2>
@@ -161,13 +161,13 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
           ].map((cat) => (
             <Link key={cat.href} href={cat.href} className="luxury-card rounded-2xl p-3.5 sm:p-5 flex items-center gap-4 sm:gap-5 group">
               <div className="w-16 h-20 sm:w-24 sm:h-28 rounded-xl bg-[#F8F6F1] p-1.5 sm:p-2 shrink-0 overflow-hidden">
-                <img src={cat.img} alt={cat.title} className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
+                <img src={cat.img} alt={cat.title} width={96} height={112} decoding="async" className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
               </div>
               <div className="min-w-0">
                 <h3 className="font-display text-lg sm:text-2xl font-medium text-[#111111] group-hover:text-[#9E7E49] transition-colors">
                   {cat.title}
                 </h3>
-                <p className="text-[11px] sm:text-xs text-[#777777] mt-0.5 sm:mt-1 line-clamp-2">{cat.sub}</p>
+                <p className="text-[11px] sm:text-xs text-[#5E5E5E] mt-0.5 sm:mt-1 line-clamp-2">{cat.sub}</p>
                 <span className="inline-block font-label text-[9px] sm:text-[10px] uppercase tracking-[0.18em] font-medium text-[#111111] mt-2 sm:mt-4">
                   Shop Now
                 </span>
@@ -178,10 +178,10 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
 
         {/* Partner Fragrance Brands */}
         <div className="flex items-end justify-between mb-4 sm:mb-6 gap-2">
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.22em] text-[#777777]">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.22em] text-[#666666] font-medium">
             Featured Perfume Brands
           </p>
-          <Link href="/brands" className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:text-[#C6A46A] underline shrink-0">
+          <Link href="/brands" className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:text-[#8A6A34] underline shrink-0">
             View All Brands
           </Link>
         </div>
@@ -191,11 +191,15 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
               <img
                 src={b.logoUrl || '/images/brands/dada.svg'}
                 alt={b.name}
+                width={200}
+                height={80}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-12 sm:h-20 object-contain rounded-xl mb-2.5 sm:mb-4 bg-[#F8F6F1] p-2"
               />
               <h3 className="font-display text-sm sm:text-xl font-medium truncate">{b.name}</h3>
-              <p className="text-[10px] sm:text-xs text-[#777777] mt-0.5 sm:mt-1 line-clamp-1">{b.tagline}</p>
-              <p className="font-label text-[8px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#C6A46A] mt-2 sm:mt-3">
+              <p className="text-[10px] sm:text-xs text-[#666666] mt-0.5 sm:mt-1 line-clamp-1">{b.tagline}</p>
+              <p className="font-label text-[8px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#8A6A34] font-semibold mt-2 sm:mt-3">
                 {b.countryOfOrigin} • {b.productCount || 0} Scents
               </p>
             </Link>
@@ -214,7 +218,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-6 sm:mb-10">
             <div>
-              <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1">
+              <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1">
                 Customer Favorites
               </p>
               <h2 className="font-display text-2xl sm:text-4xl font-normal">Signature Scents</h2>
@@ -248,6 +252,10 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
               <img
                 src={site.brandStoryImageUrl || '/images/perfumes/dada-saffron.svg'}
                 alt={`${site.storeName} Brand Story`}
+                width={360}
+                height={450}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-contain"
               />
             </div>
@@ -287,7 +295,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4 mb-6 sm:mb-10">
           <div>
-            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1">
+            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1">
               Discover Luxury
             </p>
             <h2 className="font-display text-2xl sm:text-4xl font-normal">New Arrivals</h2>
@@ -316,11 +324,11 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-12">
-            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1.5 sm:mb-2">
               Fragrance Notes
             </p>
             <h2 className="font-display text-2xl sm:text-5xl font-normal">Find Your Fragrance</h2>
-            <p className="text-xs sm:text-sm text-[#777777] mt-1.5 sm:mt-2">
+            <p className="text-xs sm:text-sm text-[#5E5E5E] mt-1.5 sm:mt-2">
               Browse fragrances by scent family to find what suits your personality and occasion.
             </p>
           </div>
@@ -336,7 +344,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
                   <h3 className="font-display text-base sm:text-2xl font-medium">{item.family}</h3>
                   <p className="text-[11px] sm:text-xs opacity-75 mt-1 sm:mt-2 line-clamp-2">{item.notes}</p>
                 </div>
-                <p className="font-label text-[8px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[#C6A46A] mt-3 sm:mt-4">
+                <p className={`font-label text-[8px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.16em] font-semibold mt-3 sm:mt-4 ${item.tone.includes('bg-[#111111]') ? 'text-[#C6A46A]' : 'text-[#8A6A34]'}`}>
                   {item.mood}
                 </p>
               </Link>
@@ -354,7 +362,7 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
         className="py-9 sm:py-20 overflow-hidden"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-6 sm:mb-12">
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1.5 sm:mb-2">
             Customer Stories
           </p>
           <h2 className="font-display text-2xl sm:text-4xl font-normal">What Customers Say</h2>
@@ -368,14 +376,14 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
                 className="w-[260px] sm:w-[360px] shrink-0 bg-white border border-[#E8E3DA] hover:border-[#C6A46A] rounded-2xl p-4 sm:p-7 flex flex-col justify-between transition-colors shadow-[0_12px_28px_-20px_rgba(17,17,17,0.16)]"
               >
                 <div>
-                  <div className="inline-flex items-center gap-1.5 font-label text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#C6A46A] mb-2.5 sm:mb-4">
+                  <div className="inline-flex items-center gap-1.5 font-label text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#8A6A34] font-semibold mb-2.5 sm:mb-4">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Verified Buyer
                   </div>
                   <p className="font-display italic text-base sm:text-xl text-[#111111] leading-relaxed mb-3.5 sm:mb-6">
                     &ldquo;{t.quote}&rdquo;
                   </p>
                 </div>
-                <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#777777]">
+                <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#5E5E5E]">
                   <span className="text-[#111111] font-medium">{t.name}</span> — {t.city}
                 </p>
               </div>
@@ -387,11 +395,11 @@ export function HomeClient({ brands, bestSellers, newArrivals, heroSlides, initi
       {/* 11. NEWSLETTER SUBSCRIPTION */}
       <section className="bg-white border-t border-[#E8E3DA] py-9 sm:py-16">
         <div className="max-w-2xl mx-auto px-4 text-center">
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1.5 sm:mb-2">
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1.5 sm:mb-2">
             {site.newsletterEyebrow}
           </p>
           <h2 className="font-display text-2xl sm:text-4xl font-normal mb-2 sm:mb-3">{site.newsletterTitle}</h2>
-          <p className="text-xs sm:text-sm text-[#777777] mb-6 sm:mb-7">
+          <p className="text-xs sm:text-sm text-[#5E5E5E] mb-6 sm:mb-7">
             {site.newsletterDescription}
           </p>
           <form onSubmit={handleNewsletter} className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 max-w-md mx-auto">

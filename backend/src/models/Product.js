@@ -74,5 +74,7 @@ const productSchema = new mongoose.Schema(
 productSchema.index({ name: 'text', shortDescription: 'text', description: 'text', topNotes: 'text', heartNotes: 'text', baseNotes: 'text' });
 productSchema.index({ isActive: 1, gender: 1, fragranceFamily: 1, minPrice: 1 });
 productSchema.index({ brand: 1, isActive: 1 });
+productSchema.index({ isActive: 1, totalSold: -1, isBestSeller: -1, createdAt: -1 });
+productSchema.index({ isActive: 1, isNewArrival: -1, createdAt: -1 });
 
 export const Product = mongoose.model('Product', productSchema);

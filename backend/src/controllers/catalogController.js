@@ -7,6 +7,7 @@ import { ensureInventoryForVariant, syncProductPriceRange } from '../services/in
 import { uploadImageBuffer } from '../services/cloudinaryService.js';
 import { buildPaginationMeta, parsePaginationParams } from '../utils/paginate.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
+import { getCached, invalidateCachePrefix, setCached } from '../utils/memoryCache.js';
 
 function slugify(text) {
   return String(text || '')
@@ -19,36 +20,55 @@ function slugify(text) {
 // --- BRANDS ---
 export const listBrands = asyncHandler(async (req, res) => {
   const includeInactive = req.query.includeInactive === 'true' && Boolean(req.admin);
+  const cacheKey = !includeInactive && !req.admin ? `catalog:brands:${req.originalUrl}` : null;
+  if (cacheKey) {
+    const cached = getCached(cacheKey);
+    if (cached) {
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      return res.json(cached);
+    }
+  }
+
   const filter = includeInactive ? {} : { isActive: true };
   if (req.query.featured === 'true') filter.isFeatured = true;
   const { hasPagination, page, limit, skip } = parsePaginationParams(req.query, 12, 100);
 
-  const [brands, total] = await Promise.all([
+  const [brands, total, counts] = await Promise.all([
     Brand.find(filter)
       .sort({ displayOrder: 1, name: 1 })
       .skip(hasPagination ? skip : 0)
       .limit(hasPagination ? limit : 0)
       .lean(),
-    hasPagination ? Brand.countDocuments(filter) : Promise.resolve(0)
-  ]);
-
-  const counts = await Product.aggregate([
-    { $match: { isActive: true } },
-    { $group: { _id: '$brand', count: { $sum: 1 } } }
+    hasPagination ? Brand.countDocuments(filter) : Promise.resolve(0),
+    Product.aggregate([
+      { $match: { isActive: true } },
+      { $group: { _id: '$brand', count: { $sum: 1 } } }
+    ])
   ]);
   const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
   const enriched = brands.map((b) => ({ ...b, productCount: countMap.get(String(b._id)) || 0 }));
 
-  if (hasPagination) {
-    return res.json({
-      success: true,
-      data: { items: enriched, pagination: buildPaginationMeta(page, limit, total) }
-    });
+  const payload = hasPagination
+    ? { success: true, data: { items: enriched, pagination: buildPaginationMeta(page, limit, total) } }
+    : { success: true, data: enriched };
+
+  if (cacheKey) {
+    setCached(cacheKey, payload, 60000);
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
   }
-  res.json({ success: true, data: enriched });
+  res.json(payload);
 });
 
 export const getBrandBySlug = asyncHandler(async (req, res) => {
+  const cacheKey = !req.admin ? `catalog:brand:${req.params.slug}` : null;
+  if (cacheKey) {
+    const cached = getCached(cacheKey);
+    if (cached) {
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      return res.json(cached);
+    }
+  }
+
   const brand = await Brand.findOne({ slug: req.params.slug, isActive: true }).lean();
   if (!brand) throw new AppError('Brand not found', 404, 'BRAND_NOT_FOUND');
 
@@ -84,12 +104,18 @@ export const getBrandBySlug = asyncHandler(async (req, res) => {
     variants: variantsByProduct.get(String(p._id)) || []
   }));
 
-  res.json({ success: true, data: { brand, products: enrichedProducts } });
+  const payload = { success: true, data: { brand, products: enrichedProducts } };
+  if (cacheKey) {
+    setCached(cacheKey, payload, 45000);
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+  }
+  res.json(payload);
 });
 
 export const createBrand = asyncHandler(async (req, res) => {
   const slug = req.body.slug ? slugify(req.body.slug) : slugify(req.body.name);
   const brand = await Brand.create({ ...req.body, slug });
+  invalidateCachePrefix('catalog:');
   await recordAuditLog({
     req,
     action: 'CREATE_BRAND',
@@ -105,6 +131,7 @@ export const updateBrand = asyncHandler(async (req, res) => {
   if (updates.slug) updates.slug = slugify(updates.slug);
   const brand = await Brand.findByIdAndUpdate(req.params.id, updates, { new: true });
   if (!brand) throw new AppError('Brand not found', 404, 'BRAND_NOT_FOUND');
+  invalidateCachePrefix('catalog:');
   await recordAuditLog({
     req,
     action: 'UPDATE_BRAND',
@@ -126,6 +153,7 @@ export const deleteBrand = asyncHandler(async (req, res) => {
     brand.isActive = false;
     await brand.save();
   }
+  invalidateCachePrefix('catalog:');
 
   await recordAuditLog({
     req,
@@ -143,25 +171,42 @@ export const deleteBrand = asyncHandler(async (req, res) => {
 
 // --- CATEGORIES ---
 export const listCategories = asyncHandler(async (req, res) => {
+  const cacheKey = !req.admin ? `catalog:categories:${req.originalUrl}` : null;
+  if (cacheKey) {
+    const cached = getCached(cacheKey);
+    if (cached) {
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      return res.json(cached);
+    }
+  }
+
   const { hasPagination, page, limit, skip } = parsePaginationParams(req.query, 12, 100);
   const filter = { isActive: true };
+  let payload;
   if (hasPagination) {
     const [categories, total] = await Promise.all([
       Category.find(filter).sort({ displayOrder: 1, name: 1 }).skip(skip).limit(limit).lean(),
       Category.countDocuments(filter)
     ]);
-    return res.json({
+    payload = {
       success: true,
       data: { items: categories, pagination: buildPaginationMeta(page, limit, total) }
-    });
+    };
+  } else {
+    const categories = await Category.find(filter).sort({ displayOrder: 1, name: 1 }).lean();
+    payload = { success: true, data: categories };
   }
-  const categories = await Category.find(filter).sort({ displayOrder: 1, name: 1 }).lean();
-  res.json({ success: true, data: categories });
+  if (cacheKey) {
+    setCached(cacheKey, payload, 60000);
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+  }
+  res.json(payload);
 });
 
 export const createCategory = asyncHandler(async (req, res) => {
   const slug = req.body.slug ? slugify(req.body.slug) : slugify(req.body.name);
   const category = await Category.create({ ...req.body, slug });
+  invalidateCachePrefix('catalog:');
   await recordAuditLog({
     req,
     action: 'CREATE_CATEGORY',
@@ -178,6 +223,7 @@ export const updateCategory = asyncHandler(async (req, res) => {
   else if (updates.name) updates.slug = slugify(updates.name);
   const category = await Category.findByIdAndUpdate(req.params.id, updates, { new: true });
   if (!category) throw new AppError('Category not found', 404, 'CATEGORY_NOT_FOUND');
+  invalidateCachePrefix('catalog:');
   await recordAuditLog({
     req,
     action: 'UPDATE_CATEGORY',
@@ -199,6 +245,7 @@ export const deleteCategory = asyncHandler(async (req, res) => {
     category.isActive = false;
     await category.save();
   }
+  invalidateCachePrefix('catalog:');
 
   await recordAuditLog({
     req,
@@ -236,6 +283,14 @@ export const listProducts = asyncHandler(async (req, res) => {
   } = req.query;
 
   const isAdmin = Boolean(req.admin);
+  const cacheKey = !isAdmin ? `catalog:products:${req.originalUrl}` : null;
+  if (cacheKey) {
+    const cached = getCached(cacheKey);
+    if (cached) {
+      res.set('Cache-Control', 'public, max-age=20, stale-while-revalidate=90');
+      return res.json(cached);
+    }
+  }
   const filter = includeInactive === 'true' && isAdmin ? {} : { isActive: true };
 
   if (brand) {
@@ -364,7 +419,7 @@ export const listProducts = asyncHandler(async (req, res) => {
     variants: variantsByProduct.get(String(p._id)) || []
   }));
 
-  res.json({
+  const payload = {
     success: true,
     data: {
       items,
@@ -375,13 +430,24 @@ export const listProducts = asyncHandler(async (req, res) => {
         totalPages: Math.ceil(total / limitNum)
       }
     }
-  });
+  };
+  if (cacheKey) {
+    setCached(cacheKey, payload, 20000);
+    res.set('Cache-Control', 'public, max-age=20, stale-while-revalidate=90');
+  }
+  res.json(payload);
 });
 
 export const searchSuggestions = asyncHandler(async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (q.length < 2) {
     return res.json({ success: true, data: { brands: [], products: [] } });
+  }
+  const cacheKey = `catalog:suggest:${q.toLowerCase()}`;
+  const cached = getCached(cacheKey);
+  if (cached) {
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=90');
+    return res.json(cached);
   }
   const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const [brands, products] = await Promise.all([
@@ -395,11 +461,22 @@ export const searchSuggestions = asyncHandler(async (req, res) => {
       .limit(6)
       .lean()
   ]);
-  res.json({ success: true, data: { brands, products } });
+  const payload = { success: true, data: { brands, products } };
+  setCached(cacheKey, payload, 30000);
+  res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=90');
+  res.json(payload);
 });
 
 export const getProductBySlug = asyncHandler(async (req, res) => {
   const isAdmin = Boolean(req.admin);
+  const cacheKey = !isAdmin ? `catalog:product:${req.params.slug}` : null;
+  if (cacheKey) {
+    const cached = getCached(cacheKey);
+    if (cached) {
+      res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+      return res.json(cached);
+    }
+  }
   const filter = mongoose.Types.ObjectId.isValid(req.params.slug)
     ? { _id: req.params.slug }
     : { slug: req.params.slug };
@@ -471,7 +548,7 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
     ...(isAdmin ? { purchasePrice: v.purchasePrice, lowStockThreshold: v.lowStockThreshold } : {})
   }));
 
-  res.json({
+  const payload = {
     success: true,
     data: {
       product,
@@ -480,7 +557,12 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
       relatedProducts: relatedProducts.map((p) => ({ ...p, variants: relVarMap.get(String(p._id)) || [] })),
       frequentlyBoughtTogether: frequentlyBought.map((p) => ({ ...p, variants: relVarMap.get(String(p._id)) || [] }))
     }
-  });
+  };
+  if (cacheKey) {
+    setCached(cacheKey, payload, 30000);
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+  }
+  res.json(payload);
 });
 
 export const createProduct = asyncHandler(async (req, res) => {
@@ -538,6 +620,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
   if (updates.slug) updates.slug = slugify(updates.slug);
   const product = await Product.findByIdAndUpdate(req.params.id, updates, { new: true });
   if (!product) throw new AppError('Product not found', 404, 'PRODUCT_NOT_FOUND');
+  invalidateCachePrefix('catalog:');
 
   await recordAuditLog({
     req,
@@ -581,6 +664,7 @@ export const deleteProduct = asyncHandler(async (req, res) => {
     success: true,
     message: orderRefs === 0 ? 'Product deleted permanently' : 'Product archived (existing order records preserved)'
   });
+  invalidateCachePrefix('catalog:');
 });
 
 // --- VARIANTS ---
@@ -750,6 +834,7 @@ export const createReview = asyncHandler(async (req, res) => {
     link: '/astar-portal/reviews',
     metadata: { productId: String(product._id), rating: req.body.rating, reviewId: String(review._id) }
   });
+  invalidateCachePrefix('catalog:product:');
 
   res.status(201).json({ success: true, data: review });
 });
@@ -790,6 +875,7 @@ export const moderateReview = asyncHandler(async (req, res) => {
     averageRating: stats[0] ? Number(stats[0].avg.toFixed(1)) : 0,
     reviewCount: stats[0] ? stats[0].count : 0
   });
+  invalidateCachePrefix('catalog:');
 
   res.json({ success: true, data: review });
 });

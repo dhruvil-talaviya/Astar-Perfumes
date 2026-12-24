@@ -1,4 +1,5 @@
 import { TaxSetting } from '../models/index.js';
+import { getCached, setCached } from '../utils/memoryCache.js';
 
 export function round2(val) {
   return Math.round((Number(val || 0) + Number.EPSILON) * 100) / 100;
@@ -20,13 +21,20 @@ export const DEFAULT_TAX_CONFIG = {
 };
 
 export async function getActiveTaxSetting() {
+  const cached = getCached('settings:tax');
+  if (cached) return cached;
+
   const doc = await TaxSetting.findOne({ isDefault: true }).lean();
-  if (!doc) return { ...DEFAULT_TAX_CONFIG };
-  return {
-    ...DEFAULT_TAX_CONFIG,
-    ...doc,
-    gstEnabled: doc.gstEnabled !== false
-  };
+  if (!doc) return setCached('settings:tax', { ...DEFAULT_TAX_CONFIG }, 60000);
+  return setCached(
+    'settings:tax',
+    {
+      ...DEFAULT_TAX_CONFIG,
+      ...doc,
+      gstEnabled: doc.gstEnabled !== false
+    },
+    60000
+  );
 }
 
 /**

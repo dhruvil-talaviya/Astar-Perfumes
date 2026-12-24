@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  compress: true,
   turbopack: {
     root: path.resolve('.')
   },
@@ -11,9 +12,11 @@ const nextConfig: NextConfig = {
   images: {
     dangerouslyAllowSVG: true,
     formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 86400,
     remotePatterns: [
       { protocol: 'https', hostname: 'res.cloudinary.com' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'astarperfume.in' },
       { protocol: 'http', hostname: 'localhost' }
     ]
   },

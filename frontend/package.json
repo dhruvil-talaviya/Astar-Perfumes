@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.25",
-    "axios": "^1.8.4",
     "lucide-react": "^1.0.0",
     "motion": "^12.6.3",
     "next": "^16.0.0",

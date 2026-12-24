@@ -195,6 +195,10 @@ export function ProductDetailClient({
                     <img
                       src={imgUrl}
                       alt={`${product.name} view ${idx + 1}`}
+                      width={120}
+                      height={150}
+                      loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         e.currentTarget.src = '/images/perfumes/dada-noir.svg';
                       }}
@@ -220,7 +224,7 @@ export function ProductDetailClient({
           <div className="flex items-center justify-between gap-4">
             <Link
               href={`/brands/${product.brand?.slug}`}
-              className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold hover:underline"
+              className="text-xs uppercase tracking-[0.25em] text-[#8A6A34] font-semibold hover:underline"
             >
               {product.brand?.name}
             </Link>

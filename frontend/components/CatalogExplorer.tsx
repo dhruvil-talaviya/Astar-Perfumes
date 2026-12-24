@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Filter, SlidersHorizontal, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import type { Brand, Product } from '@/types';
@@ -16,6 +16,10 @@ interface CatalogExplorerProps {
   presetNewArrival?: boolean;
   presetBrandSlug?: string;
   initialSearch?: string;
+  initialProducts?: Product[];
+  initialBrands?: Brand[];
+  initialTotal?: number;
+  initialTotalPages?: number;
 }
 
 const SIZES = ['30ml', '50ml', '100ml', '200ml'];
@@ -28,12 +32,18 @@ export function CatalogExplorer({
   presetBestSeller,
   presetNewArrival,
   presetBrandSlug,
-  initialSearch = ''
+  initialSearch = '',
+  initialProducts,
+  initialBrands,
+  initialTotal,
+  initialTotalPages
 }: CatalogExplorerProps) {
   const { recentlyViewed } = useStore();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [brands, setBrands] = useState<Brand[]>([]);
-  const [loading, setLoading] = useState(true);
+  const hasHydratedData = Array.isArray(initialProducts) && initialProducts.length > 0;
+  const skipInitialFetch = useRef(hasHydratedData);
+  const [products, setProducts] = useState<Product[]>(initialProducts || []);
+  const [brands, setBrands] = useState<Brand[]>(initialBrands || []);
+  const [loading, setLoading] = useState(!hasHydratedData);
   const [loadError, setLoadError] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -43,24 +53,38 @@ export function CatalogExplorer({
   const [selectedSize, setSelectedSize] = useState('');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [debouncedMinPrice, setDebouncedMinPrice] = useState('');
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState('');
   const [inStockOnly, setInStockOnly] = useState(false);
   const [discountOnly, setDiscountOnly] = useState(false);
   const [newArrivalsOnly, setNewArrivalsOnly] = useState(Boolean(presetNewArrival));
   const [sort, setSort] = useState('popular');
   const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(initialTotalPages || 1);
+  const [total, setTotal] = useState(initialTotal ?? (initialProducts?.length || 0));
 
   useEffect(() => {
     setSearch(initialSearch);
+    setDebouncedSearch(initialSearch);
   }, [initialSearch]);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setDebouncedMinPrice(minPrice);
+      setDebouncedMaxPrice(maxPrice);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, minPrice, maxPrice]);
+
+  useEffect(() => {
+    if (initialBrands && initialBrands.length > 0) return;
     apiFetch<{ data: Brand[] }>('/brands')
       .then((res) => setBrands(res.data || []))
       .catch(() => {});
-  }, []);
+  }, [initialBrands]);
 
   const loadProducts = useCallback(async () => {
     try {
@@ -71,13 +95,13 @@ export function CatalogExplorer({
       if (selectedGender) params.set('gender', selectedGender);
       if (selectedFamily) params.set('fragranceFamily', selectedFamily);
       if (selectedSize) params.set('size', selectedSize);
-      if (minPrice) params.set('minPrice', minPrice);
-      if (maxPrice) params.set('maxPrice', maxPrice);
+      if (debouncedMinPrice) params.set('minPrice', debouncedMinPrice);
+      if (debouncedMaxPrice) params.set('maxPrice', debouncedMaxPrice);
       if (inStockOnly) params.set('inStock', 'true');
       if (discountOnly) params.set('hasDiscount', 'true');
       if (presetBestSeller) params.set('isBestSeller', 'true');
       if (presetNewArrival || newArrivalsOnly) params.set('isNewArrival', 'true');
-      if (search.trim()) params.set('search', search.trim());
+      if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
       params.set('sort', sort);
       params.set('page', String(page));
       params.set('limit', '12');
@@ -100,19 +124,23 @@ export function CatalogExplorer({
     selectedGender,
     selectedFamily,
     selectedSize,
-    minPrice,
-    maxPrice,
+    debouncedMinPrice,
+    debouncedMaxPrice,
     inStockOnly,
     discountOnly,
     presetBestSeller,
     presetNewArrival,
     newArrivalsOnly,
-    search,
+    debouncedSearch,
     sort,
     page
   ]);
 
   useEffect(() => {
+    if (skipInitialFetch.current) {
+      skipInitialFetch.current = false;
+      return;
+    }
     loadProducts();
   }, [loadProducts]);
 
@@ -304,9 +332,9 @@ export function CatalogExplorer({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
       <div className="border-b border-[#E9DFD0] pb-5 sm:pb-6 mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#C6A46A] font-medium mb-1">ASTAR PERFUME • COLLECTION</p>
+          <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1">ASTAR PERFUME • COLLECTION</p>
           <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal text-[#111111]">{title}</h1>
-          {subtitle && <p className="text-xs sm:text-sm text-[#777777] mt-1.5">{subtitle}</p>}
+          {subtitle && <p className="text-xs sm:text-sm text-[#5E5E5E] mt-1.5">{subtitle}</p>}
           {!presetNewArrival && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
@@ -328,7 +356,7 @@ export function CatalogExplorer({
         </div>
 
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 sm:gap-3 w-full md:w-auto">
-          <span className="text-xs text-[#777777]">{total} fragrances</span>
+          <span className="text-xs text-[#5E5E5E]">{total} fragrances</span>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
@@ -365,10 +393,19 @@ export function CatalogExplorer({
         </aside>
 
         <div className="lg:col-span-3">
+          <h2 className="sr-only">Fragrance Catalogue</h2>
           {loading ? (
-            <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
+            <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6" aria-busy="true" aria-label="Loading fragrances">
               {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="bg-white border border-[#E9DFD0] rounded-2xl h-72 sm:h-96 animate-pulse" />
+                <div key={idx} className="bg-white border border-[#E8E3DA] rounded-xl sm:rounded-2xl overflow-hidden animate-pulse">
+                  <div className="aspect-[4/5] bg-[#EAE5DC]" />
+                  <div className="p-3 sm:p-4 space-y-2.5">
+                    <div className="h-2.5 w-20 bg-[#EAE5DC] rounded" />
+                    <div className="h-4 w-4/5 bg-[#EAE5DC] rounded" />
+                    <div className="h-3 w-2/3 bg-[#EAE5DC] rounded" />
+                    <div className="h-9 w-full bg-[#EAE5DC] rounded-lg mt-2" />
+                  </div>
+                </div>
               ))}
             </div>
           ) : loadError ? (
@@ -400,8 +437,8 @@ export function CatalogExplorer({
           ) : (
             <>
               <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
-                {products.map((product) => (
-                  <ProductCard key={product._id} product={product} />
+                {products.map((product, idx) => (
+                  <ProductCard key={product._id} product={product} priority={idx < 4} />
                 ))}
               </div>
 

@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
@@ -47,6 +48,7 @@ export function createApp() {
   // Webhooks mounted before express.json() so Razorpay receives raw buffer
   app.use('/api/v1/webhooks', webhookRoutes);
 
+  app.use(compression({ threshold: 1024 }));
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
   app.use(cookieParser());

@@ -118,6 +118,8 @@ export function Header() {
               <img
                 src={websiteSettings.logoDarkUrl || '/brand/astar-logo.svg'}
                 alt={websiteSettings.storeName || 'ASTAR PERFUME'}
+                width={120}
+                height={48}
                 className="h-9 sm:h-12 w-auto transition-opacity duration-300"
               />
             </Link>

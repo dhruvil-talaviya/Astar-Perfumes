@@ -8,7 +8,7 @@ import { formatINR } from '@/lib/format';
 import { useStore } from '@/context/StoreContext';
 import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const { addToCart, compareList, toggleCompare } = useStore();
   const variants = product.variants || [];
   const defaultIdx = Math.max(0, variants.findIndex((v) => v.stockQuantity > 0));
@@ -43,7 +43,11 @@ export function ProductCard({ product }: { product: Product }) {
             <img
               src={imageUrl}
               alt={product.name}
-              loading="lazy"
+              width={400}
+              height={500}
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
+              decoding="async"
               onError={(e) => {
                 e.currentTarget.src = '/images/perfumes/dada-noir.svg';
               }}
@@ -93,11 +97,11 @@ export function ProductCard({ product }: { product: Product }) {
           <div className="flex items-center justify-between gap-1.5 mb-1">
             <Link
               href={`/brands/${product.brand?.slug || ''}`}
-              className="font-label text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#C6A46A] font-medium hover:underline truncate"
+              className="font-label text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#8A6A34] font-semibold hover:underline truncate"
             >
               {product.brand?.name || 'ASTAR'}
             </Link>
-            <span className="hidden sm:inline font-label text-[10px] uppercase tracking-[0.12em] text-[#777777] shrink-0">
+            <span className="hidden sm:inline font-label text-[10px] uppercase tracking-[0.12em] text-[#5E5E5E] shrink-0">
               {product.gender} • {product.fragranceFamily}
             </span>
           </div>
@@ -110,7 +114,7 @@ export function ProductCard({ product }: { product: Product }) {
 
           {/* Fragrance Notes Line */}
           {notesPreview && (
-            <p className="text-[11px] sm:text-xs text-[#777777] line-clamp-1 mt-0.5 sm:mt-1">
+            <p className="text-[11px] sm:text-xs text-[#5E5E5E] line-clamp-1 mt-0.5 sm:mt-1">
               <span className="hidden sm:inline font-label text-[10px] uppercase tracking-wider text-[#111111]/70 mr-1">
                 Notes:
               </span>
@@ -147,14 +151,14 @@ export function ProductCard({ product }: { product: Product }) {
             <div className="flex flex-wrap items-baseline gap-1.5">
               <span className="text-sm sm:text-base font-medium text-[#111111]">{formatINR(selected.sellingPrice)}</span>
               {selected.mrp > selected.sellingPrice && (
-                <span className="text-[10px] sm:text-xs text-[#777777] line-through">{formatINR(selected.mrp)}</span>
+                <span className="text-[10px] sm:text-xs text-[#5E5E5E] line-through">{formatINR(selected.mrp)}</span>
               )}
             </div>
           ) : (
-            <span className="text-xs text-[#777777]">Unavailable</span>
+            <span className="text-xs text-[#5E5E5E]">Unavailable</span>
           )}
           {selected && selected.stockQuantity <= 5 && selected.stockQuantity > 0 && (
-            <p className="font-label text-[9px] sm:text-[10px] text-[#9E7E49] mt-0.5">Only {selected.stockQuantity} left</p>
+            <p className="font-label text-[9px] sm:text-[10px] text-[#8A6A34] font-medium mt-0.5">Only {selected.stockQuantity} left</p>
           )}
         </div>
 

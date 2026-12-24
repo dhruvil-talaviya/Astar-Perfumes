@@ -21,6 +21,7 @@ import { escapeHtml, getDailyEmailUsage, retryFailedEmailJob, sendEmail } from '
 import { buildPaginationMeta, parsePaginationParams } from '../utils/paginate.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
 import { round2 } from '../services/taxService.js';
+import { getCached, invalidateCachePrefix, setCached } from '../utils/memoryCache.js';
 
 // --- COUPONS ---
 function buildCouponFilter(query = {}) {
@@ -292,6 +293,7 @@ export const updateTaxSettings = asyncHandler(async (req, res) => {
     payload,
     { upsert: true, new: true }
   );
+  invalidateCachePrefix('settings:');
   await recordAuditLog({
     req,
     action: 'UPDATE_TAX_SETTINGS',
@@ -303,8 +305,22 @@ export const updateTaxSettings = asyncHandler(async (req, res) => {
 });
 
 export const getSettingByKey = asyncHandler(async (req, res) => {
+  const isPublicRoute = req.originalUrl?.includes('/settings/public/');
+  const cacheKey = isPublicRoute ? `settings:public:${req.params.key}` : null;
+  if (cacheKey) {
+    const cached = getCached(cacheKey);
+    if (cached) {
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
+      return res.json(cached);
+    }
+  }
   const doc = await Setting.findOne({ key: req.params.key }).lean();
-  res.json({ success: true, data: doc?.value || {} });
+  const payload = { success: true, data: doc?.value || {} };
+  if (cacheKey) {
+    setCached(cacheKey, payload, 60000);
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
+  }
+  res.json(payload);
 });
 
 export const upsertSettingByKey = asyncHandler(async (req, res) => {
@@ -313,6 +329,7 @@ export const upsertSettingByKey = asyncHandler(async (req, res) => {
     { key: req.params.key, value: req.body, updatedBy: req.user._id },
     { upsert: true, new: true }
   );
+  invalidateCachePrefix('settings:');
   await recordAuditLog({
     req,
     action: 'UPDATE_SETTING',

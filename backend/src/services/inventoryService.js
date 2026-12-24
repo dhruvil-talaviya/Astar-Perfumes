@@ -1,5 +1,6 @@
 import { Inventory, ProductVariant, StockMovement, Product } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
+import { invalidateCachePrefix } from '../utils/memoryCache.js';
 
 export async function ensureInventoryForVariant(variant) {
   let inv = await Inventory.findOne({ variant: variant._id });
@@ -25,6 +26,7 @@ export async function syncProductPriceRange(productId) {
     minPrice: Math.min(...prices),
     maxPrice: Math.max(...prices)
   });
+  invalidateCachePrefix('catalog:');
 }
 
 /**
@@ -76,6 +78,7 @@ export async function adjustVariantStock({
   const newStock = updatedInv.quantityOnHand;
 
   await ProductVariant.findByIdAndUpdate(variantId, { $set: { stockQuantity: newStock } });
+  invalidateCachePrefix('catalog:');
 
   const movement = await StockMovement.create({
     product: variant.product,

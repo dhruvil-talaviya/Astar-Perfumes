@@ -4,17 +4,17 @@ import { DEFAULT_HERO_SLIDES, normalizeHeroSlides } from '@/lib/heroSlides';
 import { DEFAULT_WEBSITE_SETTINGS, normalizeWebsiteSettings } from '@/lib/websiteSettings';
 import type { Brand, Product } from '@/types';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
 
 async function getHomeData() {
   try {
     const [brandsRes, bestRes, newRes, websiteRes] = await Promise.all([
-      fetch(`${API_URL}/brands?featured=true`, { next: { revalidate: 60 } }),
-      fetch(`${API_URL}/products?isBestSeller=true&limit=4`, { next: { revalidate: 60 } }),
-      fetch(`${API_URL}/products?isNewArrival=true&limit=4`, { next: { revalidate: 60 } }),
-      fetch(`${API_URL}/ops/settings/public/website`, { cache: 'no-store' })
+      fetch(`${API_URL}/brands?featured=true`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(3500) }),
+      fetch(`${API_URL}/products?isBestSeller=true&limit=4`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(3500) }),
+      fetch(`${API_URL}/products?isNewArrival=true&limit=4`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(3500) }),
+      fetch(`${API_URL}/ops/settings/public/website`, { next: { revalidate: 30 }, signal: AbortSignal.timeout(3500) })
     ]);
 
     const brandsJson = brandsRes.ok ? await brandsRes.json() : { data: [] };
