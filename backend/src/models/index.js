@@ -29,3 +29,4 @@ export { EmailQuota } from './EmailQuota.js';
 export { AuditLog } from './AuditLog.js';
 export { Setting } from './Setting.js';
 export { NewsletterSubscriber } from './NewsletterSubscriber.js';
+export { AdminPushSubscription, ADMIN_PUSH_CATEGORIES } from './AdminPushSubscription.js';

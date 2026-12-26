@@ -30,6 +30,7 @@
     "nodemailer": "^11.1.0",
     "pdfkit": "^0.16.0",
     "razorpay": "^2.9.6",
+    "web-push": "^4.0.0",
     "winston": "^3.17.0",
     "zod": "^4.6.7"
   },

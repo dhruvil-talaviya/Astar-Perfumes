@@ -1,5 +1,6 @@
 import {
   Address,
+  AdminPushSubscription,
   AdminUser,
   AuditLog,
   Complaint,
@@ -23,6 +24,11 @@ import { buildPaginationMeta, parsePaginationParams } from '../utils/paginate.js
 import { emitAdminNotification } from '../services/adminNotificationService.js';
 import { round2 } from '../services/taxService.js';
 import { getCached, invalidateCachePrefix, setCached } from '../utils/memoryCache.js';
+import {
+  getPublicVapidKey,
+  sanitizePushCategories,
+  sendAdminTestPush
+} from '../services/webPushService.js';
 
 // --- COUPONS ---
 function buildCouponFilter(query = {}) {
@@ -726,4 +732,137 @@ export const deleteContactMessageAdmin = asyncHandler(async (req, res) => {
     summary: `Deleted contact inquiry ${doc.ticketNumber}`
   });
   res.json({ success: true, data: doc });
+});
+
+// --- ADMIN MOBILE / WEB PUSH NOTIFICATIONS ---
+export const getAdminPushStatus = asyncHandler(async (req, res) => {
+  const currentEndpoint = String(req.query.endpoint || '').trim();
+  const [publicKey, myDevices, totalActiveDevices] = await Promise.all([
+    getPublicVapidKey(),
+    AdminPushSubscription.find({ adminUser: req.user._id, isActive: true })
+      .select('endpoint deviceLabel userAgent categories isActive lastSuccessAt lastError createdAt updatedAt')
+      .sort({ updatedAt: -1 })
+      .lean(),
+    AdminPushSubscription.countDocuments({ isActive: true })
+  ]);
+
+  const currentDevice = currentEndpoint ? myDevices.find((d) => d.endpoint === currentEndpoint) || null : null;
+
+  res.json({
+    success: true,
+    data: {
+      publicKey,
+      devices: myDevices,
+      currentDevice,
+      isCurrentDeviceSubscribed: Boolean(currentDevice),
+      totalActiveDevices
+    }
+  });
+});
+
+export const subscribeAdminPush = asyncHandler(async (req, res) => {
+  const { subscription, deviceLabel, categories } = req.body || {};
+  const endpoint = String(subscription?.endpoint || '').trim();
+  const p256dh = String(subscription?.keys?.p256dh || '').trim();
+  const auth = String(subscription?.keys?.auth || '').trim();
+
+  if (!/^https:\/\/.+/i.test(endpoint) || !p256dh || !auth) {
+    throw new AppError('Valid HTTPS push subscription endpoint and encryption keys are required', 400, 'INVALID_PUSH_SUBSCRIPTION');
+  }
+
+  const cleanCategories = sanitizePushCategories(categories);
+  const cleanLabel = String(deviceLabel || 'Admin Phone / Browser').trim().slice(0, 120) || 'Admin Device';
+  const userAgent = String(req.headers['user-agent'] || '').trim().slice(0, 300);
+
+  const doc = await AdminPushSubscription.findOneAndUpdate(
+    { adminUser: req.user._id, endpoint },
+    {
+      $set: {
+        adminUser: req.user._id,
+        endpoint,
+        keys: { p256dh, auth },
+        deviceLabel: cleanLabel,
+        userAgent,
+        categories: cleanCategories,
+        isActive: true,
+        lastError: ''
+      }
+    },
+    { upsert: true, new: true }
+  )
+    .select('endpoint deviceLabel categories isActive lastSuccessAt lastError createdAt updatedAt')
+    .lean();
+
+  await recordAuditLog({
+    req,
+    action: 'ENABLE_ADMIN_PUSH',
+    resourceType: 'AdminPushSubscription',
+    resourceId: doc._id,
+    summary: `Enabled mobile/browser order alerts on "${cleanLabel}" (${cleanCategories.join(', ')})`
+  });
+
+  res.status(201).json({ success: true, data: doc });
+});
+
+export const updateAdminPushPreferences = asyncHandler(async (req, res) => {
+  const { endpoint, categories, deviceLabel } = req.body || {};
+  const cleanEndpoint = String(endpoint || '').trim();
+  if (!cleanEndpoint) {
+    throw new AppError('Subscription endpoint is required', 400, 'INVALID_PUSH_ENDPOINT');
+  }
+
+  const updates = {};
+  if (Array.isArray(categories)) {
+    updates.categories = sanitizePushCategories(categories);
+  }
+  if (typeof deviceLabel === 'string' && deviceLabel.trim()) {
+    updates.deviceLabel = deviceLabel.trim().slice(0, 120);
+  }
+
+  const doc = await AdminPushSubscription.findOneAndUpdate(
+    { adminUser: req.user._id, endpoint: cleanEndpoint, isActive: true },
+    { $set: updates },
+    { new: true }
+  )
+    .select('endpoint deviceLabel categories isActive lastSuccessAt lastError createdAt updatedAt')
+    .lean();
+
+  if (!doc) {
+    throw new AppError('Active push subscription not found for this device', 404, 'PUSH_SUBSCRIPTION_NOT_FOUND');
+  }
+
+  res.json({ success: true, data: doc });
+});
+
+export const unsubscribeAdminPush = asyncHandler(async (req, res) => {
+  const endpoint = String(req.body?.endpoint || req.query?.endpoint || '').trim();
+  if (!endpoint) {
+    throw new AppError('Subscription endpoint is required to disable device alerts', 400, 'INVALID_PUSH_ENDPOINT');
+  }
+
+  const removed = await AdminPushSubscription.findOneAndDelete({
+    adminUser: req.user._id,
+    endpoint
+  }).lean();
+
+  if (removed) {
+    await recordAuditLog({
+      req,
+      action: 'DISABLE_ADMIN_PUSH',
+      resourceType: 'AdminPushSubscription',
+      resourceId: removed._id,
+      summary: `Disabled mobile/browser order alerts on "${removed.deviceLabel}"`
+    });
+  }
+
+  res.json({ success: true, data: { removed: Boolean(removed) } });
+});
+
+export const sendAdminPushTest = asyncHandler(async (req, res) => {
+  const endpoint = String(req.body?.endpoint || '').trim();
+  const result = await sendAdminTestPush(req.user._id, endpoint);
+  if (result.totalDevices === 0) {
+    throw new AppError('Enable mobile alerts on this device first before sending a test notification', 400, 'PUSH_SUBSCRIPTION_MISSING');
+  }
+  res.json({ success: true, data: result });
 });

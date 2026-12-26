@@ -51,4 +51,10 @@ router.post('/notifications/read-all', authenticateAdmin, opsCtrl.markAllNotific
 router.get('/email-jobs', authenticateAdmin, opsCtrl.listEmailJobsAdmin);
 router.post('/email-jobs/:id/retry', authenticateAdmin, opsCtrl.retryEmailJobAdmin);
 
+router.get('/push/status', authenticateAdmin, opsCtrl.getAdminPushStatus);
+router.post('/push/subscribe', authenticateAdmin, opsCtrl.subscribeAdminPush);
+router.patch('/push/preferences', authenticateAdmin, opsCtrl.updateAdminPushPreferences);
+router.post('/push/unsubscribe', authenticateAdmin, opsCtrl.unsubscribeAdminPush);
+router.post('/push/test', authenticateAdmin, opsCtrl.sendAdminPushTest);
+
 export default router;

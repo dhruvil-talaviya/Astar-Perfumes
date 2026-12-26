@@ -33,6 +33,9 @@ const { finalizePaidOrder, reconcileExpiredOrderIfNeeded, reconcileExpiredPendin
   '../src/controllers/checkoutController.js'
 );
 const { executeRazorpayRequest } = await import('../src/services/razorpayService.js');
+const { emitAdminNotification } = await import('../src/services/adminNotificationService.js');
+const { setWebPushTransportForTests } = await import('../src/services/webPushService.js');
+const { AdminPushSubscription } = await import('../src/models/index.js');
 const { errorHandler } = await import('../src/middleware/errorHandler.js');
 
 let mongod;
@@ -2173,5 +2176,175 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(slipRes.status).toBe(400);
     expect(slipRes.body.code).toBe('PACKSLIP_NOT_AVAILABLE');
+  });
+
+  it('restricts mobile Web Push alerts strictly to admin accounts, pushes new orders & payments, prunes 410 endpoints, and supports unsubscribe', async () => {
+    const mockEndpoint = 'https://fcm.googleapis.com/fcm/send/admin-phone-test-token-1';
+    const staleEndpoint = 'https://fcm.googleapis.com/fcm/send/admin-phone-stale-410';
+
+    // 1. Customer accounts cannot access any admin push endpoint
+    const custStatusRes = await request(app)
+      .get('/api/v1/ops/push/status')
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect([401, 403]).toContain(custStatusRes.status);
+
+    const custSubRes = await request(app)
+      .post('/api/v1/ops/push/subscribe')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        subscription: {
+          endpoint: mockEndpoint,
+          keys: { p256dh: 'BTestP256DHKeyValue123456', auth: 'TestAuthSecret12' }
+        }
+      });
+    expect([401, 403]).toContain(custSubRes.status);
+
+    const custTestRes = await request(app)
+      .post('/api/v1/ops/push/test')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({});
+    expect([401, 403]).toContain(custTestRes.status);
+
+    // 2. Admin retrieves persistent public VAPID key (never exposing privateKey)
+    const statusRes = await request(app)
+      .get('/api/v1/ops/push/status')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(statusRes.status).toBe(200);
+    expect(typeof statusRes.body.data.publicKey).toBe('string');
+    expect(statusRes.body.data.publicKey.length).toBeGreaterThan(20);
+    expect(statusRes.body.data.privateKey).toBeUndefined();
+
+    // 3. Invalid non-HTTPS endpoint rejected
+    const badSubRes = await request(app)
+      .post('/api/v1/ops/push/subscribe')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        subscription: {
+          endpoint: 'http://localhost:9999/insecure',
+          keys: { p256dh: 'abc', auth: 'def' }
+        }
+      });
+    expect(badSubRes.status).toBe(400);
+
+    // 4. Admin subscribes primary device + stale device
+    const subRes = await request(app)
+      .post('/api/v1/ops/push/subscribe')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        subscription: {
+          endpoint: mockEndpoint,
+          keys: { p256dh: 'BTestP256DHKeyValue123456', auth: 'TestAuthSecret12' }
+        },
+        deviceLabel: 'Admin iPhone 16',
+        categories: ['order', 'payment']
+      });
+    expect(subRes.status).toBe(201);
+    expect(subRes.body.data.deviceLabel).toBe('Admin iPhone 16');
+    expect(subRes.body.data.categories).toEqual(['order', 'payment']);
+
+    await request(app)
+      .post('/api/v1/ops/push/subscribe')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        subscription: {
+          endpoint: staleEndpoint,
+          keys: { p256dh: 'BStaleP256DHKeyValue123', auth: 'StaleAuth12' }
+        },
+        deviceLabel: 'Old Phone',
+        categories: ['order']
+      });
+
+    const delivered = [];
+    setWebPushTransportForTests({
+      async sendNotification(sub, rawPayload, options) {
+        if (sub.endpoint === staleEndpoint) {
+          const err = new Error('Subscription expired');
+          err.statusCode = 410;
+          throw err;
+        }
+        delivered.push({
+          endpoint: sub.endpoint,
+          payload: JSON.parse(rawPayload),
+          options
+        });
+        return { statusCode: 201 };
+      }
+    });
+
+    try {
+      // 5. New Order triggers push notification with order details & prunes 410 stale endpoint
+      await emitAdminNotification({
+        category: 'order',
+        title: 'New Order Received: AST-PUSH-101',
+        message: 'Aarav Patel placed an order worth ₹1,699.',
+        link: '/astar-portal/orders',
+        metadata: { orderNumber: 'AST-PUSH-101' }
+      });
+
+      expect(delivered).toHaveLength(1);
+      expect(delivered[0].endpoint).toBe(mockEndpoint);
+      expect(delivered[0].payload.title).toBe('New Order Received: AST-PUSH-101');
+      expect(delivered[0].payload.url).toBe('/astar-portal/orders');
+      expect(delivered[0].payload.icon).toBe('/brand/favicon-192x192.png');
+
+      // Stale 410 device must have been pruned from DB automatically
+      const staleStillExists = await AdminPushSubscription.findOne({ endpoint: staleEndpoint }).lean();
+      expect(staleStillExists).toBeNull();
+
+      // 6. Failed payments must NOT send a push notification
+      await emitAdminNotification({
+        category: 'payment',
+        title: 'Payment Failed: AST-PUSH-102',
+        message: 'Customer cancelled Razorpay checkout.',
+        link: '/astar-portal/orders',
+        metadata: { orderNumber: 'AST-PUSH-102' }
+      });
+      expect(delivered).toHaveLength(1);
+
+      // 7. Confirmed payment DOES send a push notification
+      await emitAdminNotification({
+        category: 'payment',
+        title: 'Payment Confirmed: AST-PUSH-103',
+        message: 'Paid ₹1,699 via upi.',
+        link: '/astar-portal/orders',
+        metadata: { orderNumber: 'AST-PUSH-103' }
+      });
+      expect(delivered).toHaveLength(2);
+
+      // 8. Admin Test Alert endpoint works
+      const testPushRes = await request(app)
+        .post('/api/v1/ops/push/test')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ endpoint: mockEndpoint });
+      expect(testPushRes.status).toBe(200);
+      expect(testPushRes.body.data.sentCount).toBe(1);
+      expect(delivered).toHaveLength(3);
+
+      // 9. Admin updates preferences to only receive 'order' (excluding 'payment')
+      const prefRes = await request(app)
+        .patch('/api/v1/ops/push/preferences')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ endpoint: mockEndpoint, categories: ['order'] });
+      expect(prefRes.status).toBe(200);
+      expect(prefRes.body.data.categories).toEqual(['order']);
+
+      await emitAdminNotification({
+        category: 'payment',
+        title: 'Payment Confirmed: AST-PUSH-104',
+        message: 'Paid ₹999 via card.',
+        link: '/astar-portal/orders'
+      });
+      expect(delivered).toHaveLength(3); // not delivered since 'payment' was unchecked
+
+      // 10. Unsubscribe removes the device cleanly
+      const unsubRes = await request(app)
+        .post('/api/v1/ops/push/unsubscribe')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ endpoint: mockEndpoint });
+      expect(unsubRes.status).toBe(200);
+      expect(unsubRes.body.data.removed).toBe(true);
+    } finally {
+      setWebPushTransportForTests(null);
+    }
   });
 });
