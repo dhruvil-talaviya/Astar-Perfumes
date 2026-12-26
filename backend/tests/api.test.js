@@ -2135,4 +2135,43 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(delRes.status).toBe(200);
   });
+
+  it('blocks invoice and packing-slip bill generation for failed orders', async () => {
+    const failedOrder = await Order.create({
+      orderNumber: `AST-FAIL-${Date.now().toString().slice(-6)}`,
+      customerEmail: 'failed.bill@astar.test',
+      customerPhone: '9876543210',
+      isGuest: true,
+      shippingAddress: {
+        fullName: 'Failed Test',
+        phone: '9876543210',
+        email: 'failed.bill@astar.test',
+        line1: '101 Ring Road',
+        city: 'Surat',
+        state: 'Gujarat',
+        pincode: '395006',
+        country: 'India'
+      },
+      subtotal: 499,
+      shippingCharge: 100,
+      totalAmount: 599,
+      totalPurchaseCost: 220,
+      paymentStatus: 'failed',
+      orderStatus: 'Failed',
+      noReturnAcknowledged: true,
+      noReturnAcknowledgedAt: new Date()
+    });
+
+    const invRes = await request(app)
+      .get(`/api/v1/orders/${failedOrder._id}/invoice`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(invRes.status).toBe(400);
+    expect(invRes.body.code).toBe('INVOICE_NOT_AVAILABLE');
+
+    const slipRes = await request(app)
+      .get(`/api/v1/orders/${failedOrder._id}/packing-slip`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(slipRes.status).toBe(400);
+    expect(slipRes.body.code).toBe('PACKSLIP_NOT_AVAILABLE');
+  });
 });

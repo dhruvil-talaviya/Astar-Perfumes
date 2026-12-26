@@ -157,6 +157,9 @@ export const downloadInvoicePdf = asyncHandler(async (req, res) => {
   if (!isAdmin && (!req.user || String(order.user) !== String(req.user._id))) {
     throw new AppError('Forbidden', 403, 'FORBIDDEN');
   }
+  if (order.orderStatus === 'Failed' || order.paymentStatus === 'failed') {
+    throw new AppError('Invoices and bills are not generated for failed orders.', 400, 'INVOICE_NOT_AVAILABLE');
+  }
 
   const items = await OrderItem.find({ order: order._id }).lean();
   const pdfBuffer = await buildOrderInvoicePdfBuffer(order, items);
@@ -522,6 +525,9 @@ function escapeCsvCell(val) {
 export const downloadPackingSlipPdf = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id).lean();
   if (!order) throw new AppError('Order not found', 404, 'ORDER_NOT_FOUND');
+  if (order.orderStatus === 'Failed' || order.paymentStatus === 'failed') {
+    throw new AppError('Packing slips are not generated for failed orders.', 400, 'PACKSLIP_NOT_AVAILABLE');
+  }
 
   const [items, shipment] = await Promise.all([
     OrderItem.find({ order: order._id }).lean(),

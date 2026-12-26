@@ -5,9 +5,14 @@ import { fetchInitialCatalog } from '@/lib/serverCatalog';
 
 export const revalidate = 30;
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
+
 export const metadata: Metadata = {
-  title: 'New Arrivals',
-  description: 'Browse newly added perfumes across all brands and bottle sizes at ASTAR PERFUME.'
+  title: 'New Arrivals — Fresh Long Lasting & Oud Perfumes',
+  description:
+    'Explore latest perfume launches across DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano in 30ml, 50ml, 100ml, and 200ml bottles at ASTAR PERFUME.',
+  keywords: ['new perfume arrivals India', 'ASTAR PERFUME new launches', 'long lasting oud perfume'],
+  alternates: { canonical: `${SITE_URL}/new-arrivals` }
 };
 
 export default async function NewArrivalsPage() {

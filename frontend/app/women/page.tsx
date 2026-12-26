@@ -5,9 +5,14 @@ import { fetchInitialCatalog } from '@/lib/serverCatalog';
 
 export const revalidate = 30;
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
+
 export const metadata: Metadata = {
-  title: "Women's Perfumes",
-  description: "Explore women's perfumes featuring rose, iris, vanilla, and fresh floral scents at ASTAR PERFUME."
+  title: "Women's Long Lasting Floral & Amber Perfumes India",
+  description:
+    "Shop authentic long lasting women's perfumes featuring rose, iris, vanilla & oud-amber blends from Maison Lumière & DADA Perfumes at ASTAR PERFUME.",
+  keywords: ['women long lasting perfume', 'floral Eau de Parfum India', 'ASTAR PERFUME', 'Maison Lumière', 'DADA Perfumes'],
+  alternates: { canonical: `${SITE_URL}/women` }
 };
 
 export default async function WomenPage() {

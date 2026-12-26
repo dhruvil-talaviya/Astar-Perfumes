@@ -5,9 +5,22 @@ import type { Brand } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
+
 export const metadata: Metadata = {
-  title: 'Perfume Brands',
-  description: 'Explore genuine perfume brands including DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano.'
+  title: 'Partner Perfume Brands — DADA Perfumes, Maison Lumière, Al Haramain Oud & Vento Milano',
+  description:
+    'Explore authorized partner perfume houses at ASTAR PERFUME: DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano — long lasting Eau de Parfum, Oud, and Extraits delivered sealed in India.',
+  keywords: [
+    'ASTAR PERFUME partner brands',
+    'DADA Perfumes India',
+    'Maison Lumière India',
+    'Al Haramain Oud India',
+    'Vento Milano India',
+    'long lasting perfumes',
+    'oud perfumes'
+  ],
+  alternates: { canonical: `${SITE_URL}/brands` }
 };
 
 export default async function BrandsPage() {

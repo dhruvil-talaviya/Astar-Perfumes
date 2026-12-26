@@ -691,6 +691,11 @@ export default function AdminOrdersPage() {
 
                 {group.orders.map((order) => {
                   const isUnread = !order.adminSeenAt;
+                  const isFailedOrder = order.orderStatus === 'Failed' || order.paymentStatus === 'failed';
+                  const hasBillablePayment =
+                    !isFailedOrder &&
+                    ['paid', 'partially_refunded', 'refunded'].includes(order.paymentStatus) &&
+                    order.orderStatus !== 'Pending Payment';
                   const nextTransitions: string[] = Array.isArray(order.allowedNextStatuses)
                     ? order.allowedNextStatuses
                     : ALL_TRACK_STATUSES;
@@ -770,21 +775,26 @@ export default function AdminOrdersPage() {
                               <Eye className="w-3.5 h-3.5" /> Mark Seen
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => openInvoice(order._id)}
-                            className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
-                          >
-                            <FileText className="w-3.5 h-3.5" /> Invoice
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openPackingSlip(order._id)}
-                            className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
-                          >
-                            <Printer className="w-3.5 h-3.5" /> Shipmozo Slip
-                          </button>
-                          {order.paymentStatus === 'paid' &&
+                          {hasBillablePayment && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openInvoice(order._id)}
+                                className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
+                              >
+                                <FileText className="w-3.5 h-3.5" /> Invoice
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openPackingSlip(order._id)}
+                                className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
+                              >
+                                <Printer className="w-3.5 h-3.5" /> Shipmozo Slip
+                              </button>
+                            </>
+                          )}
+                          {hasBillablePayment &&
+                            order.paymentStatus === 'paid' &&
                             ['Confirmed', 'Processing'].includes(order.orderStatus) && (
                               <button
                                 type="button"
@@ -794,7 +804,8 @@ export default function AdminOrdersPage() {
                                 <PackageCheck className="w-3.5 h-3.5" /> Mark Packed
                               </button>
                             )}
-                          {order.paymentStatus === 'paid' &&
+                          {hasBillablePayment &&
+                            order.paymentStatus === 'paid' &&
                             !['Cancelled', 'Failed', 'Refund Requested', 'Refunded', 'Delivered'].includes(order.orderStatus) &&
                             !order.shipment?.awbCode && (
                               <button
@@ -805,7 +816,7 @@ export default function AdminOrdersPage() {
                                 <Truck className="w-3.5 h-3.5" /> Shipmozo / AWB
                               </button>
                             )}
-                          {(order.shipment?.awbCode || order.shipment?.shipmozoOrderId || order.shipment?.labelUrl) && (
+                          {hasBillablePayment && (order.shipment?.awbCode || order.shipment?.shipmozoOrderId || order.shipment?.labelUrl) && (
                             <button
                               type="button"
                               onClick={() => openShipmozoLabel(order.shipment)}
@@ -814,7 +825,7 @@ export default function AdminOrdersPage() {
                               <Printer className="w-3.5 h-3.5" /> Shipmozo Label
                             </button>
                           )}
-                          {(order.shipment?.awbCode || order.shipment?.shipmozoOrderId) && (
+                          {hasBillablePayment && (order.shipment?.awbCode || order.shipment?.shipmozoOrderId) && (
                             <button
                               type="button"
                               onClick={() => syncOrderTracking(order.shipment._id)}
@@ -874,11 +885,21 @@ export default function AdminOrdersPage() {
                             <p className="font-bold text-[#111111]">Grand Total: {formatINR(order.totalAmount)}</p>
                           </div>
                           <div className="space-y-1">
-                            <p className="font-semibold text-[#111111]">Unit Economics &amp; Payment</p>
-                            <p>COGS: {formatINR(order.totalPurchaseCost)}</p>
-                            <p className="text-emerald-700 font-semibold">
-                              Gross Profit: {formatINR((order.subtotal || 0) - (order.discountAmount || 0) - (order.totalPurchaseCost || 0))}
+                            <p className="font-semibold text-[#111111]">
+                              {isFailedOrder ? 'Payment Status & Logs' : 'Unit Economics & Payment'}
                             </p>
+                            {isFailedOrder ? (
+                              <p className="text-red-700 font-medium">
+                                Payment failed — no invoice, bill, or dispatch slip generated.
+                              </p>
+                            ) : (
+                              <>
+                                <p>COGS: {formatINR(order.totalPurchaseCost)}</p>
+                                <p className="text-emerald-700 font-semibold">
+                                  Gross Profit: {formatINR((order.subtotal || 0) - (order.discountAmount || 0) - (order.totalPurchaseCost || 0))}
+                                </p>
+                              </>
+                            )}
                             <p className="font-mono text-[11px] text-[#6F675C]">RZP Order: {order.razorpayOrderId || '—'}</p>
                             <p className="font-mono text-[11px] text-[#6F675C]">RZP Pay: {order.razorpayPaymentId || '—'}</p>
                             {order.paymentSummary?.refundedAmount > 0 && (

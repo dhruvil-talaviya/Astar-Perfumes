@@ -1,30 +1,82 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { Brand, Product } from '@/types';
 import { ProductCard } from '@/components/ProductCard';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
+
+async function fetchBrandDetail(slug: string): Promise<{ brand: Brand; products: Product[] } | null> {
+  try {
+    const res = await fetch(`${API_URL}/brands/${slug}`, { next: { revalidate: 60 } });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.data || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const data = await fetchBrandDetail(slug);
+  if (!data?.brand) return { title: 'Perfume Brand Not Found' };
+
+  const b = data.brand;
+  const isOud = /oud/i.test(`${b.name} ${b.description || ''} ${b.tagline || ''}`);
+  const title = `${b.name} Perfumes India — Official Partner Collection`;
+  const description =
+    b.description ||
+    `Shop authentic long lasting ${b.name} perfumes (${b.countryOfOrigin || 'Original'}) at ASTAR PERFUME. Factory-sealed Eau de Parfum & Extraits delivered across India.`;
+
+  return {
+    title,
+    description,
+    keywords: [
+      b.name,
+      `${b.name} perfume India`,
+      `buy ${b.name} online`,
+      'ASTAR PERFUME',
+      'long lasting perfume',
+      ...(isOud ? ['oud perfume', 'Al Haramain Oud'] : [])
+    ],
+    alternates: { canonical: `${SITE_URL}/brands/${b.slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/brands/${b.slug}`,
+      images: b.logoUrl ? [{ url: b.logoUrl, alt: `${b.name} at ASTAR PERFUME` }] : []
+    }
+  };
+}
 
 export default async function BrandDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  let data: { brand: Brand; products: Product[] } | null = null;
-
-  try {
-    const res = await fetch(`${API_URL}/brands/${slug}`, { next: { revalidate: 60 } });
-    if (res.ok) {
-      const json = await res.json();
-      data = json.data;
-    }
-  } catch {
-    data = null;
-  }
+  const data = await fetchBrandDetail(slug);
 
   if (!data) notFound();
 
   const { brand, products } = data;
+  const brandSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `${brand.name} Collection at ASTAR PERFUME`,
+    description: brand.description || brand.tagline,
+    url: `${SITE_URL}/brands/${brand.slug}`,
+    about: {
+      '@type': 'Brand',
+      name: brand.name,
+      logo: brand.logoUrl
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(brandSchema) }}
+      />
       <div className="bg-[#111111] text-white rounded-2xl sm:rounded-3xl p-6 sm:p-12 mb-8 sm:mb-12 flex flex-col md:flex-row items-center gap-5 sm:gap-8 border border-[#C6A46A]/35 text-center md:text-left">
         <img
           src={brand.logoUrl || '/images/brands/dada.svg'}

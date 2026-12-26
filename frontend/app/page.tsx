@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { HomeClient } from '@/components/HomeClient';
 import { DEFAULT_HERO_SLIDES, normalizeHeroSlides } from '@/lib/heroSlides';
 import { DEFAULT_WEBSITE_SETTINGS, normalizeWebsiteSettings } from '@/lib/websiteSettings';
@@ -7,6 +8,40 @@ import type { Brand, Product } from '@/types';
 export const revalidate = 30;
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
+
+export async function generateMetadata(): Promise<Metadata> {
+  try {
+    const res = await fetch(`${API_URL}/brands?featured=true`, {
+      next: { revalidate: 120 },
+      signal: AbortSignal.timeout(2500)
+    });
+    const json = res.ok ? await res.json() : { data: [] };
+    const partnerNames = (json.data || []).map((b: Brand) => b.name).filter(Boolean);
+    const partnerText = partnerNames.length
+      ? partnerNames.join(', ')
+      : 'DADA Perfumes, Maison Lumière, Al Haramain Oud, Vento Milano';
+
+    return {
+      title: 'ASTAR PERFUME — Long Lasting Perfumes, Oud & Eau de Parfum Online India',
+      description: `Buy original long lasting perfumes, oud fragrances, Eau de Parfum & Extraits from ${partnerText} at ASTAR PERFUME. Factory-sealed bottles delivered across India.`,
+      keywords: [
+        'ASTAR PERFUME',
+        ...partnerNames,
+        'long lasting perfume',
+        'oud perfume',
+        'Eau de Parfum',
+        'unisex perfume India'
+      ],
+      alternates: { canonical: SITE_URL }
+    };
+  } catch {
+    return {
+      title: 'ASTAR PERFUME — Long Lasting Perfumes, Oud & Eau de Parfum Online India',
+      alternates: { canonical: SITE_URL }
+    };
+  }
+}
 
 async function getHomeData() {
   try {

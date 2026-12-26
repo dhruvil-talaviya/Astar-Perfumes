@@ -49,11 +49,29 @@ const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2ZY9RZCB
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'ASTAR PERFUME — Discover Your Signature Scent',
+    default: 'ASTAR PERFUME — Long Lasting Perfumes, Oud & Eau de Parfum India',
     template: '%s | ASTAR PERFUME'
   },
   description:
-    'ASTAR PERFUME — The Art of Fragrance. Discover luxury multi-brand Eau de Parfums, Extraits, and Oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano.',
+    'Shop authentic long lasting perfumes, oud fragrances, Eau de Parfum, and Extraits online at ASTAR PERFUME. Authorized partner for DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano with sealed Pan-India delivery.',
+  keywords: [
+    'ASTAR PERFUME',
+    'Astar Perfumes',
+    'long lasting perfume',
+    'long lasting perfumes India',
+    'oud perfume',
+    'authentic oud fragrance',
+    'DADA Perfumes',
+    'Maison Lumière',
+    'Al Haramain Oud',
+    'Vento Milano',
+    'Eau de Parfum India',
+    'Extrait de Parfum',
+    'unisex oud perfume',
+    'men long lasting perfume',
+    'women floral perfume'
+  ],
+  alternates: { canonical: siteUrl },
   icons: {
     icon: [
       { url: '/brand/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
@@ -68,8 +86,17 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl,
     siteName: 'ASTAR PERFUME',
-    title: 'ASTAR PERFUME — Discover Your Signature Scent',
-    description: 'Timeless elegance and authentic multi-brand luxury fragrances delivered across India.'
+    title: 'ASTAR PERFUME — Long Lasting Perfumes, Oud & Artisanal Eau de Parfum',
+    description:
+      'Authentic long lasting perfumes and oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano delivered sealed across India.',
+    images: [{ url: `${siteUrl}/brand/hero-mobile-1.jpg`, alt: 'ASTAR PERFUME — Long Lasting & Oud Perfumes' }]
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'ASTAR PERFUME — Long Lasting & Oud Perfumes India',
+    description:
+      'Discover long lasting perfumes and oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano at ASTAR PERFUME.',
+    images: [`${siteUrl}/brand/hero-mobile-1.jpg`]
   },
   robots: { index: true, follow: true }
 };
@@ -79,9 +106,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'ASTAR PERFUME',
+    alternateName: 'Astar Perfumes',
     url: siteUrl,
     logo: `${siteUrl}/brand/astar-logo.svg`,
-    slogan: 'Discover Your Signature Scent.'
+    slogan: 'Discover Your Signature Scent.',
+    description:
+      'Multi-brand fragrance boutique offering authentic long lasting Eau de Parfums, Extraits, and Oud perfumes from partner houses DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano.'
+  };
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'ASTAR PERFUME',
+    url: siteUrl,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${siteUrl}/search?q={search_term_string}`,
+      'query-input': 'required name=search_term_string'
+    }
   };
 
   return (
@@ -120,6 +161,10 @@ gtag('config', '${gaMeasurementId}');`}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
         <StoreProvider>
           <StorefrontChrome>{children}</StorefrontChrome>
