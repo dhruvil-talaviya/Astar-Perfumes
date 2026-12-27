@@ -91,6 +91,10 @@ export interface AvailableCoupon {
   value: number;
   maxDiscount?: number | null;
   minOrderValue: number;
+  minQuantity?: number;
+  applyPerSet?: boolean;
+  firstOrderOnly?: boolean;
+  conditionSummary?: string;
   expiryDate: string;
   scopeLabel?: string;
   eligible: boolean;

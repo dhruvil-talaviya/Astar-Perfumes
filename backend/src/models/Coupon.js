@@ -12,6 +12,10 @@ const couponSchema = new mongoose.Schema(
     value: { type: Number, required: true, min: 0 }, // % or flat INR (0 for free_shipping)
     maxDiscount: { type: Number, min: 0, default: null },
     minOrderValue: { type: Number, min: 0, default: 0 },
+    minQuantity: { type: Number, min: 0, default: 0 }, // e.g., 2 = Buy any 2+ items
+    applyPerSet: { type: Boolean, default: false }, // for fixed ₹ off, repeat per minQuantity set
+    firstOrderOnly: { type: Boolean, default: false },
+    applicableGenders: [{ type: String, enum: ['men', 'women', 'unisex'] }],
     startDate: { type: Date, required: true, default: Date.now },
     expiryDate: { type: Date, required: true, index: true },
     usageLimit: { type: Number, min: 1, default: null },

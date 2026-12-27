@@ -107,6 +107,10 @@ const couponBaseObject = z.object({
     .optional()
     .transform((v) => (v === '' || v === null || v === undefined ? null : Number(v))),
   minOrderValue: z.coerce.number().min(0).optional().default(0),
+  minQuantity: z.coerce.number().int().min(0).optional().default(0),
+  applyPerSet: z.boolean().optional().default(false),
+  firstOrderOnly: z.boolean().optional().default(false),
+  applicableGenders: z.array(z.enum(['men', 'women', 'unisex'])).optional().default([]),
   startDate: z.coerce.date().optional(),
   expiryDate: z.coerce.date(),
   usageLimit: z

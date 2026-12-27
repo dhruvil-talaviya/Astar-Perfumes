@@ -291,6 +291,11 @@ export default function CartPage() {
                             Save {formatINR(offer.potentialDiscount)}
                           </span>
                         )}
+                        {offer.conditionSummary && (
+                          <span className="text-[10px] text-[#8A6A34] bg-[#F8F6F1] border border-[#E8E3DA] px-1.5 py-0.5 rounded">
+                            {offer.conditionSummary}
+                          </span>
+                        )}
                       </div>
                       <p className="text-[11px] text-[#6F675C] mt-0.5 line-clamp-2">
                         {offer.eligible ? offer.description || 'Eligible on your bag' : offer.reason || offer.description}
