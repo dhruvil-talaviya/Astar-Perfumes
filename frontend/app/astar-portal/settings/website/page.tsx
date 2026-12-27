@@ -267,7 +267,23 @@ export default function AdminWebsiteSettingsPage() {
               <label className="block font-semibold mb-1">WhatsApp Number (with 91)</label>
               <input
                 value={form.whatsappNumber}
-                onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
+                onChange={(e) => {
+                  const nextNumber = e.target.value;
+                  const nextDigits = nextNumber.replace(/\D/g, '');
+                  const prevDigits = String(form.whatsappNumber || '').replace(/\D/g, '');
+                  const currentWaUrl = String(form.socialLinks.whatsapp || '').trim();
+                  const shouldSyncWaLink =
+                    !currentWaUrl ||
+                    currentWaUrl.includes('919999999999') ||
+                    (prevDigits && currentWaUrl.includes(prevDigits));
+                  setForm({
+                    ...form,
+                    whatsappNumber: nextNumber,
+                    socialLinks: shouldSyncWaLink && nextDigits
+                      ? { ...form.socialLinks, whatsapp: `https://wa.me/${nextDigits}` }
+                      : form.socialLinks
+                  });
+                }}
                 className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl"
               />
             </div>

@@ -9,14 +9,10 @@ export function WhatsAppFloating() {
   const pathname = usePathname();
   const { websiteSettings } = useStore();
   const [showTop, setShowTop] = useState(false);
-  const cleanNumber = (
-    websiteSettings.whatsappNumber ||
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
-    '919999999999'
-  ).replace(/\D/g, '');
+  const cleanNumber = (websiteSettings.whatsappNumber || '').replace(/\D/g, '');
   const text = encodeURIComponent(
     websiteSettings.whatsappDefaultMessage ||
-      'Hello ASTAR PERFUME! I would like fragrance recommendations or order support.'
+      'Hello Astar Perfume! I would like fragrance recommendations or order support.'
   );
 
   useEffect(() => {

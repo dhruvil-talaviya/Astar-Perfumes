@@ -315,9 +315,9 @@ export const getSettingByKey = asyncHandler(async (req, res) => {
   const isPublicRoute = req.originalUrl?.includes('/settings/public/');
   const cacheKey = isPublicRoute ? `settings:public:${req.params.key}` : null;
   if (cacheKey) {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     const cached = getCached(cacheKey);
     if (cached) {
-      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
       return res.json(cached);
     }
   }
@@ -325,15 +325,27 @@ export const getSettingByKey = asyncHandler(async (req, res) => {
   const payload = { success: true, data: doc?.value || {} };
   if (cacheKey) {
     setCached(cacheKey, payload, 60000);
-    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
   }
   res.json(payload);
 });
 
 export const upsertSettingByKey = asyncHandler(async (req, res) => {
+  let value = req.body;
+  if (req.params.key === 'website' && value && typeof value === 'object') {
+    const waDigits = String(value.whatsappNumber || '').replace(/\D/g, '');
+    if (waDigits && waDigits !== '919999999999') {
+      const socialLinks = value.socialLinks && typeof value.socialLinks === 'object' ? { ...value.socialLinks } : {};
+      const currentWaLink = String(socialLinks.whatsapp || '').trim();
+      if (!currentWaLink || currentWaLink.includes('919999999999')) {
+        socialLinks.whatsapp = `https://wa.me/${waDigits}`;
+        value = { ...value, socialLinks };
+      }
+    }
+  }
+
   const doc = await Setting.findOneAndUpdate(
     { key: req.params.key },
-    { key: req.params.key, value: req.body, updatedBy: req.user._id },
+    { key: req.params.key, value, updatedBy: req.user._id },
     { upsert: true, new: true }
   );
   invalidateCachePrefix('settings:');

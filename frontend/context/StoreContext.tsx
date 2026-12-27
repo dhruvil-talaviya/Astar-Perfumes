@@ -54,7 +54,13 @@ const emptyCart: CartState = {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+export function StoreProvider({
+  children,
+  initialWebsiteSettings
+}: {
+  children: React.ReactNode;
+  initialWebsiteSettings?: Partial<WebsiteSettings>;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [cart, setCart] = useState<CartState>(emptyCart);
@@ -64,47 +70,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<'register' | 'login'>('register');
-  const [websiteSettings, setWebsiteSettings] = useState<WebsiteSettings>(DEFAULT_WEBSITE_SETTINGS);
-  const [websiteLoaded, setWebsiteLoaded] = useState(false);
+  const [websiteSettings, setWebsiteSettings] = useState<WebsiteSettings>(() =>
+    initialWebsiteSettings ? normalizeWebsiteSettings(initialWebsiteSettings) : DEFAULT_WEBSITE_SETTINGS
+  );
+  const [websiteLoaded, setWebsiteLoaded] = useState(Boolean(initialWebsiteSettings));
   const qtyDebounceRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const qtySeqRef = useRef<Record<string, number>>({});
 
   const refreshWebsiteSettings = useCallback(async (force = false) => {
     try {
-      if (typeof window !== 'undefined') {
-        if (force) {
-          sessionStorage.removeItem('astar_website_cache_v1');
-        } else {
-          const raw = sessionStorage.getItem('astar_website_cache_v1');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed?.ts && Date.now() - parsed.ts < 120000 && parsed?.data) {
-              setWebsiteSettings(normalizeWebsiteSettings(parsed.data));
-              setWebsiteLoaded(true);
-              return;
-            }
-          }
-        }
-      }
       const res = await apiFetch<{ data: Partial<WebsiteSettings> }>('/ops/settings/public/website', {
-        skipAuthRefresh: true
+        skipAuthRefresh: true,
+        cache: 'no-store'
       });
       if (res?.data) {
         setWebsiteSettings(normalizeWebsiteSettings(res.data));
         setWebsiteLoaded(true);
-        if (typeof window !== 'undefined') {
+        if (force && typeof window !== 'undefined') {
           try {
-            sessionStorage.setItem(
-              'astar_website_cache_v1',
-              JSON.stringify({ ts: Date.now(), data: res.data })
-            );
+            localStorage.setItem('astar_website_updated', String(Date.now()));
           } catch {
             // ignore storage errors
           }
         }
       }
     } catch {
-      // keep defaults when offline
+      // keep existing settings when offline
     }
   }, []);
 
@@ -168,10 +159,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshWebsiteSettings();
+    const handleFocus = () => refreshWebsiteSettings();
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'astar_website_updated') {
+        refreshWebsiteSettings();
+      }
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', handleFocus);
+      window.addEventListener('storage', handleStorage);
+    }
     const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/astar-portal');
     if (isAdminRoute) {
       setAuthLoading(false);
-      return;
+      return () => {
+        if (typeof window !== 'undefined') {
+          window.removeEventListener('focus', handleFocus);
+          window.removeEventListener('storage', handleStorage);
+        }
+      };
     }
     refreshAuth().then(() => refreshCart());
     try {
@@ -180,6 +186,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage errors
     }
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', handleFocus);
+        window.removeEventListener('storage', handleStorage);
+      }
+    };
   }, [refreshAuth, refreshCart, refreshWebsiteSettings]);
 
   const loginWithTokens = useCallback(

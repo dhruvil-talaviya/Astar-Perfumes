@@ -96,14 +96,21 @@ export function normalizeWebsiteSettings(raw?: Partial<WebsiteSettings> | null):
     return s || fallback;
   };
   const socialRaw = raw.socialLinks && typeof raw.socialLinks === 'object' ? raw.socialLinks : {};
+  const whatsappNumber = str(raw.whatsappNumber, DEFAULT_WEBSITE_SETTINGS.whatsappNumber);
+  const whatsappDigits = whatsappNumber.replace(/\D/g, '');
+  const rawWaSocial = typeof socialRaw.whatsapp === 'string' ? socialRaw.whatsapp.trim() : '';
+  const syncedWaSocial =
+    whatsappDigits && whatsappDigits !== '919999999999' && (!rawWaSocial || rawWaSocial.includes('919999999999'))
+      ? `https://wa.me/${whatsappDigits}`
+      : rawWaSocial || (whatsappDigits ? `https://wa.me/${whatsappDigits}` : DEFAULT_WEBSITE_SETTINGS.socialLinks.whatsapp);
+
   const mergedSocials: SocialLinks = {
     instagram:
       typeof socialRaw.instagram === 'string' ? socialRaw.instagram.trim() : DEFAULT_WEBSITE_SETTINGS.socialLinks.instagram,
     facebook: typeof socialRaw.facebook === 'string' ? socialRaw.facebook.trim() : '',
     youtube: typeof socialRaw.youtube === 'string' ? socialRaw.youtube.trim() : '',
     pinterest: typeof socialRaw.pinterest === 'string' ? socialRaw.pinterest.trim() : '',
-    whatsapp:
-      typeof socialRaw.whatsapp === 'string' ? socialRaw.whatsapp.trim() : DEFAULT_WEBSITE_SETTINGS.socialLinks.whatsapp
+    whatsapp: syncedWaSocial
   };
 
   return {
@@ -114,7 +121,7 @@ export function normalizeWebsiteSettings(raw?: Partial<WebsiteSettings> | null):
     supportEmail: str(raw.supportEmail, DEFAULT_WEBSITE_SETTINGS.supportEmail),
     supportPhone: str(raw.supportPhone, DEFAULT_WEBSITE_SETTINGS.supportPhone),
     supportHours: str(raw.supportHours, DEFAULT_WEBSITE_SETTINGS.supportHours),
-    whatsappNumber: str(raw.whatsappNumber, DEFAULT_WEBSITE_SETTINGS.whatsappNumber),
+    whatsappNumber,
     whatsappDefaultMessage: str(raw.whatsappDefaultMessage, DEFAULT_WEBSITE_SETTINGS.whatsappDefaultMessage),
     storeSubtitle: str(raw.storeSubtitle, DEFAULT_WEBSITE_SETTINGS.storeSubtitle),
     storeAddress: str(raw.storeAddress, DEFAULT_WEBSITE_SETTINGS.storeAddress),

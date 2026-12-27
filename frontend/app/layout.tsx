@@ -4,6 +4,7 @@ import { Cinzel, Cormorant_Garamond, DM_Sans, Montserrat } from 'next/font/googl
 import './globals.css';
 import { StoreProvider } from '@/context/StoreContext';
 import { StorefrontChrome } from '@/components/StorefrontChrome';
+import type { WebsiteSettings } from '@/lib/websiteSettings';
 
 const cinzel = Cinzel({
   subsets: ['latin'],
@@ -103,7 +104,22 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true }
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+async function getInitialWebsiteSettings(): Promise<Partial<WebsiteSettings> | undefined> {
+  try {
+    const res = await fetch(`${apiBaseUrl}/ops/settings/public/website`, {
+      next: { revalidate: 15 },
+      signal: AbortSignal.timeout(1800)
+    });
+    if (!res.ok) return undefined;
+    const json = await res.json().catch(() => null);
+    return json?.data && typeof json.data === 'object' ? json.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const initialWebsiteSettings = await getInitialWebsiteSettings();
   const orgSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -175,7 +191,7 @@ gtag('config', '${gaMeasurementId}');`}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
-        <StoreProvider>
+        <StoreProvider initialWebsiteSettings={initialWebsiteSettings}>
           <StorefrontChrome>{children}</StorefrontChrome>
         </StoreProvider>
       </body>
