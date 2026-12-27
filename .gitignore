@@ -10,3 +10,15 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 uploads/
+
+# Keep testing scripts, configs, and verification/audit reports local-only
+backend/tests/
+backend/vitest.config.js
+*.test.*
+*.spec.*
+PERFORMANCE_OPTIMIZATION_REPORT.md
+docs/*TEST*.md
+docs/*REPORT*.md
+docs/*AUDIT*.md
+docs/EMAIL_FINAL_PRODUCTION_READINESS.md
+
