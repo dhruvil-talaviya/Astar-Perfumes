@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { FileText, Printer, RefreshCw, Truck, XCircle } from 'lucide-react';
+import { CalendarCheck2, FileText, Printer, RefreshCw, Truck, XCircle } from 'lucide-react';
+import Link from 'next/link';
 import { API_URL } from '@/lib/api';
 import { adminFetch, getAdminAccessToken } from '@/lib/adminApi';
 import { formatINR } from '@/lib/format';
@@ -133,6 +134,19 @@ export default function AdminLogisticsPage() {
     }
   };
 
+  const schedulePickup = async (s: any) => {
+    try {
+      setBusyId(s._id);
+      await adminFetch(`/shipments/${s._id}/pickup`, { method: 'POST' });
+      showToast(`Courier pickup scheduled for ${s.orderNumber}`);
+      load(page, limit);
+    } catch (err: any) {
+      showToast(err.message || 'Pickup scheduling failed', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -151,6 +165,25 @@ export default function AdminLogisticsPage() {
           </span>
         )}
       </div>
+
+      {partnerStatus && !partnerStatus.verified && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
+          <div>
+            <p className="font-semibold">
+              Shipmozo Account Status: {partnerStatus.message || 'Verification Pending'}
+            </p>
+            <p className="mt-0.5 text-amber-800">
+              Your API keys are connected, but live AWB booking, courier rates, and pickup will stay paused until Shipmozo completes KYC/warehouse approval and wallet top-up.
+            </p>
+          </div>
+          <Link
+            href="/astar-portal/settings/shipping"
+            className="px-3.5 py-2 rounded-full bg-[#171717] text-[#C5A46D] font-semibold shrink-0"
+          >
+            Check Shipping Setup
+          </Link>
+        </div>
+      )}
 
       {shipments.length === 0 ? (
         <div className="bg-white border border-[#E9DFD0] rounded-2xl p-8 text-sm text-[#6F675C]">
@@ -211,6 +244,16 @@ export default function AdminLogisticsPage() {
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E9DFD0] hover:bg-[#FAF9F6] font-semibold cursor-pointer disabled:opacity-50"
                       >
                         <FileText className="w-3.5 h-3.5" /> Manifest
+                      </button>
+                    )}
+                    {(s.awbCode || s.shipmozoOrderId) && !s.pickupScheduledDate && !s.isCancelled && (
+                      <button
+                        type="button"
+                        disabled={busyId === s._id}
+                        onClick={() => schedulePickup(s)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        <CalendarCheck2 className="w-3.5 h-3.5" /> Schedule Pickup
                       </button>
                     )}
                     {(s.awbCode || s.shipmozoOrderId) && !s.isCancelled && (

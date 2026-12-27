@@ -113,6 +113,15 @@ export async function getShipmozoAccountStatus() {
   }
 }
 
+export function extractShipmozoCouriers(ratesRes) {
+  if (!ratesRes) return [];
+  if (Array.isArray(ratesRes?.data)) return ratesRes.data;
+  if (Array.isArray(ratesRes?.data?.available_couriers)) return ratesRes.data.available_couriers;
+  if (Array.isArray(ratesRes?.data?.couriers)) return ratesRes.data.couriers;
+  if (Array.isArray(ratesRes?.couriers)) return ratesRes.couriers;
+  return [];
+}
+
 export async function checkShipmozoRates({
   pickupPincode,
   deliveryPincode,

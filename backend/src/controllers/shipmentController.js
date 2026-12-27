@@ -15,6 +15,7 @@ import {
   assignShipmozoCourier,
   cancelShipmozoOrder,
   checkShipmozoRates,
+  extractShipmozoCouriers,
   getShipmozoAccountStatus,
   getShipmozoManifest,
   getShipmozoOrderLabel,
@@ -23,6 +24,7 @@ import {
   scheduleShipmozoPickup,
   trackShipmozoOrder
 } from '../services/shipmozoService.js';
+import { classifyShiprocketStatus } from '../webhooks/webhookController.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { notifyShipmentUpdateWhatsApp } from '../services/whatsappService.js';
 import { sendOrderStatusEmail } from '../services/emailService.js';
@@ -57,7 +59,7 @@ export const estimateShipping = asyncHandler(async (req, res) => {
           weightGrams: Math.max(200, Number(weightGrams) || 300),
           orderAmount: Number(subtotal) || 500
         });
-        const list = Array.isArray(sm?.data) ? sm.data : sm?.data?.available_couriers || [];
+        const list = extractShipmozoCouriers(sm);
         courierLive = list.length > 0;
         couriers = list.slice(0, 6).map((c) => ({
           courierCompanyId: c.courier_id || c.id,
@@ -178,6 +180,9 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
   if (order.paymentStatus !== 'paid') {
     throw new AppError('Cannot create shipment for unpaid order', 400, 'ORDER_NOT_PAID');
   }
+  if (['Cancelled', 'Failed', 'Refund Requested', 'Refunded', 'Delivered'].includes(order.orderStatus)) {
+    throw new AppError(`Cannot create shipment when order status is ${order.orderStatus}`, 400, 'ORDER_NOT_SHIPPABLE');
+  }
 
   const orderItems = await OrderItem.find({ order: order._id })
     .populate('variant')
@@ -213,10 +218,26 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
       weightKg: finalWeightKg,
       dimensionsCm: computedDimensions
     });
-  } else if (!shipment.awbCode) {
+  } else if (shipment.isCancelled || !shipment.awbCode) {
     shipment.provider = activeProvider;
     shipment.weightKg = finalWeightKg;
     shipment.dimensionsCm = computedDimensions;
+    if (shipment.isCancelled) {
+      shipment.isCancelled = false;
+      shipment.awbCode = '';
+      shipment.shipmozoOrderId = '';
+      shipment.shiprocketOrderId = '';
+      shipment.shiprocketShipmentId = '';
+      shipment.courierCompanyId = undefined;
+      shipment.courierName = '';
+      shipment.labelUrl = '';
+      shipment.manifestUrl = '';
+      shipment.trackingUrl = '';
+      shipment.pickupScheduledDate = null;
+      shipment.deliveredAt = null;
+      shipment.lastError = '';
+      shipment.currentStatus = 'Pending';
+    }
   }
 
   try {
@@ -241,17 +262,24 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
       }
 
       let selectedCourierId = courierId;
-      if (!selectedCourierId && containsAlcoholPerfume && order.shippingAddress?.pincode) {
+      let selectedCourierRate = 0;
+      if (order.shippingAddress?.pincode) {
         try {
           const rates = await checkShipmozoRates({
             deliveryPincode: order.shippingAddress.pincode,
             weightGrams: Math.round(shipment.weightKg * 1000),
             orderAmount: order.totalAmount
           });
-          const avail = Array.isArray(rates?.data) ? rates.data : [];
-          const surface = avail.find((c) => /surface/i.test(String(c.courier_name || c.mode || '')));
-          if (surface?.courier_id || surface?.id) {
-            selectedCourierId = surface.courier_id || surface.id;
+          const avail = extractShipmozoCouriers(rates);
+          if (selectedCourierId) {
+            const chosen = avail.find((c) => String(c.courier_id || c.id) === String(selectedCourierId));
+            selectedCourierRate = Number(chosen?.total_charges || chosen?.freight_charge || chosen?.rate || 0) || 0;
+          } else if (containsAlcoholPerfume) {
+            const surface = avail.find((c) => /surface/i.test(String(c.courier_name || c.mode || '')));
+            if (surface?.courier_id || surface?.id) {
+              selectedCourierId = surface.courier_id || surface.id;
+              selectedCourierRate = Number(surface.total_charges || surface.freight_charge || surface.rate || 0) || 0;
+            }
           }
         } catch {
           // Proceed with Shipmozo auto courier assignment
@@ -267,6 +295,14 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
         shipment.awbCode = String(assignData.awb_number || assignData.awb || assignData.awb_code || '');
         if (assignData.courier_id) shipment.courierCompanyId = Number(assignData.courier_id) || undefined;
         shipment.courierName = String(assignData.courier_name || assignData.carrier_name || shipment.courierName || '');
+        const realCourierCharge =
+          Number(assignData.total_charges || assignData.freight_charge || assignData.shipping_charges || selectedCourierRate || 0) || 0;
+        if (realCourierCharge > 0) {
+          shipment.courierRate = realCourierCharge;
+          if (!(order.shippingCostActual > 0)) {
+            order.shippingCostActual = realCourierCharge;
+          }
+        }
         if (assignData.label_url || assignData.label) {
           shipment.labelUrl = String(assignData.label_url || assignData.label);
         }
@@ -283,13 +319,24 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
       }
 
       if (shipment.awbCode && !shipment.pickupScheduledDate) {
-        await scheduleShipmozoPickup({
-          orderId: shipment.shipmozoOrderId || order.orderNumber,
-          awbNumber: shipment.awbCode
-        }).catch(() => {});
-        shipment.pickupScheduledDate = new Date();
-        shipment.currentStatus = 'Ready to Ship';
-        await shipment.save();
+        try {
+          await scheduleShipmozoPickup({
+            orderId: shipment.shipmozoOrderId || order.orderNumber,
+            awbNumber: shipment.awbCode
+          });
+          shipment.pickupScheduledDate = new Date();
+          shipment.currentStatus = 'Ready to Ship';
+          shipment.lastError = '';
+          shipment.trackingHistory.push({
+            status: 'Ready to Ship',
+            activity: 'Shipmozo pickup scheduled with courier partner',
+            date: new Date()
+          });
+          await shipment.save();
+        } catch (pickupErr) {
+          shipment.lastError = `Pickup scheduling pending: ${pickupErr?.message || 'Retry from Logistics'}`;
+          await shipment.save();
+        }
       }
 
       if (shipment.awbCode && !shipment.labelUrl) {
@@ -537,10 +584,161 @@ export const downloadShipmentManifest = asyncHandler(async (req, res) => {
   return res.json({ success: true, data: { manifestUrl: shipment.manifestUrl } });
 });
 
+export const schedulePickupNow = asyncHandler(async (req, res) => {
+  const shipment = await Shipment.findById(req.params.id);
+  if (!shipment) throw new AppError('Shipment not found', 404, 'SHIPMENT_NOT_FOUND');
+  if (shipment.isCancelled) {
+    throw new AppError('Cannot schedule pickup for a cancelled shipment', 400, 'SHIPMENT_CANCELLED');
+  }
+  if (!shipment.awbCode && !shipment.shipmozoOrderId && !shipment.shiprocketShipmentId) {
+    throw new AppError('Generate an AWB before scheduling courier pickup', 400, 'AWB_MISSING');
+  }
+
+  if (shipment.provider === 'shipmozo') {
+    await scheduleShipmozoPickup({
+      orderId: shipment.shipmozoOrderId || shipment.orderNumber,
+      awbNumber: shipment.awbCode || ''
+    });
+  } else {
+    if (!shipment.shiprocketShipmentId) {
+      throw new AppError('Shiprocket shipment ID missing', 400, 'SHIPMENT_NOT_FOUND');
+    }
+    await scheduleShiprocketPickup({ shipmentId: shipment.shiprocketShipmentId });
+  }
+
+  shipment.pickupScheduledDate = new Date();
+  if (!shipment.deliveredAt) {
+    shipment.currentStatus = 'Ready to Ship';
+  }
+  shipment.lastError = '';
+  shipment.trackingHistory.push({
+    status: 'Ready to Ship',
+    activity: `Pickup scheduled with ${shipment.courierName || shipment.provider}`,
+    date: new Date()
+  });
+  await shipment.save();
+
+  await Order.updateOne(
+    { _id: shipment.order, orderStatus: { $in: ['Confirmed', 'Processing', 'Packed'] } },
+    {
+      $set: { orderStatus: 'Ready to Ship' },
+      $push: {
+        statusHistory: {
+          status: 'Ready to Ship',
+          note: `Courier pickup scheduled (AWB: ${shipment.awbCode || 'Pending'})`,
+          updatedBy: req.user._id,
+          timestamp: new Date()
+        }
+      }
+    }
+  );
+
+  await recordAuditLog({
+    req,
+    action: 'SCHEDULE_PICKUP',
+    resourceType: 'Shipment',
+    resourceId: shipment._id,
+    summary: `Scheduled courier pickup for ${shipment.orderNumber} (AWB: ${shipment.awbCode || 'N/A'})`
+  });
+
+  res.json({ success: true, data: shipment });
+});
+
+export function extractShipmozoTrackingPayload(trackRes, fallbackStatus = '') {
+  const outer = trackRes?.data || trackRes || {};
+  const t = outer?.tracking_data || outer;
+  const currentStatus =
+    t.current_status || t.status || t.shipment_status || t.tracking_status || fallbackStatus || '';
+  const eddRaw = t.expected_delivery_date || t.edd || null;
+  const scansRaw = Array.isArray(t.scans)
+    ? t.scans
+    : Array.isArray(t.tracking_history)
+    ? t.tracking_history
+    : Array.isArray(t.scan_detail)
+    ? t.scan_detail
+    : Array.isArray(t.history)
+    ? t.history
+    : null;
+  return {
+    currentStatus,
+    estimatedDeliveryDate: eddRaw ? new Date(eddRaw) : null,
+    deliveredAt: null,
+    scans: scansRaw
+      ? scansRaw.map((a) => ({
+          status: a.status || a.activity || a.scan_status || '',
+          location: a.location || a.city || '',
+          activity: a.activity || a.remark || a.status || '',
+          date: a.date || a.timestamp ? new Date(a.date || a.timestamp) : new Date()
+        }))
+      : null
+  };
+}
+
+export async function applyCourierTrackingUpdate(
+  shipment,
+  { currentStatus, estimatedDeliveryDate = null, deliveredAt = null, scans = null, sourceLabel = 'Courier sync' } = {}
+) {
+  if (currentStatus) {
+    shipment.currentStatus = String(currentStatus);
+  }
+  if (estimatedDeliveryDate) {
+    shipment.estimatedDeliveryDate = estimatedDeliveryDate;
+  }
+  if (Array.isArray(scans)) {
+    shipment.trackingHistory = scans;
+  }
+
+  const classification = classifyShiprocketStatus(shipment.currentStatus);
+  if (classification.mappedOrderStatus === 'Delivered' || deliveredAt) {
+    shipment.deliveredAt = deliveredAt || shipment.deliveredAt || new Date();
+  }
+  await shipment.save();
+
+  if (classification.mappedOrderStatus) {
+    const existingOrder = await Order.findById(shipment.order);
+    if (
+      existingOrder &&
+      existingOrder.orderStatus !== classification.mappedOrderStatus &&
+      !['Cancelled', 'Refunded'].includes(existingOrder.orderStatus)
+    ) {
+      existingOrder.orderStatus = classification.mappedOrderStatus;
+      existingOrder.statusHistory.push({
+        status: classification.mappedOrderStatus,
+        note: `${sourceLabel}: ${shipment.currentStatus}`,
+        timestamp: new Date()
+      });
+      await existingOrder.save();
+      await Promise.allSettled([
+        notifyShipmentUpdateWhatsApp(existingOrder, shipment),
+        sendOrderStatusEmail(existingOrder, {
+          status: classification.mappedOrderStatus,
+          shipment,
+          awaitDelivery: false
+        })
+      ]);
+    }
+  } else if (classification.isNegativeOutcome) {
+    await Order.updateOne(
+      { _id: shipment.order },
+      {
+        $push: {
+          statusHistory: {
+            status: shipment.currentStatus,
+            note: `Courier exception (${classification.deliveryOutcome}): ${shipment.currentStatus}`,
+            timestamp: new Date()
+          }
+        }
+      }
+    );
+  }
+
+  return shipment;
+}
+
 export const syncShipmentTracking = asyncHandler(async (req, res) => {
   const shipment = await Shipment.findById(req.params.id);
   if (!shipment) throw new AppError('Shipment not found', 404, 'SHIPMENT_NOT_FOUND');
-  if (!shipment.awbCode && !shipment.shipmozoOrderId) {
+  if (!shipment.awbCode && !shipment.shipmozoOrderId && !shipment.shiprocketShipmentId) {
     throw new AppError('AWB or courier order reference not assigned yet', 400, 'AWB_MISSING');
   }
 
@@ -549,45 +747,33 @@ export const syncShipmentTracking = asyncHandler(async (req, res) => {
       awbNumber: shipment.awbCode,
       orderId: shipment.shipmozoOrderId || shipment.orderNumber
     });
-    const t = trackRes?.data || trackRes || {};
-    shipment.currentStatus = t.current_status || t.status || t.shipment_status || shipment.currentStatus;
-    if (t.expected_delivery_date || t.edd) {
-      shipment.estimatedDeliveryDate = new Date(t.expected_delivery_date || t.edd);
-    }
-    if (String(shipment.currentStatus).toLowerCase() === 'delivered' && !shipment.deliveredAt) {
-      shipment.deliveredAt = new Date();
-    }
-    const scans = Array.isArray(t.scans) ? t.scans : Array.isArray(t.tracking_history) ? t.tracking_history : null;
-    if (scans) {
-      shipment.trackingHistory = scans.map((a) => ({
-        status: a.status || a.activity || '',
-        location: a.location || a.city || '',
-        activity: a.activity || a.remark || '',
-        date: a.date || a.timestamp ? new Date(a.date || a.timestamp) : new Date()
-      }));
-    }
-    await shipment.save();
+    const parsed = extractShipmozoTrackingPayload(trackRes, shipment.currentStatus);
+    await applyCourierTrackingUpdate(shipment, {
+      ...parsed,
+      sourceLabel: 'Shipmozo sync'
+    });
   } else {
     if (!shipment.awbCode) {
       throw new AppError('AWB code not assigned yet', 400, 'AWB_MISSING');
     }
     const trackData = await trackShiprocketAwb(shipment.awbCode);
     const tracking = trackData?.tracking_data;
-    if (tracking?.shipment_track?.[0]) {
-      const latest = tracking.shipment_track[0];
-      shipment.currentStatus = latest.current_status || shipment.currentStatus;
-      shipment.estimatedDeliveryDate = latest.edd ? new Date(latest.edd) : shipment.estimatedDeliveryDate;
-      if (latest.delivered_date) shipment.deliveredAt = new Date(latest.delivered_date);
-    }
-    if (Array.isArray(tracking?.shipment_track_activities)) {
-      shipment.trackingHistory = tracking.shipment_track_activities.map((a) => ({
-        status: a['sr-status-label'] || a.activity,
-        location: a.location || '',
-        activity: a.activity || '',
-        date: a.date ? new Date(a.date) : new Date()
-      }));
-    }
-    await shipment.save();
+    const latest = tracking?.shipment_track?.[0];
+    const scans = Array.isArray(tracking?.shipment_track_activities)
+      ? tracking.shipment_track_activities.map((a) => ({
+          status: a['sr-status-label'] || a.activity,
+          location: a.location || '',
+          activity: a.activity || '',
+          date: a.date ? new Date(a.date) : new Date()
+        }))
+      : null;
+    await applyCourierTrackingUpdate(shipment, {
+      currentStatus: latest?.current_status || shipment.currentStatus,
+      estimatedDeliveryDate: latest?.edd ? new Date(latest.edd) : shipment.estimatedDeliveryDate,
+      deliveredAt: latest?.delivered_date ? new Date(latest.delivered_date) : null,
+      scans,
+      sourceLabel: 'Shiprocket sync'
+    });
   }
 
   await emitAdminNotification({

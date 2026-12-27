@@ -81,11 +81,10 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="astarperfumes01@gmail.com"
-              className={`w-full px-4 py-3 rounded-xl bg-[#111111] border text-sm text-[#FAF9F6] placeholder-[#6E675C] focus:outline-none ${
+              className={`w-full px-4 py-3 rounded-xl bg-[#0D0C0A] border text-sm text-[#FAF9F6] focus:outline-none focus:ring-2 focus:ring-[#C5A46D]/25 transition-colors ${
                 (submitted || email.length > 0) && emailErr
                   ? 'border-red-500 focus:border-red-400'
-                  : 'border-[#353028] focus:border-[#C5A46D]'
+                  : 'border-[#665C4E] hover:border-[#9B8D77] focus:border-[#C5A46D]'
               }`}
             />
             {(submitted || email.length > 0) && emailErr && (
@@ -106,11 +105,10 @@ export function AdminLoginForm({ onSuccess }: { onSuccess?: () => void }) {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter admin password"
-                className={`w-full pl-4 pr-11 py-3 rounded-xl bg-[#111111] border text-base sm:text-sm text-[#FAF9F6] placeholder-[#6E675C] focus:outline-none ${
+                className={`w-full pl-4 pr-11 py-3 rounded-xl bg-[#0D0C0A] border text-base sm:text-sm text-[#FAF9F6] focus:outline-none focus:ring-2 focus:ring-[#C5A46D]/25 transition-colors ${
                   (submitted || password.length > 0) && passwordErr
                     ? 'border-red-500 focus:border-red-400'
-                    : 'border-[#353028] focus:border-[#C5A46D]'
+                    : 'border-[#665C4E] hover:border-[#9B8D77] focus:border-[#C5A46D]'
                 }`}
               />
               <button

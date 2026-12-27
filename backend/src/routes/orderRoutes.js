@@ -11,6 +11,7 @@ router.get('/track', trackLimiter, orderCtrl.trackOrderPublic);
 router.get('/my', authenticate, orderCtrl.listMyOrders);
 router.get('/admin', authenticateAdmin, orderCtrl.listOrdersAdmin);
 router.get('/admin/export', authenticateAdmin, orderCtrl.exportOrdersCsvAdmin);
+router.get('/admin/supplier-pdf', authenticateAdmin, orderCtrl.downloadSupplierOrderPdf);
 router.post('/mark-all-seen', authenticateAdmin, orderCtrl.markAllOrdersSeenAdmin);
 router.get('/:id', optionalAuth, orderCtrl.getOrderDetails);
 router.get('/:id/invoice', optionalAuth, orderCtrl.downloadInvoicePdf);

@@ -101,12 +101,16 @@ export default function AdminOrdersPage() {
   const [manualReference, setManualReference] = useState('');
   const [modalSubmitting, setModalSubmitting] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [shipModalOrder, setShipModalOrder] = useState<any | null>(null);
   const [shipWeightKg, setShipWeightKg] = useState('0.4');
   const [shipLengthCm, setShipLengthCm] = useState('14');
   const [shipBreadthCm, setShipBreadthCm] = useState('10');
   const [shipHeightCm, setShipHeightCm] = useState('18');
   const [shipWarehouseId, setShipWarehouseId] = useState('');
+  const [shipCourierId, setShipCourierId] = useState('');
+  const [shipCouriers, setShipCouriers] = useState<Array<{ courierCompanyId: string | number; courierName: string; isSurface?: boolean; rate?: number; etd?: string }>>([]);
+  const [loadingCouriers, setLoadingCouriers] = useState(false);
   const [shippingSubmitting, setShippingSubmitting] = useState(false);
 
   const load = useCallback(async () => {
@@ -306,11 +310,27 @@ export default function AdminOrdersPage() {
 
   const openShipModal = (order: any) => {
     const estGrams = (order.items || []).reduce((sum: number, i: any) => sum + 250 * Number(i.quantity || 1), 0);
-    setShipWeightKg(String(Math.max(0.2, Number((estGrams / 1000).toFixed(2)))));
+    const estWeightKg = Math.max(0.2, Number((estGrams / 1000).toFixed(2)));
+    setShipWeightKg(String(estWeightKg));
     setShipLengthCm('14');
     setShipBreadthCm('10');
     setShipHeightCm('18');
+    setShipCourierId('');
+    setShipCouriers([]);
     setShipModalOrder(order);
+
+    const pin = String(order.shippingAddress?.pincode || '').trim();
+    if (/^[1-9][0-9]{5}$/.test(pin)) {
+      setLoadingCouriers(true);
+      adminFetch<{ data?: { couriers?: any[] } }>(
+        `/shipments/estimate?pincode=${encodeURIComponent(pin)}&subtotal=${encodeURIComponent(String(order.totalAmount || 500))}&weightGrams=${Math.round(estWeightKg * 1000)}`
+      )
+        .then((res) => {
+          setShipCouriers(Array.isArray(res.data?.couriers) ? res.data.couriers : []);
+        })
+        .catch(() => {})
+        .finally(() => setLoadingCouriers(false));
+    }
   };
 
   const submitShipOrder = async (e: React.FormEvent) => {
@@ -327,6 +347,7 @@ export default function AdminOrdersPage() {
             breadth: Number(shipBreadthCm) || 10,
             height: Number(shipHeightCm) || 18
           },
+          ...(shipCourierId ? { courierId: shipCourierId } : {}),
           ...(shipWarehouseId.trim() ? { warehouseId: shipWarehouseId.trim() } : {})
         })
       });
@@ -411,16 +432,42 @@ export default function AdminOrdersPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `astar-orders-${stamp}.csv`;
+      a.download = `astar-supplier-orders-${stamp}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast('Date-wise orders & customer details downloaded');
+      showToast('Supplier & date-wise orders CSV downloaded');
     } catch (err: any) {
       showToast(err.message || 'CSV export failed', 'error');
     } finally {
       setExportingCsv(false);
+    }
+  };
+
+  const downloadSupplierPdf = async () => {
+    try {
+      setExportingPdf(true);
+      const q = new URLSearchParams();
+      if (statusFilter) q.set('status', statusFilter);
+      if (unreadOnly) q.set('unreadOnly', 'true');
+      if (fromDate) q.set('fromDate', fromDate);
+      if (toDate) q.set('toDate', toDate);
+      if (appliedSearch) q.set('search', appliedSearch);
+
+      const token = getAdminAccessToken();
+      const res = await fetch(`${API_URL}/orders/admin/supplier-pdf?${q.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Could not generate Supplier Purchase Sheet PDF');
+      const blob = await res.blob();
+      window.open(URL.createObjectURL(blob), '_blank');
+      showToast('Supplier Purchase Sheet PDF opened');
+    } catch (err: any) {
+      showToast(err.message || 'PDF generation failed', 'error');
+    } finally {
+      setExportingPdf(false);
     }
   };
 
@@ -584,10 +631,19 @@ export default function AdminOrdersPage() {
             type="button"
             disabled={exportingCsv}
             onClick={downloadDateWiseCsv}
-            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#171717] text-[#C5A46D] hover:bg-[#2a2a2a] font-semibold cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#171717] text-[#C5A46D] hover:bg-[#2a2a2a] font-semibold cursor-pointer disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
-            {exportingCsv ? 'Exporting...' : 'Download Date-Wise CSV'}
+            {exportingCsv ? 'Exporting...' : 'Supplier & Orders CSV'}
+          </button>
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={downloadSupplierPdf}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#C5A46D] text-[#171717] hover:bg-[#d5b57d] font-semibold cursor-pointer disabled:opacity-60"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            {exportingPdf ? 'Generating...' : 'Supplier Order PDF'}
           </button>
         </div>
       </div>
@@ -807,7 +863,7 @@ export default function AdminOrdersPage() {
                           {hasBillablePayment &&
                             order.paymentStatus === 'paid' &&
                             !['Cancelled', 'Failed', 'Refund Requested', 'Refunded', 'Delivered'].includes(order.orderStatus) &&
-                            !order.shipment?.awbCode && (
+                            (!order.shipment?.awbCode || order.shipment?.isCancelled) && (
                               <button
                                 type="button"
                                 onClick={() => openShipModal(order)}
@@ -1272,6 +1328,26 @@ export default function AdminOrdersPage() {
                   <label className="block font-semibold mb-1">Height (cm)</label>
                   <input type="number" min="1" required value={shipHeightCm} onChange={(e) => setShipHeightCm(e.target.value)} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl" />
                 </div>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">
+                  Courier Partner {loadingCouriers ? '(Checking live rates...)' : ''}
+                </label>
+                <select
+                  value={shipCourierId}
+                  onChange={(e) => setShipCourierId(e.target.value)}
+                  className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl bg-white"
+                >
+                  <option value="">Auto-select Best Surface Courier (Recommended for Perfumes)</option>
+                  {shipCouriers.map((c) => (
+                    <option key={String(c.courierCompanyId)} value={String(c.courierCompanyId)}>
+                      {c.courierName}
+                      {c.isSurface ? ' [Surface]' : ''}
+                      {c.rate ? ` — ₹${c.rate}` : ''}
+                      {c.etd ? ` (${c.etd})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
                 <button

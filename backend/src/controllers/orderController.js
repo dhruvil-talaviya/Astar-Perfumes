@@ -1,7 +1,20 @@
-import { ALLOWED_ORDER_TRANSITIONS, Order, OrderItem, Payment, Shipment } from '../models/index.js';
+import {
+  ALLOWED_ORDER_TRANSITIONS,
+  Order,
+  OrderItem,
+  Payment,
+  ProductVariant,
+  PurchaseItem,
+  Shipment,
+  Supplier
+} from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { buildOrderInvoicePdfBuffer, buildOrderPackingSlipPdfBuffer } from '../services/invoiceService.js';
+import {
+  buildOrderInvoicePdfBuffer,
+  buildOrderPackingSlipPdfBuffer,
+  buildSupplierOrderListPdfBuffer
+} from '../services/invoiceService.js';
 import { restoreStockForOrder } from '../services/inventoryService.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { refundRazorpayPayment } from '../services/razorpayService.js';
@@ -575,13 +588,202 @@ export const downloadPackingSlipPdf = asyncHandler(async (req, res) => {
   res.send(pdfBuffer);
 });
 
-export const exportOrdersCsvAdmin = asyncHandler(async (req, res) => {
-  const filter = buildOrderAdminFilter(req.query);
+async function buildSupplierProcurementReport(query = {}, { defaultPaidActiveOnly = true } = {}) {
+  const filter = buildOrderAdminFilter(query);
+  if (defaultPaidActiveOnly && !query.status && !query.paymentStatus) {
+    filter.paymentStatus = 'paid';
+    filter.orderStatus = { $nin: ['Cancelled', 'Failed', 'Refund Requested', 'Refunded'] };
+  }
+
   const orders = await Order.find(filter)
     .populate('items')
     .sort({ placedAt: -1, createdAt: -1 })
     .limit(5000)
     .lean();
+
+  const variantIds = [];
+  for (const o of orders) {
+    for (const item of o.items || []) {
+      if (item?.variant) variantIds.push(item.variant);
+    }
+  }
+
+  const [variants, recentPurchases, allSuppliers] = await Promise.all([
+    variantIds.length
+      ? ProductVariant.find({ _id: { $in: variantIds } }).select('stockQuantity purchasePrice sku').lean()
+      : [],
+    variantIds.length
+      ? PurchaseItem.find({ variant: { $in: variantIds } })
+          .sort({ createdAt: -1 })
+          .populate('supplier', 'name companyName contactPerson phone email')
+          .lean()
+      : [],
+    Supplier.find({ status: 'active' }).select('name companyName contactPerson phone email brandsSupplied').lean()
+  ]);
+
+  const variantMap = new Map(variants.map((v) => [String(v._id), v]));
+  const variantSupplierMap = new Map();
+  for (const pi of recentPurchases) {
+    const vKey = String(pi.variant);
+    if (!variantSupplierMap.has(vKey) && pi.supplier) {
+      variantSupplierMap.set(vKey, pi.supplier);
+    }
+  }
+
+  const brandSupplierMap = new Map();
+  for (const sup of allSuppliers) {
+    for (const brandId of sup.brandsSupplied || []) {
+      const bKey = String(brandId);
+      if (!brandSupplierMap.has(bKey)) {
+        brandSupplierMap.set(bKey, sup);
+      }
+    }
+  }
+
+  const resolveSupplier = (item) => {
+    const vKey = item?.variant ? String(item.variant) : '';
+    const bKey = item?.brand ? String(item.brand) : '';
+    const sup = (vKey && variantSupplierMap.get(vKey)) || (bKey && brandSupplierMap.get(bKey)) || null;
+    if (sup) {
+      return {
+        supplierId: String(sup._id),
+        supplierName: sup.companyName || sup.name || 'Supplier',
+        contactPerson: sup.contactPerson || sup.name || '',
+        phone: sup.phone || '',
+        email: sup.email || ''
+      };
+    }
+    const fallbackName = `${item?.brandName || 'Direct Brand'} (Assign in Suppliers)`;
+    return {
+      supplierId: `brand:${bKey || item?.brandName || 'unassigned'}`,
+      supplierName: fallbackName,
+      contactPerson: '',
+      phone: '',
+      email: ''
+    };
+  };
+
+  const supplierGroups = new Map();
+  const orderNumberSet = new Set();
+  const itemSupplierMap = new Map();
+  let totalUnitsOrdered = 0;
+  let totalBuyCost = 0;
+
+  for (const o of orders) {
+    orderNumberSet.add(o.orderNumber);
+    for (const item of o.items || []) {
+      const supInfo = resolveSupplier(item);
+      if (item?._id) itemSupplierMap.set(String(item._id), supInfo);
+
+      if (!supplierGroups.has(supInfo.supplierId)) {
+        supplierGroups.set(supInfo.supplierId, {
+          ...supInfo,
+          itemsMap: new Map(),
+          subtotalQty: 0,
+          subtotalCost: 0
+        });
+      }
+      const group = supplierGroups.get(supInfo.supplierId);
+      const itemKey = `${String(item.variant || item.sku || item.productName)}::${item.sizeLabel || ''}`;
+      const variantDoc = item?.variant ? variantMap.get(String(item.variant)) : null;
+      const qty = Number(item.quantity || 1);
+      const unitCost = Number(item.unitPurchaseCost || variantDoc?.purchasePrice || 0);
+      const lineCost = Number((unitCost * qty).toFixed(2));
+
+      if (!group.itemsMap.has(itemKey)) {
+        group.itemsMap.set(itemKey, {
+          brandName: item.brandName || '',
+          productName: item.productName || '',
+          sizeLabel: item.sizeLabel || '',
+          sku: item.sku || variantDoc?.sku || '',
+          stockOnHand: Number(variantDoc?.stockQuantity ?? 0),
+          unitCost,
+          qtyOrdered: 0,
+          totalCost: 0,
+          ordersSet: new Set()
+        });
+      }
+      const agg = group.itemsMap.get(itemKey);
+      agg.qtyOrdered += qty;
+      agg.totalCost = Number((agg.totalCost + lineCost).toFixed(2));
+      agg.ordersSet.add(o.orderNumber);
+
+      group.subtotalQty += qty;
+      group.subtotalCost = Number((group.subtotalCost + lineCost).toFixed(2));
+      totalUnitsOrdered += qty;
+      totalBuyCost = Number((totalBuyCost + lineCost).toFixed(2));
+    }
+  }
+
+  const suppliers = [...supplierGroups.values()]
+    .map((g) => ({
+      supplierId: g.supplierId,
+      supplierName: g.supplierName,
+      contactPerson: g.contactPerson,
+      phone: g.phone,
+      email: g.email,
+      subtotalQty: g.subtotalQty,
+      subtotalCost: g.subtotalCost,
+      items: [...g.itemsMap.values()]
+        .map((it) => ({
+          brandName: it.brandName,
+          productName: it.productName,
+          sizeLabel: it.sizeLabel,
+          sku: it.sku,
+          stockOnHand: it.stockOnHand,
+          unitCost: it.unitCost,
+          qtyOrdered: it.qtyOrdered,
+          totalCost: it.totalCost,
+          orderCount: it.ordersSet.size,
+          orderNumbers: [...it.ordersSet]
+        }))
+        .sort((a, b) => b.qtyOrdered - a.qtyOrdered)
+    }))
+    .sort((a, b) => b.subtotalQty - a.subtotalQty);
+
+  const uniqueProducts = suppliers.reduce((sum, s) => sum + s.items.length, 0);
+  const dateLabel =
+    query.fromDate || query.toDate
+      ? `${query.fromDate || 'Start'} to ${query.toDate || 'Today'}`
+      : 'All Dates';
+  const statusLabel = query.status || (defaultPaidActiveOnly ? 'Paid Active Orders' : 'All Statuses');
+
+  return {
+    orders,
+    variantMap,
+    itemSupplierMap,
+    suppliers,
+    orderNumbers: [...orderNumberSet],
+    generatedAtIST: formatISTDateTime(new Date()),
+    filterSummary: `Dates: ${dateLabel}  |  Filter: ${statusLabel}${query.search ? `  |  Search: ${query.search}` : ''}`,
+    summary: {
+      totalOrders: orderNumberSet.size,
+      totalUnitsOrdered,
+      uniqueProducts,
+      totalBuyCost
+    }
+  };
+}
+
+export const downloadSupplierOrderPdf = asyncHandler(async (req, res) => {
+  const report = await buildSupplierProcurementReport(req.query, { defaultPaidActiveOnly: true });
+  const pdfBuffer = await buildSupplierOrderListPdfBuffer(report);
+  const stamp = req.query.fromDate || new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="astar-supplier-orders-${stamp}.pdf"`);
+  res.send(pdfBuffer);
+});
+
+export const exportOrdersCsvAdmin = asyncHandler(async (req, res) => {
+  const filter = buildOrderAdminFilter(req.query);
+  const [orders, procurement] = await Promise.all([
+    Order.find(filter)
+      .populate('items')
+      .sort({ placedAt: -1, createdAt: -1 })
+      .limit(5000)
+      .lean(),
+    buildSupplierProcurementReport(req.query, { defaultPaidActiveOnly: true })
+  ]);
 
   const orderIds = orders.map((o) => o._id);
   const [shipments, payments] = await Promise.all([
@@ -591,84 +793,150 @@ export const exportOrdersCsvAdmin = asyncHandler(async (req, res) => {
   const shipMap = new Map(shipments.map((s) => [String(s.order), s]));
   const payMap = new Map(payments.map((p) => [String(p.order), p]));
 
+  const rows = [];
+
+  // Section 1: Clean Supplier Buy List (what to order from each supplier)
+  rows.push(['SUPPLIER PURCHASE SUMMARY (PRODUCTS TO BUY FROM SUPPLIER)'].map(escapeCsvCell).join(','));
+  rows.push(
+    [
+      'Supplier Company',
+      'Supplier Contact',
+      'Supplier Phone',
+      'Brand',
+      'Product Name',
+      'Size',
+      'SKU',
+      'Customer Orders Count',
+      'Qty to Buy / Ordered',
+      'Current Stock Left',
+      'Unit Cost (INR)',
+      'Total Buy Cost (INR)',
+      'Order Numbers'
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+
+  for (const sup of procurement.suppliers) {
+    for (const it of sup.items) {
+      rows.push(
+        [
+          sup.supplierName,
+          sup.contactPerson,
+          sup.phone,
+          it.brandName,
+          it.productName,
+          it.sizeLabel,
+          it.sku,
+          it.orderCount,
+          it.qtyOrdered,
+          it.stockOnHand,
+          Number(it.unitCost || 0).toFixed(2),
+          Number(it.totalCost || 0).toFixed(2),
+          it.orderNumbers.join(' | ')
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+    }
+  }
+
+  rows.push(
+    [
+      'GRAND TOTAL',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      procurement.summary.totalOrders,
+      procurement.summary.totalUnitsOrdered,
+      '',
+      '',
+      Number(procurement.summary.totalBuyCost || 0).toFixed(2),
+      ''
+    ]
+      .map(escapeCsvCell)
+      .join(',')
+  );
+
+  rows.push('');
+
+  // Section 2: Clean Product-Level & Customer Fulfillment Sheet
+  rows.push(['DATE-WISE CUSTOMER & ORDER BREAKDOWN'].map(escapeCsvCell).join(','));
   const headers = [
     'Date (IST)',
     'Order Number',
     'Order Status',
     'Payment Status',
+    'Supplier',
+    'Brand',
+    'Product Name',
+    'Size',
+    'SKU',
+    'Qty Ordered',
+    'Unit Cost (INR)',
     'Customer Name',
-    'Customer Email',
     'Customer Mobile',
+    'Customer Email',
     'Shipping Address',
     'City',
     'State',
     'Pincode',
-    'Items Summary',
-    'Total Units',
     'Subtotal (INR)',
     'Discount (INR)',
-    'Coupon Code',
     'Shipping Charge (INR)',
-    'GST Tax (INR)',
     'Grand Total (INR)',
-    'Razorpay Order ID',
-    'Razorpay Payment ID',
-    'Refunded (INR)',
-    'Shipping Partner',
     'Courier Name',
     'AWB / Tracking Number',
-    'Shipment Status',
-    'Label URL'
+    'Shipment Status'
   ];
-
-  const rows = [headers.map(escapeCsvCell).join(',')];
+  rows.push(headers.map(escapeCsvCell).join(','));
 
   for (const o of orders) {
     const addr = o.shippingAddress || {};
     const ship = shipMap.get(String(o._id));
     const pay = payMap.get(String(o._id));
-    const itemsList = (o.items || [])
-      .map((i) => `${i.brandName || ''} ${i.productName || ''} (${i.sizeLabel || ''}) x${i.quantity || 1}`.trim())
-      .join(' | ');
-    const totalUnits = (o.items || []).reduce((sum, i) => sum + Number(i.quantity || 1), 0);
     const fullAddr = [addr.line1, addr.line2, addr.landmark].filter(Boolean).join(', ');
+    const lineItems = Array.isArray(o.items) && o.items.length > 0 ? o.items : [null];
 
-    const cols = [
-      formatISTDateTime(o.placedAt || o.createdAt),
-      o.orderNumber,
-      o.orderStatus,
-      o.paymentStatus,
-      addr.fullName || '',
-      o.customerEmail || '',
-      o.customerPhone || addr.phone || '',
-      fullAddr,
-      addr.city || '',
-      addr.state || '',
-      addr.pincode || '',
-      itemsList,
-      totalUnits,
-      Number(o.subtotal || 0).toFixed(2),
-      Number(o.discountAmount || 0).toFixed(2),
-      o.couponCode || '',
-      Number(o.shippingCharge || 0).toFixed(2),
-      Number(o.taxAmount || 0).toFixed(2),
-      Number(o.totalAmount || 0).toFixed(2),
-      o.razorpayOrderId || '',
-      pay?.razorpayPaymentId || o.razorpayPaymentId || '',
-      Number(pay?.refundedAmount || 0).toFixed(2),
-      ship?.provider ? String(ship.provider).toUpperCase() : '',
-      ship?.courierName || '',
-      ship?.awbCode || '',
-      ship?.currentStatus || '',
-      ship?.labelUrl || ''
-    ];
-
-    rows.push(cols.map(escapeCsvCell).join(','));
+    for (const item of lineItems) {
+      const supInfo = item?._id ? procurement.itemSupplierMap.get(String(item._id)) : null;
+      const cols = [
+        formatISTDateTime(o.placedAt || o.createdAt),
+        o.orderNumber,
+        o.orderStatus,
+        pay?.status || o.paymentStatus,
+        supInfo?.supplierName || (item?.brandName ? `${item.brandName} Supplier` : ''),
+        item?.brandName || '',
+        item?.productName || '',
+        item?.sizeLabel || '',
+        item?.sku || '',
+        item ? Number(item.quantity || 1) : 0,
+        Number(item?.unitPurchaseCost || 0).toFixed(2),
+        addr.fullName || '',
+        o.customerPhone || addr.phone || '',
+        o.customerEmail || '',
+        fullAddr,
+        addr.city || '',
+        addr.state || '',
+        addr.pincode || '',
+        Number(o.subtotal || 0).toFixed(2),
+        Number(o.discountAmount || 0).toFixed(2),
+        Number(o.shippingCharge || 0).toFixed(2),
+        Number(o.totalAmount || 0).toFixed(2),
+        ship?.courierName || '',
+        ship?.awbCode || '',
+        ship?.currentStatus || ''
+      ];
+      rows.push(cols.map(escapeCsvCell).join(','));
+    }
   }
 
   const stamp = req.query.fromDate || new Date().toISOString().slice(0, 10);
   const csv = `\uFEFF${rows.join('\n')}`;
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="astar-orders-${stamp}.csv"`);
+  res.setHeader('Content-Disposition', `attachment; filename="astar-supplier-orders-${stamp}.csv"`);
   res.send(csv);
 });

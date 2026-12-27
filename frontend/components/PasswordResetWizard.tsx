@@ -222,8 +222,7 @@ export function PasswordResetWizard({
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full pl-10 pr-4 py-2.5 border border-[#E8E3DA] rounded-xl text-base sm:text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
+                      className="w-full pl-10 pr-4 py-2.5 border border-[#BEB4A4] hover:border-[#8E8270] rounded-xl text-base sm:text-sm bg-[#FCFBF8] focus:bg-white focus:outline-none focus:border-[#C6A46A] focus:ring-2 focus:ring-[#C6A46A]/20 transition-colors"
                     />
                   </div>
                   {email.length > 0 && getEmailError(email) && (
@@ -271,7 +270,7 @@ export function PasswordResetWizard({
                         value={digit}
                         onChange={(e) => handleOtpChange(index, e.target.value)}
                         onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                        className="h-12 text-center text-lg font-semibold border border-[#E8E3DA] rounded-xl bg-[#FAF9F6] text-[#111111] focus:outline-none focus:border-[#C6A46A] focus:bg-white transition-colors"
+                        className="h-12 text-center text-lg font-semibold border border-[#BEB4A4] hover:border-[#8E8270] rounded-xl bg-[#FCFBF8] text-[#111111] focus:outline-none focus:border-[#C6A46A] focus:bg-white focus:ring-2 focus:ring-[#C6A46A]/20 transition-colors"
                       />
                     ))}
                   </div>
@@ -338,11 +337,10 @@ export function PasswordResetWizard({
                       autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="6–10 chars, e.g. Astar@202"
-                      className={`w-full pl-10 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-white focus:outline-none ${
+                      className={`w-full pl-10 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-[#FCFBF8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C6A46A]/20 transition-colors ${
                         password.length > 0 && getPasswordError(password)
-                          ? 'border-red-400 focus:border-red-500'
-                          : 'border-[#E8E3DA] focus:border-[#C6A46A]'
+                          ? 'border-red-500 focus:border-red-500'
+                          : 'border-[#BEB4A4] hover:border-[#8E8270] focus:border-[#C6A46A]'
                       }`}
                     />
                     <button
@@ -377,11 +375,10 @@ export function PasswordResetWizard({
                       autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter new password"
-                      className={`w-full pl-10 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-white focus:outline-none ${
+                      className={`w-full pl-10 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-[#FCFBF8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C6A46A]/20 transition-colors ${
                         passwordsMismatch
-                          ? 'border-red-400 focus:border-red-500'
-                          : 'border-[#E8E3DA] focus:border-[#C6A46A]'
+                          ? 'border-red-500 focus:border-red-500'
+                          : 'border-[#BEB4A4] hover:border-[#8E8270] focus:border-[#C6A46A]'
                       }`}
                     />
                     <button

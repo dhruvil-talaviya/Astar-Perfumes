@@ -2347,4 +2347,299 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
       setWebPushTransportForTests(null);
     }
   });
+
+  it('handles Shipmozo pickup failure without faking pickup date, supports retry/re-booking after cancel, and syncs Order.orderStatus', async () => {
+    const { env } = await import('../src/config/env.js');
+    const origPub = env.SHIPMOZO_PUBLIC_KEY;
+    const origPriv = env.SHIPMOZO_PRIVATE_KEY;
+    const origFetch = globalThis.fetch;
+    env.SHIPMOZO_PUBLIC_KEY = 'test_pub_ship_rel';
+    env.SHIPMOZO_PRIVATE_KEY = 'test_priv_ship_rel';
+
+    const ord = await Order.create({
+      orderNumber: `AST-SHP-${Date.now().toString().slice(-6)}`,
+      customerEmail: 'ship.rel@astar.test',
+      customerPhone: '9876543210',
+      isGuest: true,
+      shippingAddress: {
+        fullName: 'Rohan Mehta',
+        phone: '9876543210',
+        email: 'ship.rel@astar.test',
+        line1: '12 Ring Road',
+        city: 'Surat',
+        state: 'Gujarat',
+        pincode: '395006',
+        country: 'India'
+      },
+      subtotal: 999,
+      shippingCharge: 0,
+      totalAmount: 999,
+      totalPurchaseCost: 300,
+      paymentStatus: 'paid',
+      orderStatus: 'Confirmed',
+      noReturnAcknowledged: true,
+      noReturnAcknowledgedAt: new Date()
+    });
+    const ordItem = await OrderItem.create({
+      order: ord._id,
+      product: dadaProduct._id,
+      variant: variant50._id,
+      brand: dadaBrand._id,
+      productName: 'DADA Noir Reserve',
+      brandName: 'DADA Perfumes',
+      sizeLabel: '50ml',
+      sku: variant50.sku,
+      quantity: 1,
+      unitMrp: variant50.mrp,
+      unitSellingPrice: variant50.sellingPrice,
+      unitPurchaseCost: variant50.purchasePrice,
+      lineTotal: variant50.sellingPrice,
+      linePurchaseCost: variant50.purchasePrice
+    });
+    ord.items = [ordItem._id];
+    await ord.save();
+
+    let failPickup = true;
+    let currentAwb = 'SMZ1110001';
+    let currentTrackStatus = 'In Transit';
+
+    globalThis.fetch = async (url, init) => {
+      const u = String(url);
+      if (u.includes('shipping-api.com')) {
+        if (u.includes('/push-order')) {
+          return new Response(JSON.stringify({ result: '1', data: { order_id: ord.orderNumber } }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        if (u.includes('/rate-calculator')) {
+          return new Response(
+            JSON.stringify({
+              result: '1',
+              data: { available_couriers: [{ courier_id: 88, courier_name: 'Xpressbees Surface', total_charges: 74 }] }
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (u.includes('/assign-courier')) {
+          return new Response(
+            JSON.stringify({
+              result: '1',
+              data: { awb_number: currentAwb, courier_id: 88, courier_name: 'Xpressbees Surface' }
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (u.includes('/schedule-pickup')) {
+          if (failPickup) {
+            return new Response(JSON.stringify({ result: '0', message: 'Pickup cutoff passed' }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' }
+            });
+          }
+          return new Response(JSON.stringify({ result: '1', message: 'Pickup scheduled' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        if (u.includes('/get-order-label')) {
+          return new Response(
+            JSON.stringify({ result: '1', data: { label_url: `https://shipping-api.com/labels/${currentAwb}.pdf` } }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (u.includes('/cancel-order')) {
+          return new Response(JSON.stringify({ result: '1', message: 'Cancelled' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        if (u.includes('/track-order')) {
+          return new Response(
+            JSON.stringify({
+              result: '1',
+              data: { current_status: currentTrackStatus, scans: [{ status: currentTrackStatus, location: 'Surat Hub' }] }
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+      }
+      return origFetch(url, init);
+    };
+
+    try {
+      // 1. If pickup fails during shipOrderNow, pickupScheduledDate stays null & lastError explains it
+      const shipRes = await request(app)
+        .post(`/api/v1/shipments/orders/${ord._id}/ship`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ weightKg: 0.4 });
+      expect(shipRes.status).toBe(200);
+      expect(shipRes.body.data.awbCode).toBe('SMZ1110001');
+      expect(shipRes.body.data.pickupScheduledDate).toBeFalsy();
+      expect(shipRes.body.data.lastError).toMatch(/Pickup cutoff passed/i);
+      const shipmentId = shipRes.body.data._id;
+
+      // 2. Retry scheduling pickup succeeds cleanly via POST /shipments/:id/pickup
+      failPickup = false;
+      const pickupRes = await request(app)
+        .post(`/api/v1/shipments/${shipmentId}/pickup`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(pickupRes.status).toBe(200);
+      expect(pickupRes.body.data.pickupScheduledDate).toBeTruthy();
+      expect(pickupRes.body.data.lastError).toBe('');
+
+      // 3. Cancel shipment and re-book with new AWB
+      const cancelRes = await request(app)
+        .post(`/api/v1/shipments/${shipmentId}/cancel`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(cancelRes.status).toBe(200);
+      expect(cancelRes.body.data.isCancelled).toBe(true);
+
+      currentAwb = 'SMZ2220002';
+      const rebookRes = await request(app)
+        .post(`/api/v1/shipments/orders/${ord._id}/ship`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ weightKg: 0.45 });
+      expect(rebookRes.status).toBe(200);
+      expect(rebookRes.body.data.isCancelled).toBe(false);
+      expect(rebookRes.body.data.awbCode).toBe('SMZ2220002');
+
+      // 4. Sync tracking automatically updates Order.orderStatus (In Transit -> Delivered)
+      const syncInTransit = await request(app)
+        .post(`/api/v1/shipments/${shipmentId}/sync`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(syncInTransit.status).toBe(200);
+      let refreshedOrd = await Order.findById(ord._id).lean();
+      expect(refreshedOrd.orderStatus).toBe('In Transit');
+
+      currentTrackStatus = 'Delivered';
+      const syncDelivered = await request(app)
+        .post(`/api/v1/shipments/${shipmentId}/sync`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(syncDelivered.status).toBe(200);
+      expect(syncDelivered.body.data.deliveredAt).toBeTruthy();
+      refreshedOrd = await Order.findById(ord._id).lean();
+      expect(refreshedOrd.orderStatus).toBe('Delivered');
+    } finally {
+      globalThis.fetch = origFetch;
+      env.SHIPMOZO_PUBLIC_KEY = origPub;
+      env.SHIPMOZO_PRIVATE_KEY = origPriv;
+    }
+  });
+
+  it('computes real Profit & Loss from actual orders, shipping collected/paid, gateway fees, and categorized operating expenses with zero fake defaults', async () => {
+    const futureDay = '2099-05-15';
+    const dayDate = new Date(`${futureDay}T12:00:00.000+05:30`);
+
+    // 1. Paid order with zero fake packagingCost default, ₹100 shipping collected, ₹75 real courier charge, ₹20 gateway fee
+    const realOrd = await Order.create({
+      orderNumber: `AST-PNL-${Date.now().toString().slice(-6)}`,
+      customerEmail: 'real.pnl@astar.test',
+      customerPhone: '9876543210',
+      isGuest: true,
+      shippingAddress: {
+        fullName: 'Meera Shah',
+        phone: '9876543210',
+        email: 'real.pnl@astar.test',
+        line1: '101 Luxury Lane',
+        city: 'Surat',
+        state: 'Gujarat',
+        pincode: '395006',
+        country: 'India'
+      },
+      subtotal: 1000,
+      discountAmount: 100,
+      shippingCharge: 100,
+      taxAmount: 0,
+      totalAmount: 1000,
+      totalPurchaseCost: 400,
+      estimatedPaymentFee: 20,
+      shippingCostActual: 75,
+      paymentStatus: 'paid',
+      orderStatus: 'Confirmed',
+      noReturnAcknowledged: true,
+      noReturnAcknowledgedAt: dayDate,
+      placedAt: dayDate
+    });
+    expect(realOrd.packagingCost).toBe(0);
+
+    const { Expense } = await import('../src/models/index.js');
+    await Expense.create([
+      { title: 'Courier Bag & Bubble Wrap', category: 'packaging', amount: 30, date: dayDate },
+      { title: 'Meta Ads Spend', category: 'marketing', amount: 150, date: dayDate },
+      { title: 'Extra Pickup Van', category: 'shipping', amount: 25, date: dayDate }
+    ]);
+
+    const [dashRes, tlRes, detRes] = await Promise.all([
+      request(app)
+        .get(`/api/v1/reports/dashboard?startDate=${futureDay}&endDate=${futureDay}`)
+        .set('Authorization', `Bearer ${adminToken}`),
+      request(app)
+        .get(`/api/v1/reports/timeline?period=daily&startDate=${futureDay}&endDate=${futureDay}`)
+        .set('Authorization', `Bearer ${adminToken}`),
+      request(app)
+        .get(`/api/v1/reports/detailed?startDate=${futureDay}&endDate=${futureDay}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+    ]);
+
+    expect(dashRes.status).toBe(200);
+    const k = dashRes.body.data.kpis;
+    // Product Net Sales = 1000 - 100 = 900; COGS = 400; Gross Profit = 500
+    expect(k.netRevenue).toBe(900);
+    expect(k.costOfGoodsSold).toBe(400);
+    expect(k.grossProfit).toBe(500);
+    // Shipping Collected = 100; Shipping Expenses = 75 (order) + 25 (expense) = 100 -> Net Shipping = 0
+    expect(k.shippingCollected).toBe(100);
+    expect(k.shippingExpenses).toBe(100);
+    expect(k.netShipping).toBe(0);
+    // Packaging = 0 (order default removed) + 30 (expense) = 30
+    expect(k.packagingExpenses).toBe(30);
+    // Gateway = 20; Marketing = 150 -> Total OpEx = 100 + 30 + 20 + 150 = 300
+    expect(k.paymentGatewayFees).toBe(20);
+    expect(k.otherOperatingExpenses).toBe(150);
+    expect(k.totalOperatingExpenses).toBe(300);
+    // Real Net Profit = 500 (gross) + 100 (shipping collected) - 300 (all expenses) = 300
+    expect(k.netProfit).toBe(300);
+
+    // Timeline bucket matches Dashboard P&L exact numbers
+    expect(tlRes.status).toBe(200);
+    expect(tlRes.body.data).toHaveLength(1);
+    expect(tlRes.body.data[0].bucket).toBe(futureDay);
+    expect(tlRes.body.data[0].shippingCollected).toBe(100);
+    expect(tlRes.body.data[0].totalExpenses).toBe(300);
+    expect(tlRes.body.data[0].netProfit).toBe(300);
+
+    // Detailed report includes expense breakdown
+    expect(detRes.status).toBe(200);
+    expect(Array.isArray(detRes.body.data.expenseByCategory)).toBe(true);
+    expect(detRes.body.data.expenseByCategory.find((e) => e.category === 'marketing')?.totalAmount).toBe(150);
+  });
+
+  it('exports supplier-grouped procurement CSV and formatted Supplier Order PDF while denying customer access', async () => {
+    const custDeniedCsv = await request(app)
+      .get('/api/v1/orders/admin/export')
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect([401, 403]).toContain(custDeniedCsv.status);
+
+    const custDeniedPdf = await request(app)
+      .get('/api/v1/orders/admin/supplier-pdf')
+      .set('Authorization', `Bearer ${customerToken}`);
+    expect([401, 403]).toContain(custDeniedPdf.status);
+
+    const csvRes = await request(app)
+      .get('/api/v1/orders/admin/export')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers['content-type']).toMatch(/text\/csv/);
+    expect(csvRes.text).toContain('SUPPLIER PURCHASE SUMMARY');
+    expect(csvRes.text).toContain('Qty to Buy / Ordered');
+    expect(csvRes.text).toContain('DATE-WISE CUSTOMER & ORDER BREAKDOWN');
+
+    const pdfRes = await request(app)
+      .get('/api/v1/orders/admin/supplier-pdf')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.headers['content-type']).toMatch(/application\/pdf/);
+    expect(Buffer.from(pdfRes.body).toString('utf8', 0, 5)).toBe('%PDF-');
+  });
 });

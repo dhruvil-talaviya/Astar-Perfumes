@@ -43,9 +43,30 @@ export default function AdminDashboardPage() {
   const maxRev = Math.max(1, ...timeline.map((t) => t.revenue || 0));
 
   const kpiCards = [
-    { label: 'Net Sales', value: formatINR(k.netRevenue), sub: `Gross: ${formatINR(k.grossRevenue)}`, icon: IndianRupee },
-    { label: 'Gross Profit', value: formatINR(k.grossProfit), sub: `Cost: ${formatINR(k.costOfGoodsSold)}`, icon: BarChart3 },
-    { label: 'Net Profit', value: formatINR(k.netProfit), sub: `Fees & Exp: ${formatINR((k.paymentGatewayFees || 0) + (k.otherOperatingExpenses || 0))}`, icon: BarChart3 },
+    {
+      label: 'Net Sales',
+      value: formatINR(k.netRevenue),
+      sub: `Shipping Collected: ${formatINR(k.shippingCollected)}`,
+      icon: IndianRupee
+    },
+    {
+      label: 'Gross Profit',
+      value: formatINR(k.grossProfit),
+      sub: `COGS: ${formatINR(k.costOfGoodsSold)}`,
+      icon: BarChart3
+    },
+    {
+      label: 'Net Profit',
+      value: formatINR(k.netProfit),
+      sub: `All Exp, Ship & Fees: ${formatINR(
+        k.totalOperatingExpenses ??
+          (k.paymentGatewayFees || 0) +
+            (k.packagingExpenses || 0) +
+            (k.shippingExpenses || 0) +
+            (k.otherOperatingExpenses || 0)
+      )}`,
+      icon: BarChart3
+    },
     { label: 'Total Orders', value: String(k.totalOrders || 0), sub: `Avg Order: ${formatINR(k.averageOrderValue)}`, icon: ShoppingCart },
     { label: 'Pending Shipments', value: String(k.pendingShipments || 0), sub: `Pending Pay: ${k.pendingPayments || 0}`, icon: Truck },
     { label: 'Low / Out of Stock', value: `${k.lowStockCount || 0} / ${k.outOfStockCount || 0}`, sub: `Units Sold: ${k.totalProductsSold || 0}`, icon: Package }

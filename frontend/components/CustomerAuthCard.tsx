@@ -195,11 +195,10 @@ export function CustomerAuthCard({
                 autoComplete="section-customer email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className={`w-full px-4 py-2.5 border rounded-xl text-base sm:text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none ${
+                className={`w-full px-4 py-2.5 border rounded-xl text-base sm:text-sm bg-[#FCFBF8] text-[#111111] shadow-[inset_0_1px_2px_rgba(17,17,17,0.04)] transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C6A46A]/20 ${
                   (submitted || email.length > 0) && emailError
-                    ? 'border-red-400 focus:border-red-500'
-                    : 'border-[#E8E3DA] focus:border-[#C6A46A]'
+                    ? 'border-red-500 focus:border-red-500'
+                    : 'border-[#BEB4A4] hover:border-[#8E8270] focus:border-[#C6A46A]'
                 }`}
               />
               {(submitted || email.length > 0) && emailError && (
@@ -227,11 +226,10 @@ export function CustomerAuthCard({
                   }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={activeTab === 'register' ? 'Create password (e.g. Astar@202)' : 'Enter your password'}
-                  className={`w-full pl-4 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none ${
+                  className={`w-full pl-4 pr-11 py-2.5 border rounded-xl text-base sm:text-sm bg-[#FCFBF8] text-[#111111] shadow-[inset_0_1px_2px_rgba(17,17,17,0.04)] transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C6A46A]/20 ${
                     (submitted || password.length > 0) && passwordError
-                      ? 'border-red-400 focus:border-red-500'
-                      : 'border-[#E8E3DA] focus:border-[#C6A46A]'
+                      ? 'border-red-500 focus:border-red-500'
+                      : 'border-[#BEB4A4] hover:border-[#8E8270] focus:border-[#C6A46A]'
                   }`}
                 />
                 <button

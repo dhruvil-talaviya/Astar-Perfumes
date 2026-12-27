@@ -73,7 +73,7 @@ const orderSchema = new mongoose.Schema(
     igstAmount: { type: Number, default: 0, min: 0 },
     totalAmount: { type: Number, required: true, min: 0 },
     totalPurchaseCost: { type: Number, required: true, min: 0 }, // Snapshot sum of COGS
-    packagingCost: { type: Number, default: 35, min: 0 },
+    packagingCost: { type: Number, default: 0, min: 0 },
     estimatedPaymentFee: { type: Number, default: 0, min: 0 },
     shippingCostActual: { type: Number, default: 0, min: 0 },
     paymentMethod: { type: String, enum: ['razorpay'], default: 'razorpay' },

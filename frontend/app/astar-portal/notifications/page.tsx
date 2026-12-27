@@ -280,7 +280,7 @@ export default function AdminNotificationsPage() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm sm:text-base font-semibold text-[#171717]">
-                  Admin Mobile Order Alerts (Background Push)
+                  Order Alerts on Your Phone
                 </h2>
                 {pushSubscribed ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
@@ -288,12 +288,12 @@ export default function AdminNotificationsPage() {
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
-                    Not Enabled Here
+                    Off on This Device
                   </span>
                 )}
               </div>
               <p className="text-xs text-[#6F675C] mt-1">
-                Receive instant notifications on your phone &amp; desktop for new orders even when the browser or website is closed. Strictly limited to signed-in Admin accounts.
+                Get instant notifications on this phone or computer whenever a customer places an order, even when the website is closed.
               </p>
             </div>
           </div>
@@ -307,7 +307,7 @@ export default function AdminNotificationsPage() {
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#171717] text-[#C5A46D] text-xs font-semibold hover:bg-[#2A2621] disabled:opacity-60 cursor-pointer"
               >
                 <BellRing className="w-3.5 h-3.5" />
-                {pushBusy ? 'Enabling...' : 'Enable Alerts on This Device'}
+                {pushBusy ? 'Turning On...' : 'Turn On Alerts'}
               </button>
             )}
             {pushSubscribed && (
@@ -336,17 +336,16 @@ export default function AdminNotificationsPage() {
 
         {pushEnv.needsHomeScreenForIOS && (
           <div className="rounded-xl bg-[#FAF7F0] border border-[#C5A46D]/50 px-4 py-3 text-xs text-[#3D362B] space-y-1">
-            <p className="font-semibold text-[#171717]">iPhone / iPad Setup Required:</p>
+            <p className="font-semibold text-[#171717]">For iPhone or iPad:</p>
             <p>
-              Apple iOS delivers background web notifications only after adding the Admin Portal to your Home Screen:
-              tap the Safari <strong>Share</strong> icon → choose <strong>&ldquo;Add to Home Screen&rdquo;</strong> → open <strong>ASTAR Admin</strong> from your Home Screen and tap <strong>Enable Alerts</strong>.
+              Tap Safari&apos;s <strong>Share</strong> icon → choose <strong>&ldquo;Add to Home Screen&rdquo;</strong>, open <strong>ASTAR Admin</strong> from your Home Screen, and tap <strong>Turn On Alerts</strong>.
             </p>
           </div>
         )}
 
         {!pushEnv.needsHomeScreenForIOS && pushEnv.permission === 'denied' && (
           <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-red-700">
-            Browser notification permission is currently blocked for this site. Allow notifications in your browser site settings and tap <strong>Enable Alerts on This Device</strong> again.
+            Notifications are currently blocked for this site. Please allow notifications in your browser settings, then tap <strong>Turn On Alerts</strong> again.
           </div>
         )}
 

@@ -422,3 +422,227 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
     doc.end();
   });
 }
+
+export async function buildSupplierOrderListPdfBuffer(report) {
+  const taxSetting = await getActiveTaxSetting();
+
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 36, size: 'A4' });
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    const LEFT = 36;
+    const WIDTH = 523;
+    let y = 34;
+
+    // 1. Header Banner
+    doc.rect(LEFT, y, WIDTH, 76).fillAndStroke('#F8F6F1', '#E8E3DA');
+    doc.rect(LEFT, y, WIDTH, 3).fill('#C6A46A');
+
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(14)
+      .fillColor('#111111')
+      .text('ASTAR PERFUMES — SUPPLIER PURCHASE SHEET', LEFT + 14, y + 14, { width: 325 });
+    doc
+      .font('Helvetica')
+      .fontSize(8)
+      .fillColor('#8A6A34')
+      .text(taxSetting.legalBusinessName || 'Astar Perfumes Retail Pvt. Ltd.', LEFT + 14, y + 34, { width: 325 });
+    doc
+      .font('Helvetica')
+      .fontSize(7.8)
+      .fillColor('#555555')
+      .text(report.filterSummary || 'Active Paid Customer Orders', LEFT + 14, y + 48, { width: 325 });
+
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(8.5)
+      .fillColor('#111111')
+      .text('PURCHASE / RESTOCK SUMMARY', LEFT + 345, y + 16, { width: 164, align: 'right' });
+    doc
+      .font('Helvetica')
+      .fontSize(7.5)
+      .fillColor('#666666')
+      .text(`Generated (IST):\n${report.generatedAtIST || formatISTDateTime(new Date())}`, LEFT + 345, y + 32, {
+        width: 164,
+        align: 'right',
+        lineGap: 2
+      });
+
+    y += 88;
+
+    // 2. Top 4 KPI Summary Strip
+    const s = report.summary || { totalOrders: 0, totalUnitsOrdered: 0, uniqueProducts: 0, totalBuyCost: 0 };
+    const cardGap = 9;
+    const cardW = (WIDTH - cardGap * 3) / 4;
+    const kpiItems = [
+      { label: 'ACTIVE ORDERS', value: String(s.totalOrders || 0), dark: false },
+      { label: 'TOTAL BOTTLES NEEDED', value: String(s.totalUnitsOrdered || 0), dark: false },
+      { label: 'UNIQUE PRODUCTS', value: String(s.uniqueProducts || 0), dark: false },
+      { label: 'EST. SUPPLIER COST', value: formatRs(s.totalBuyCost || 0), dark: true }
+    ];
+
+    kpiItems.forEach((card, idx) => {
+      const cx = LEFT + idx * (cardW + cardGap);
+      doc
+        .rect(cx, y, cardW, 44)
+        .fillAndStroke(card.dark ? '#171717' : '#FFFFFF', card.dark ? '#171717' : '#E8E3DA');
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(6.8)
+        .fillColor(card.dark ? '#C6A46A' : '#777777')
+        .text(card.label, cx + 8, y + 8, { width: cardW - 16 });
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(11)
+        .fillColor(card.dark ? '#FFFFFF' : '#111111')
+        .text(card.value, cx + 8, y + 21, { width: cardW - 16 });
+    });
+
+    y += 58;
+
+    const suppliers = report.suppliers || [];
+    if (suppliers.length === 0) {
+      doc.rect(LEFT, y, WIDTH, 56).fillAndStroke('#FAF9F6', '#E8E3DA');
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(10)
+        .fillColor('#111111')
+        .text('No paid active orders matched your filter.', LEFT + 16, y + 16)
+        .font('Helvetica')
+        .fontSize(8)
+        .fillColor('#666666')
+        .text('Failed, cancelled, and refunded orders are excluded so you never over-order inventory.', LEFT + 16, y + 32);
+      doc.end();
+      return;
+    }
+
+    const drawTableHeader = (topY) => {
+      doc.rect(LEFT, topY, WIDTH, 21).fill('#171717');
+      doc.font('Helvetica-Bold').fontSize(7.2).fillColor('#FFFFFF');
+      doc.text('#', LEFT + 6, topY + 7, { width: 18 });
+      doc.text('PERFUME / BRAND', LEFT + 26, topY + 7, { width: 175 });
+      doc.text('SIZE', LEFT + 205, topY + 7, { width: 42 });
+      doc.text('SKU', LEFT + 250, topY + 7, { width: 68 });
+      doc.text('ORDERS', LEFT + 320, topY + 7, { width: 38, align: 'center' });
+      doc.text('BUY QTY', LEFT + 360, topY + 7, { width: 42, align: 'center' });
+      doc.text('STOCK', LEFT + 404, topY + 7, { width: 34, align: 'center' });
+      doc.text('UNIT COST', LEFT + 440, topY + 7, { width: 40, align: 'right' });
+      doc.text('TOTAL', LEFT + 482, topY + 7, { width: 36, align: 'right' });
+      return topY + 23;
+    };
+
+    for (const sup of suppliers) {
+      if (y > 685) {
+        doc.addPage();
+        y = 36;
+      }
+
+      // Supplier Banner Header
+      doc.rect(LEFT, y, WIDTH, 26).fill('#F3ECE0').stroke('#DECBA8');
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(9)
+        .fillColor('#111111')
+        .text(`SUPPLIER: ${sup.supplierName}`, LEFT + 10, y + 5, { width: 290 });
+      const contactInfo = [sup.contactPerson, sup.phone].filter(Boolean).join(' • ') || 'Contact not set in Suppliers';
+      doc
+        .font('Helvetica')
+        .fontSize(7.5)
+        .fillColor('#6F675C')
+        .text(contactInfo, LEFT + 10, y + 16, { width: 290 });
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(8.2)
+        .fillColor('#8A6A34')
+        .text(`${sup.subtotalQty} bottles  |  ${formatRs(sup.subtotalCost)}`, LEFT + 310, y + 9, {
+          width: 202,
+          align: 'right'
+        });
+
+      y += 28;
+      y = drawTableHeader(y);
+
+      const items = sup.items || [];
+      for (let idx = 0; idx < items.length; idx++) {
+        const it = items[idx];
+        const titleStr = `${it.brandName ? `${it.brandName} — ` : ''}${it.productName || ''}`;
+        doc.font('Helvetica-Bold').fontSize(7.8);
+        const titleH = doc.heightOfString(titleStr, { width: 175 });
+        const rowH = Math.max(22, titleH + 10);
+
+        if (y + rowH > 775) {
+          doc.addPage();
+          y = 36;
+          y = drawTableHeader(y);
+        }
+
+        doc.rect(LEFT, y, WIDTH, rowH).fillAndStroke(idx % 2 === 0 ? '#FFFFFF' : '#FAF9F6', '#ECE6DC');
+        doc.font('Helvetica').fontSize(7.5).fillColor('#555555').text(String(idx + 1), LEFT + 6, y + 6, { width: 18 });
+        doc.font('Helvetica-Bold').fontSize(7.8).fillColor('#111111').text(titleStr, LEFT + 26, y + 6, { width: 175 });
+        doc.font('Helvetica').fontSize(7.5).fillColor('#222222').text(it.sizeLabel || '-', LEFT + 205, y + 6, { width: 42 });
+        doc.font('Helvetica').fontSize(6.8).fillColor('#666666').text(it.sku || '-', LEFT + 250, y + 7, { width: 68 });
+        doc.font('Helvetica').fontSize(7.8).fillColor('#111111').text(String(it.orderCount || 1), LEFT + 320, y + 6, {
+          width: 38,
+          align: 'center'
+        });
+        doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#8A6A34').text(String(it.qtyOrdered || 0), LEFT + 360, y + 6, {
+          width: 42,
+          align: 'center'
+        });
+        doc.font('Helvetica').fontSize(7.5).fillColor('#444444').text(String(it.stockOnHand ?? 0), LEFT + 404, y + 6, {
+          width: 34,
+          align: 'center'
+        });
+        doc.font('Helvetica').fontSize(7.5).fillColor('#222222').text(formatRs(it.unitCost || 0), LEFT + 434, y + 6, {
+          width: 46,
+          align: 'right'
+        });
+        doc.font('Helvetica-Bold').fontSize(7.8).fillColor('#111111').text(formatRs(it.totalCost || 0), LEFT + 480, y + 6, {
+          width: 39,
+          align: 'right'
+        });
+        y += rowH;
+      }
+
+      y += 12;
+    }
+
+    if (y > 725) {
+      doc.addPage();
+      y = 36;
+    }
+
+    // Grand Total Footer
+    const orderNumsLine = (report.orderNumbers || []).slice(0, 18).join(', ');
+    const extraCount = Math.max(0, (report.orderNumbers || []).length - 18);
+    doc.rect(LEFT, y, WIDTH, 48).fillAndStroke('#F8F6F1', '#DECBA8');
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(9)
+      .fillColor('#111111')
+      .text(
+        `Grand Total: ${s.totalUnitsOrdered} bottles across ${s.totalOrders} customer order(s)  |  Est. Purchase Value: ${formatRs(
+          s.totalBuyCost
+        )}`,
+        LEFT + 12,
+        y + 10,
+        { width: WIDTH - 24 }
+      );
+    doc
+      .font('Helvetica')
+      .fontSize(7.2)
+      .fillColor('#555555')
+      .text(
+        `Included Orders: ${orderNumsLine || 'None'}${extraCount > 0 ? ` (+${extraCount} more)` : ''}`,
+        LEFT + 12,
+        y + 27,
+        { width: WIDTH - 24 }
+      );
+
+    doc.end();
+  });
+}

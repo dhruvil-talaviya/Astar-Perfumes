@@ -423,11 +423,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <Smartphone className="w-4 h-4 text-[#C5A46D] shrink-0" />
               {pushBannerMode === 'ios_homescreen' ? (
                 <span>
-                  On iPhone/iPad: tap <strong>Share → Add to Home Screen</strong> for instant background New Order notifications.
+                  On iPhone or iPad, tap <strong>Share → Add to Home Screen</strong> to receive instant new order alerts.
                 </span>
               ) : (
                 <span>
-                  Turn on <strong>Admin Mobile Push Alerts</strong> to get notified on your phone when a new order arrives even with the site closed.
+                  Get instant <strong>new order alerts</strong> on this phone or computer, even when the website is closed.
                 </span>
               )}
             </div>
@@ -437,7 +437,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   href="/astar-portal/notifications"
                   className="px-3 py-1.5 rounded-lg bg-[#C5A46D] text-[#171717] text-[11px] font-semibold"
                 >
-                  Setup Guide
+                  How to Set Up
                 </Link>
               ) : (
                 <button
@@ -446,7 +446,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   onClick={handleQuickEnablePush}
                   className="px-3 py-1.5 rounded-lg bg-[#C5A46D] text-[#171717] text-[11px] font-semibold hover:bg-[#D5B57D] disabled:opacity-60 cursor-pointer"
                 >
-                  {pushEnabling ? 'Enabling...' : 'Enable Phone Alerts'}
+                  {pushEnabling ? 'Turning On...' : 'Turn On Alerts'}
                 </button>
               )}
               <button
