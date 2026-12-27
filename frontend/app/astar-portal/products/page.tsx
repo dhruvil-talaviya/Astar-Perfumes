@@ -6,7 +6,7 @@ import { CheckCircle2, Edit3, Image as ImageIcon, Plus, Search, Trash2, X } from
 import { adminFetch } from '@/lib/adminApi';
 import { formatINR } from '@/lib/format';
 import { useStore } from '@/context/StoreContext';
-import { CloudinaryImageUpload } from '@/components/admin/CloudinaryImageUpload';
+import { CloudinaryImageUpload, deleteUploadedMediaIfManaged } from '@/components/admin/CloudinaryImageUpload';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AdminPagination } from '@/components/admin/AdminPagination';
@@ -493,9 +493,13 @@ export default function AdminProductsPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
-                        className="absolute top-1 right-1 p-1 rounded-full bg-black/70 text-white cursor-pointer"
-                        aria-label="Remove photo"
+                        onClick={() => {
+                          void deleteUploadedMediaIfManaged(img.url);
+                          setImages((prev) => prev.filter((_, idx) => idx !== i));
+                        }}
+                        className="absolute top-1 right-1 p-1 rounded-full bg-red-600/90 hover:bg-red-700 text-white cursor-pointer shadow"
+                        aria-label="Delete photo"
+                        title="Delete Photo"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>

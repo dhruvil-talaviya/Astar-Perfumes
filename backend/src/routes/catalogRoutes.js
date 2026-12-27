@@ -16,7 +16,7 @@ const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png'
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 12 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
       return cb(null, true);
@@ -50,10 +50,13 @@ router.post('/products/:productId/variants', authenticateAdmin, validate(variant
 router.patch('/variants/:id', authenticateAdmin, validate(variantInputSchema.partial()), catalogCtrl.updateVariant);
 router.delete('/variants/:id', authenticateAdmin, catalogCtrl.deleteVariant);
 
+router.get('/reviews/public', catalogCtrl.listPublicReviews);
 router.post('/products/:id/reviews', authenticate, validate(reviewSchema), catalogCtrl.createReview);
 router.get('/reviews/admin', authenticateAdmin, catalogCtrl.listAllReviewsAdmin);
 router.patch('/reviews/:id/moderate', authenticateAdmin, catalogCtrl.moderateReview);
 
 router.post('/media/upload', authenticateAdmin, upload.single('image'), catalogCtrl.uploadMedia);
+router.get('/media/:id', catalogCtrl.getMediaAsset);
+router.delete('/media/:id', authenticateAdmin, catalogCtrl.deleteMediaAsset);
 
 export default router;

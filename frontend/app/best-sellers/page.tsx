@@ -10,8 +10,8 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 export const metadata: Metadata = {
   title: 'Best Sellers — Most Popular Long Lasting & Oud Perfumes India',
   description:
-    'Shop India’s favorite long lasting perfumes and signature oud extraits from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano at ASTAR PERFUME.',
-  keywords: ['best selling perfumes India', 'long lasting perfume', 'oud perfume', 'ASTAR PERFUME best sellers'],
+    'Shop India’s favorite long lasting perfumes and signature oud extraits from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano at Astar Perfume.',
+  keywords: ['best selling perfumes India', 'long lasting perfume', 'oud perfume', 'Astar Perfume best sellers'],
   alternates: { canonical: `${SITE_URL}/best-sellers` }
 };
 

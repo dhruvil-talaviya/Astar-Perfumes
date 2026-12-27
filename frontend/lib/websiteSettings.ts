@@ -29,6 +29,7 @@ export interface WebsiteSettings {
   brandStoryBody1: string;
   brandStoryBody2: string;
   brandStoryImageUrl: string;
+  brandStoryVideoUrl?: string;
   newsletterEyebrow: string;
   newsletterTitle: string;
   newsletterDescription: string;
@@ -65,7 +66,8 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettings = {
     'Great perfume begins with genuine quality. At ASTAR PERFUME, we work directly with trusted fragrance brands and authorized distributors—never decanting, diluting, or opening any bottle.',
   brandStoryBody2:
     'Whether you choose a 30ml travel size or a 200ml bottle, every fragrance ships factory-sealed with tracked delivery across India.',
-  brandStoryImageUrl: '/images/perfumes/dada-saffron.svg',
+  brandStoryImageUrl: '/brand/brand-story-bottle.jpg',
+  brandStoryVideoUrl: '',
   newsletterEyebrow: 'Stay Updated',
   newsletterTitle: 'Join Our Newsletter',
   newsletterDescription:
@@ -127,7 +129,11 @@ export function normalizeWebsiteSettings(raw?: Partial<WebsiteSettings> | null):
     brandStoryTitle: str(raw.brandStoryTitle, DEFAULT_WEBSITE_SETTINGS.brandStoryTitle),
     brandStoryBody1: str(raw.brandStoryBody1, DEFAULT_WEBSITE_SETTINGS.brandStoryBody1),
     brandStoryBody2: str(raw.brandStoryBody2, DEFAULT_WEBSITE_SETTINGS.brandStoryBody2),
-    brandStoryImageUrl: str(raw.brandStoryImageUrl, DEFAULT_WEBSITE_SETTINGS.brandStoryImageUrl),
+    brandStoryImageUrl:
+      raw.brandStoryImageUrl === '/images/perfumes/dada-saffron.svg'
+        ? DEFAULT_WEBSITE_SETTINGS.brandStoryImageUrl
+        : str(raw.brandStoryImageUrl, DEFAULT_WEBSITE_SETTINGS.brandStoryImageUrl),
+    brandStoryVideoUrl: typeof raw.brandStoryVideoUrl === 'string' ? raw.brandStoryVideoUrl.trim() : '',
     newsletterEyebrow: str(raw.newsletterEyebrow, DEFAULT_WEBSITE_SETTINGS.newsletterEyebrow),
     newsletterTitle: str(raw.newsletterTitle, DEFAULT_WEBSITE_SETTINGS.newsletterTitle),
     newsletterDescription: str(raw.newsletterDescription, DEFAULT_WEBSITE_SETTINGS.newsletterDescription),

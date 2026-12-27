@@ -7,6 +7,7 @@ import type { Product } from '@/types';
 import { formatINR } from '@/lib/format';
 import { useStore } from '@/context/StoreContext';
 import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
+import { getHdImageUrl } from '@/lib/imageUrl';
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const { addToCart, compareList, toggleCompare } = useStore();
@@ -17,7 +18,10 @@ export function ProductCard({ product, priority = false }: { product: Product; p
 
   const selected = variants[selectedIdx] || variants[0];
   const isCompared = compareList.some((p) => p._id === product._id);
-  const imageUrl = selected?.images?.[0]?.url || product.images?.[0]?.url || '/images/perfumes/dada-noir.svg';
+  const imageUrl = getHdImageUrl(
+    selected?.images?.[0]?.url || product.images?.[0]?.url,
+    '/images/perfumes/dada-noir.svg'
+  );
 
   const notesPreview = [...(product.topNotes || []).slice(0, 2), ...(product.heartNotes || []).slice(0, 1)]
     .filter(Boolean)
@@ -43,8 +47,8 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             <img
               src={imageUrl}
               alt={product.name}
-              width={400}
-              height={500}
+              width={800}
+              height={1000}
               loading={priority ? 'eager' : 'lazy'}
               fetchPriority={priority ? 'high' : 'auto'}
               decoding="async"

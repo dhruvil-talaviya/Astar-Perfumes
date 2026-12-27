@@ -49,13 +49,13 @@ const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2ZY9RZCB
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'ASTAR PERFUME — Long Lasting Perfumes, Oud & Eau de Parfum India',
-    template: '%s | ASTAR PERFUME'
+    default: 'Astar Perfume',
+    template: '%s | Astar Perfume'
   },
   description:
-    'Shop authentic long lasting perfumes, oud fragrances, Eau de Parfum, and Extraits online at ASTAR PERFUME. Authorized partner for DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano with sealed Pan-India delivery.',
+    'Shop authentic long lasting perfumes, oud fragrances, Eau de Parfum, and Extraits online at Astar Perfume. Authorized partner for DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano with sealed Pan-India delivery.',
   keywords: [
-    'ASTAR PERFUME',
+    'Astar Perfume',
     'Astar Perfumes',
     'long lasting perfume',
     'long lasting perfumes India',
@@ -74,28 +74,30 @@ export const metadata: Metadata = {
   alternates: { canonical: siteUrl },
   icons: {
     icon: [
-      { url: '/brand/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/brand/favicon-192x192.png', sizes: '192x192', type: 'image/png' },
       { url: '/brand/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
-      { url: '/brand/favicon-192x192.png', sizes: '192x192', type: 'image/png' }
+      { url: '/brand/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/brand/favicon-512x512.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml' }
     ],
-    shortcut: '/brand/favicon-48x48.png',
-    apple: [{ url: '/brand/favicon-192x192.png', sizes: '192x192', type: 'image/png' }]
+    shortcut: '/brand/favicon-96x96.png',
+    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }]
   },
   openGraph: {
     type: 'website',
     locale: 'en_IN',
     url: siteUrl,
-    siteName: 'ASTAR PERFUME',
-    title: 'ASTAR PERFUME — Long Lasting Perfumes, Oud & Artisanal Eau de Parfum',
+    siteName: 'Astar Perfume',
+    title: 'Astar Perfume — Long Lasting Perfumes, Oud & Artisanal Eau de Parfum',
     description:
       'Authentic long lasting perfumes and oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano delivered sealed across India.',
-    images: [{ url: `${siteUrl}/brand/hero-mobile-1.jpg`, alt: 'ASTAR PERFUME — Long Lasting & Oud Perfumes' }]
+    images: [{ url: `${siteUrl}/brand/hero-mobile-1.jpg`, alt: 'Astar Perfume — Long Lasting & Oud Perfumes' }]
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ASTAR PERFUME — Long Lasting & Oud Perfumes India',
+    title: 'Astar Perfume — Long Lasting & Oud Perfumes India',
     description:
-      'Discover long lasting perfumes and oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano at ASTAR PERFUME.',
+      'Discover long lasting perfumes and oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano at Astar Perfume.',
     images: [`${siteUrl}/brand/hero-mobile-1.jpg`]
   },
   robots: { index: true, follow: true }
@@ -105,10 +107,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const orgSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'ASTAR PERFUME',
-    alternateName: 'Astar Perfumes',
+    name: 'Astar Perfume',
+    alternateName: ['Astar Perfumes', 'astarperfume.in'],
     url: siteUrl,
-    logo: `${siteUrl}/brand/astar-logo.svg`,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${siteUrl}/brand/favicon-512x512.png`,
+      width: 512,
+      height: 512
+    },
+    image: `${siteUrl}/brand/favicon-512x512.png`,
     slogan: 'Discover Your Signature Scent.',
     description:
       'Multi-brand fragrance boutique offering authentic long lasting Eau de Parfums, Extraits, and Oud perfumes from partner houses DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano.'
@@ -116,7 +124,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'ASTAR PERFUME',
+    name: 'Astar Perfume',
+    alternateName: ['Astar Perfumes', 'astarperfume.in'],
     url: siteUrl,
     potentialAction: {
       '@type': 'SearchAction',

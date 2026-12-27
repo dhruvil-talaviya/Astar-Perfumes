@@ -10,8 +10,8 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 export const metadata: Metadata = {
   title: "Men's Long Lasting & Oud Perfumes India",
   description:
-    "Shop long lasting men's perfumes including woody, aged oud, spiced leather & fresh Eau de Parfum from DADA Perfumes, Al Haramain Oud & Vento Milano at ASTAR PERFUME.",
-  keywords: ['men long lasting perfume', 'oud perfume for men', 'ASTAR PERFUME', 'DADA Perfumes', 'Al Haramain Oud', 'Vento Milano'],
+    "Shop long lasting men's perfumes including woody, aged oud, spiced leather & fresh Eau de Parfum from DADA Perfumes, Al Haramain Oud & Vento Milano at Astar Perfume.",
+  keywords: ['men long lasting perfume', 'oud perfume for men', 'Astar Perfume', 'DADA Perfumes', 'Al Haramain Oud', 'Vento Milano'],
   alternates: { canonical: `${SITE_URL}/men` }
 };
 

@@ -118,8 +118,10 @@ export default function AdminBrandsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CloudinaryImageUpload
             folder="brands"
-            label="Upload Brand Logo (Cloudinary)"
+            label="Upload Brand Logo"
+            currentUrl={form.logoUrl}
             onUploaded={(url) => setForm((p) => ({ ...p, logoUrl: url }))}
+            onRemove={() => setForm((p) => ({ ...p, logoUrl: '' }))}
           />
           <button type="submit" disabled={saving} className="px-5 py-2.5 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold cursor-pointer">
             Add Brand
@@ -192,11 +194,13 @@ export default function AdminBrandsPage() {
                 <div><label className="block font-semibold mb-1">Origin Country</label><input value={editForm.countryOfOrigin} onChange={(e) => setEditForm({ ...editForm, countryOfOrigin: e.target.value })} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white" /></div>
                 <div><label className="block font-semibold mb-1">Logo URL</label><input value={editForm.logoUrl} onChange={(e) => setEditForm({ ...editForm, logoUrl: e.target.value })} className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white" /></div>
               </div>
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <CloudinaryImageUpload
                   folder="brands"
                   label="Upload New Logo"
+                  currentUrl={editForm.logoUrl}
                   onUploaded={(url) => setEditForm((p) => ({ ...p, logoUrl: url }))}
+                  onRemove={() => setEditForm((p) => ({ ...p, logoUrl: '' }))}
                 />
                 <label className="flex items-center gap-2 font-semibold">
                   <input type="checkbox" checked={editForm.isFeatured} onChange={(e) => setEditForm({ ...editForm, isFeatured: e.target.checked })} />

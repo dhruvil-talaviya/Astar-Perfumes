@@ -10,8 +10,8 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 export const metadata: Metadata = {
   title: 'Unisex Long Lasting Oud & Saffron Perfumes India',
   description:
-    'Discover balanced long lasting unisex perfumes crafted with saffron, bergamot, amber, and aged oud from Al Haramain Oud, DADA Perfumes & Maison Lumière at ASTAR PERFUME.',
-  keywords: ['unisex long lasting perfume', 'unisex oud perfume India', 'ASTAR PERFUME', 'Al Haramain Oud', 'saffron oud perfume'],
+    'Discover balanced long lasting unisex perfumes crafted with saffron, bergamot, amber, and aged oud from Al Haramain Oud, DADA Perfumes & Maison Lumière at Astar Perfume.',
+  keywords: ['unisex long lasting perfume', 'unisex oud perfume India', 'Astar Perfume', 'Al Haramain Oud', 'saffron oud perfume'],
   alternates: { canonical: `${SITE_URL}/unisex` }
 };
 

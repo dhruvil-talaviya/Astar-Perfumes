@@ -134,17 +134,19 @@ export default function AdminWebsiteSettingsPage() {
 
           <div className="grid md:grid-cols-2 gap-4">
             <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="font-semibold text-[#171717]">Header Logo (Light Background)</label>
                 <CloudinaryImageUpload
                   folder="banners"
                   label="Upload Logo"
+                  currentUrl={form.logoDarkUrl}
                   onUploaded={(url) => setForm((prev) => ({ ...prev, logoDarkUrl: url }))}
+                  onRemove={() => setForm((prev) => ({ ...prev, logoDarkUrl: '' }))}
                 />
               </div>
               <input
                 value={form.logoDarkUrl}
-                onChange={(e) => setForm({ ...form, logoDarkUrl: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, logoDarkUrl: e.target.value }))}
                 placeholder="/brand/astar-logo.svg or https://..."
                 className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white"
               />
@@ -156,17 +158,19 @@ export default function AdminWebsiteSettingsPage() {
             </div>
 
             <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="font-semibold text-[#171717]">Footer Logo (Dark Background)</label>
                 <CloudinaryImageUpload
                   folder="banners"
                   label="Upload Light Logo"
+                  currentUrl={form.logoLightUrl}
                   onUploaded={(url) => setForm((prev) => ({ ...prev, logoLightUrl: url }))}
+                  onRemove={() => setForm((prev) => ({ ...prev, logoLightUrl: '' }))}
                 />
               </div>
               <input
                 value={form.logoLightUrl}
-                onChange={(e) => setForm({ ...form, logoLightUrl: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, logoLightUrl: e.target.value }))}
                 placeholder="/brand/astar-logo-light.svg or https://..."
                 className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white"
               />
@@ -335,17 +339,38 @@ export default function AdminWebsiteSettingsPage() {
               />
             </div>
             <div className="sm:col-span-2 p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="font-semibold text-[#171717]">Brand Story Feature Photo</label>
                 <CloudinaryImageUpload
                   folder="banners"
                   label="Upload Story Photo"
+                  currentUrl={form.brandStoryImageUrl}
                   onUploaded={(url) => setForm((prev) => ({ ...prev, brandStoryImageUrl: url }))}
+                  onRemove={() => setForm((prev) => ({ ...prev, brandStoryImageUrl: '' }))}
                 />
               </div>
               <input
                 value={form.brandStoryImageUrl}
                 onChange={(e) => setForm({ ...form, brandStoryImageUrl: e.target.value })}
+                placeholder="/brand/brand-story-bottle.jpg or https://..."
+                className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white"
+              />
+              {form.brandStoryImageUrl ? (
+                <div className="h-36 w-28 rounded-xl overflow-hidden border border-[#E9DFD0] bg-[#171411]">
+                  <img src={form.brandStoryImageUrl} alt="Brand Story Preview" className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <p className="text-[11px] text-[#777777]">Photo cleared — upload a new photo or save to use default bottle visual.</p>
+              )}
+            </div>
+            <div className="sm:col-span-2 p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] space-y-1.5">
+              <label className="font-semibold text-[#171717] block">
+                Brand Story Background Video URL (Optional MP4 / WebM Loop)
+              </label>
+              <input
+                placeholder="https://...mp4 (leave blank to use built-in golden mist animation)"
+                value={form.brandStoryVideoUrl || ''}
+                onChange={(e) => setForm({ ...form, brandStoryVideoUrl: e.target.value })}
                 className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white"
               />
             </div>
@@ -447,14 +472,16 @@ export default function AdminWebsiteSettingsPage() {
                 {/* Desktop Photo vs Mobile Photo Upload Slots */}
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="p-3.5 rounded-xl bg-white border border-[#E9DFD0] space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="font-semibold flex items-center gap-1.5 text-[#171717]">
                         <Monitor className="w-3.5 h-3.5 text-[#9E7E49]" /> Desktop / Screen Photo (16:9)
                       </label>
                       <CloudinaryImageUpload
                         folder="banners"
                         label="Upload Desktop"
+                        currentUrl={slide.desktopImage}
                         onUploaded={(url) => updateSlide(idx, { desktopImage: url })}
+                        onRemove={() => updateSlide(idx, { desktopImage: '' })}
                       />
                     </div>
                     <input
@@ -463,7 +490,7 @@ export default function AdminWebsiteSettingsPage() {
                       placeholder="/brand/hero-luxury.jpg or https://..."
                       className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white"
                     />
-                    {slide.desktopImage && (
+                    {slide.desktopImage ? (
                       <div className="aspect-video w-full rounded-lg overflow-hidden bg-[#ECE5D8] border border-[#E9DFD0]">
                         <img
                           src={slide.desktopImage}
@@ -471,18 +498,24 @@ export default function AdminWebsiteSettingsPage() {
                           className={`w-full h-full ${slide.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
                         />
                       </div>
+                    ) : (
+                      <div className="aspect-video w-full rounded-lg border border-dashed border-[#D6CCC0] bg-[#FAF9F6] flex items-center justify-center text-[11px] text-[#777777] px-4 text-center">
+                        Desktop photo removed. Upload a photo or leave blank to use default.
+                      </div>
                     )}
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-white border border-[#E9DFD0] space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="font-semibold flex items-center gap-1.5 text-[#171717]">
                         <Smartphone className="w-3.5 h-3.5 text-[#9E7E49]" /> Mobile Portrait Photo (3:4)
                       </label>
                       <CloudinaryImageUpload
                         folder="banners"
                         label="Upload Mobile"
+                        currentUrl={slide.mobileImage}
                         onUploaded={(url) => updateSlide(idx, { mobileImage: url })}
+                        onRemove={() => updateSlide(idx, { mobileImage: '' })}
                       />
                     </div>
                     <input
@@ -491,13 +524,17 @@ export default function AdminWebsiteSettingsPage() {
                       placeholder="/brand/hero-mobile-1.jpg or https://..."
                       className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white"
                     />
-                    {(slide.mobileImage || slide.desktopImage) && (
+                    {slide.mobileImage ? (
                       <div className="aspect-[3/4] max-h-44 mx-auto rounded-lg overflow-hidden bg-[#ECE5D8] border border-[#E9DFD0]">
                         <img
-                          src={slide.mobileImage || slide.desktopImage}
+                          src={slide.mobileImage}
                           alt={`Slide ${idx + 1} mobile`}
                           className={`w-full h-full ${slide.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
                         />
+                      </div>
+                    ) : (
+                      <div className="aspect-[3/4] max-h-44 mx-auto rounded-lg border border-dashed border-[#D6CCC0] bg-[#FAF9F6] flex items-center justify-center text-[11px] text-[#777777] px-4 text-center">
+                        Mobile photo removed. Will fall back to Desktop photo unless you upload a portrait image.
                       </div>
                     )}
                   </div>

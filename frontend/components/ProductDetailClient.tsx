@@ -21,6 +21,7 @@ import { apiFetch } from '@/lib/api';
 import { ProductCard } from '@/components/ProductCard';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
 import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
+import { getHdImageUrl } from '@/lib/imageUrl';
 
 interface ReviewItem {
   _id: string;
@@ -65,22 +66,23 @@ export function ProductDetailClient({
 
   const galleryImages = React.useMemo(() => {
     const urls: string[] = [];
-    for (const img of selected?.images || []) {
-      if (img?.url && !urls.includes(img.url)) urls.push(img.url);
-    }
-    for (const img of product.images || []) {
-      if (img?.url && !urls.includes(img.url)) urls.push(img.url);
-    }
+    const pushUrl = (raw?: string | null) => {
+      const hd = getHdImageUrl(raw);
+      if (hd && !urls.includes(hd)) urls.push(hd);
+    };
+    for (const img of selected?.images || []) pushUrl(img?.url);
+    for (const img of product.images || []) pushUrl(img?.url);
     for (const v of variants) {
-      for (const img of v?.images || []) {
-        if (img?.url && !urls.includes(img.url)) urls.push(img.url);
-      }
+      for (const img of v?.images || []) pushUrl(img?.url);
     }
     if (urls.length === 0) urls.push('/images/perfumes/dada-noir.svg');
     return urls;
   }, [product.images, selected, variants]);
 
-  const primaryVariantImg = selected?.images?.[0]?.url || product.images?.[0]?.url || '/images/perfumes/dada-noir.svg';
+  const primaryVariantImg = getHdImageUrl(
+    selected?.images?.[0]?.url || product.images?.[0]?.url,
+    '/images/perfumes/dada-noir.svg'
+  );
   const [activeImage, setActiveImage] = useState(primaryVariantImg);
 
   useEffect(() => {
@@ -169,6 +171,11 @@ export function ProductDetailClient({
             <img
               src={activeImage}
               alt={product.name}
+              width={1000}
+              height={1250}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               onError={(e) => {
                 e.currentTarget.src = '/images/perfumes/dada-noir.svg';
               }}
@@ -195,8 +202,8 @@ export function ProductDetailClient({
                     <img
                       src={imgUrl}
                       alt={`${product.name} view ${idx + 1}`}
-                      width={120}
-                      height={150}
+                      width={240}
+                      height={300}
                       loading="lazy"
                       decoding="async"
                       onError={(e) => {
@@ -456,9 +463,13 @@ export function ProductDetailClient({
                   <div key={f._id} className="flex items-center justify-between gap-3 pb-3 border-b border-[#F2ECE1] last:border-0">
                     <Link href={`/product/${f.slug}`} className="flex items-center gap-3 min-w-0">
                       <img
-                        src={f.images?.[0]?.url || '/images/perfumes/dada-noir.svg'}
+                        src={getHdImageUrl(f.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
                         alt={f.name}
-                        className="w-12 h-14 object-cover rounded-lg bg-[#F5F0E8]"
+                        width={96}
+                        height={112}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-12 h-14 object-contain p-0.5 rounded-lg bg-[#F5F0E8]"
                       />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate">{f.name}</p>

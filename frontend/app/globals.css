@@ -103,10 +103,6 @@
   animation: luxuryMarquee 38s linear infinite;
 }
 
-.animate-luxury-marquee:hover {
-  animation-play-state: paused;
-}
-
 .animate-notice-marquee {
   display: flex;
   width: max-content;

@@ -23,10 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
       : 'DADA Perfumes, Maison Lumière, Al Haramain Oud, Vento Milano';
 
     return {
-      title: 'ASTAR PERFUME — Long Lasting Perfumes, Oud & Eau de Parfum Online India',
-      description: `Buy original long lasting perfumes, oud fragrances, Eau de Parfum & Extraits from ${partnerText} at ASTAR PERFUME. Factory-sealed bottles delivered across India.`,
+      title: { absolute: 'Astar Perfume' },
+      description: `Buy original long lasting perfumes, oud fragrances, Eau de Parfum & Extraits from ${partnerText} at Astar Perfume. Factory-sealed bottles delivered across India.`,
       keywords: [
-        'ASTAR PERFUME',
+        'Astar Perfume',
         ...partnerNames,
         'long lasting perfume',
         'oud perfume',
@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
     };
   } catch {
     return {
-      title: 'ASTAR PERFUME — Long Lasting Perfumes, Oud & Eau de Parfum Online India',
+      title: { absolute: 'Astar Perfume' },
       alternates: { canonical: SITE_URL }
     };
   }
@@ -45,17 +45,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function getHomeData() {
   try {
-    const [brandsRes, bestRes, newRes, websiteRes] = await Promise.all([
+    const [brandsRes, bestRes, newRes, websiteRes, reviewsRes] = await Promise.all([
       fetch(`${API_URL}/brands?featured=true`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(3500) }),
       fetch(`${API_URL}/products?isBestSeller=true&limit=4`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(3500) }),
       fetch(`${API_URL}/products?isNewArrival=true&limit=4`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(3500) }),
-      fetch(`${API_URL}/ops/settings/public/website`, { next: { revalidate: 30 }, signal: AbortSignal.timeout(3500) })
+      fetch(`${API_URL}/ops/settings/public/website`, { next: { revalidate: 30 }, signal: AbortSignal.timeout(3500) }),
+      fetch(`${API_URL}/reviews/public`, { next: { revalidate: 30 }, signal: AbortSignal.timeout(3500) })
     ]);
 
     const brandsJson = brandsRes.ok ? await brandsRes.json() : { data: [] };
     const bestJson = bestRes.ok ? await bestRes.json() : { data: { items: [] } };
     const newJson = newRes.ok ? await newRes.json() : { data: { items: [] } };
     const websiteJson = websiteRes.ok ? await websiteRes.json() : { data: null };
+    const reviewsJson = reviewsRes.ok ? await reviewsRes.json() : { data: [] };
     const website = normalizeWebsiteSettings(websiteJson?.data);
 
     return {
@@ -63,7 +65,8 @@ async function getHomeData() {
       bestSellers: (bestJson.data?.items || []) as Product[],
       newArrivals: (newJson.data?.items || []) as Product[],
       heroSlides: normalizeHeroSlides(websiteJson?.data?.heroSlides),
-      website
+      website,
+      reviews: (reviewsJson.data || []) as any[]
     };
   } catch {
     return {
@@ -71,13 +74,14 @@ async function getHomeData() {
       bestSellers: [],
       newArrivals: [],
       heroSlides: DEFAULT_HERO_SLIDES,
-      website: DEFAULT_WEBSITE_SETTINGS
+      website: DEFAULT_WEBSITE_SETTINGS,
+      reviews: []
     };
   }
 }
 
 export default async function HomePage() {
-  const { brands, bestSellers, newArrivals, heroSlides, website } = await getHomeData();
+  const { brands, bestSellers, newArrivals, heroSlides, website, reviews } = await getHomeData();
   return (
     <HomeClient
       brands={brands}
@@ -85,6 +89,7 @@ export default async function HomePage() {
       newArrivals={newArrivals}
       heroSlides={heroSlides}
       initialWebsite={website}
+      initialReviews={reviews}
     />
   );
 }

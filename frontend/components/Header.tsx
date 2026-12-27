@@ -97,7 +97,7 @@ export function Header() {
       <header
         className={`${isHome ? 'fixed top-0 left-0 right-0' : 'sticky top-0'} z-40 transition-all duration-500 ease-out ${
           transparentHero
-            ? 'bg-transparent border-b-0'
+            ? 'bg-transparent border-0 shadow-none ring-0'
             : isScrolled
             ? 'bg-white/95 backdrop-blur-lg border-b border-[#E8E3DA] shadow-[0_12px_34px_-18px_rgba(17,17,17,0.18)]'
             : 'bg-white/95 backdrop-blur-md border-b border-[#E8E3DA]'

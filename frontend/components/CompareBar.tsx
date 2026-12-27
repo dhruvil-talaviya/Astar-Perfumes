@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { GitCompare, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/lib/format';
+import { getHdImageUrl } from '@/lib/imageUrl';
 
 export function CompareBar() {
   const { compareList, toggleCompare, clearCompare } = useStore();
@@ -56,9 +57,13 @@ export function CompareBar() {
                     <X className="w-4 h-4" />
                   </button>
                   <img
-                    src={p.images?.[0]?.url || '/images/perfumes/dada-noir.svg'}
+                    src={getHdImageUrl(p.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
                     alt={p.name}
-                    className="w-28 h-36 object-cover mx-auto rounded-lg mb-3"
+                    width={224}
+                    height={288}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-28 h-36 object-contain p-1 bg-[#F8F6F1] mx-auto rounded-lg mb-3"
                   />
                   <p className="text-[11px] uppercase tracking-widest text-[#9E7E49]">{p.brand?.name}</p>
                   <Link href={`/product/${p.slug}`} onClick={() => setModalOpen(false)} className="font-display text-lg font-semibold block mb-2">

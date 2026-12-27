@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { Brand } from '@/types';
+import { getHdImageUrl } from '@/lib/imageUrl';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
 
@@ -10,9 +11,9 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 export const metadata: Metadata = {
   title: 'Partner Perfume Brands — DADA Perfumes, Maison Lumière, Al Haramain Oud & Vento Milano',
   description:
-    'Explore authorized partner perfume houses at ASTAR PERFUME: DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano — long lasting Eau de Parfum, Oud, and Extraits delivered sealed in India.',
+    'Explore authorized partner perfume houses at Astar Perfume: DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano — long lasting Eau de Parfum, Oud, and Extraits delivered sealed in India.',
   keywords: [
-    'ASTAR PERFUME partner brands',
+    'Astar Perfume partner brands',
     'DADA Perfumes India',
     'Maison Lumière India',
     'Al Haramain Oud India',
@@ -49,9 +50,13 @@ export default async function BrandsPage() {
         {brands.map((b) => (
           <Link key={b._id} href={`/brands/${b.slug}`} className="luxury-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 flex flex-col sm:flex-row gap-4 sm:gap-6 items-center text-center sm:text-left">
             <img
-              src={b.logoUrl || '/images/brands/dada.svg'}
+              src={getHdImageUrl(b.logoUrl, '/images/brands/dada.svg')}
               alt={b.name}
-              className="w-36 sm:w-44 h-24 sm:h-28 object-contain rounded-2xl shrink-0 bg-[#FAF9F6]"
+              width={352}
+              height={224}
+              loading="lazy"
+              decoding="async"
+              className="w-36 sm:w-44 h-24 sm:h-28 object-contain rounded-2xl shrink-0 bg-[#FAF9F6] p-2"
             />
             <div>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-widest text-[#9E7E49] font-semibold">

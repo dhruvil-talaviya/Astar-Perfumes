@@ -1,6 +1,31 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
 import { getActiveTaxSetting, round2 } from './taxService.js';
 import { formatISTDateTime } from '../utils/dateIST.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+let ASTAR_LOGO_BUFFER = null;
+try {
+  ASTAR_LOGO_BUFFER = fs.readFileSync(path.resolve(__dirname, '../assets/astar-emblem.png'));
+} catch {
+  ASTAR_LOGO_BUFFER = null;
+}
+
+function drawAstarBrandLogo(doc, x, y, size = 48, { borderColor = '#E8E3DA' } = {}) {
+  doc.save();
+  doc.roundedRect(x, y, size, size, 6).fillAndStroke('#FFFFFF', borderColor);
+  if (ASTAR_LOGO_BUFFER) {
+    const pad = Math.max(3, Math.round(size * 0.08));
+    doc.image(ASTAR_LOGO_BUFFER, x + pad, y + pad, {
+      fit: [size - pad * 2, size - pad * 2],
+      align: 'center',
+      valign: 'center'
+    });
+  }
+  doc.restore();
+}
 
 function formatRs(amount) {
   const num = Number(amount || 0);
@@ -48,16 +73,8 @@ export async function buildOrderInvoicePdfBuffer(order, orderItems = []) {
     doc.rect(PAGE_LEFT, headerTop, PAGE_WIDTH, headerHeight).fillAndStroke('#F8F6F1', '#E8E3DA');
     doc.rect(PAGE_LEFT, headerTop, PAGE_WIDTH, 3).fill('#C6A46A');
 
-    // Star-A Perfume Emblem cleanly bounded inside left header area (approx 46x40pt)
-    doc.save().translate(52, 52).scale(0.24);
-    doc
-      .path(
-        'M116 20 L144 82 C131 85 119 91 108 99 L116 54 L92 94 L40 90 L82 117 L50 180 L76 146 C96 122 122 99 154 84 C172 76 189 72 204 71 C174 79 144 96 116 126 L132 126 L149 167 L124 148 L88 148 L50 180 L88 119 L59 99 L98 99 L116 20 Z'
-      )
-      .fill('#111111');
-    doc.rect(137, 59, 16, 8).fill('#111111');
-    doc.rect(139, 45, 12, 12).fill('#111111');
-    doc.restore();
+    // Real ASTAR PERFUME Emblem cleanly framed on left header area
+    drawAstarBrandLogo(doc, 52, 56, 50, { borderColor: '#E2D8C7' });
 
     // Brand Title & Registered Business Info
     doc.font('Helvetica-Bold').fontSize(16).fillColor('#111111').text('ASTAR PERFUMES', 114, 50, { width: 255 });
@@ -317,12 +334,13 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
     // Header
     doc.rect(LEFT, 36, WIDTH, 72).fillAndStroke('#111111', '#111111');
     doc.rect(LEFT, 36, WIDTH, 3).fill('#C6A46A');
+    drawAstarBrandLogo(doc, LEFT + 14, 49, 48, { borderColor: '#C6A46A' });
     const shipPartner = String(shipment?.provider || 'shipmozo').toUpperCase();
     doc
       .font('Helvetica-Bold')
-      .fontSize(14.5)
+      .fontSize(13.5)
       .fillColor('#FFFFFF')
-      .text(`${shipPartner} DISPATCH & PACKING SLIP — ASTAR PERFUMES`, LEFT + 16, 50);
+      .text(`${shipPartner} DISPATCH & PACKING SLIP — ASTAR PERFUMES`, LEFT + 72, 50, { width: WIDTH - 84 });
     doc
       .font('Helvetica')
       .fontSize(8.5)
@@ -331,8 +349,9 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
         `Order: ${order.orderNumber}   |   Shipmozo Ref: ${shipment?.shipmozoOrderId || order.orderNumber}   |   Date: ${formatISTDateTime(
           order.placedAt || order.createdAt
         )}`,
-        LEFT + 16,
-        75
+        LEFT + 72,
+        74,
+        { width: WIDTH - 84 }
       );
 
     // Ship To + Logistics Box
@@ -440,22 +459,23 @@ export async function buildSupplierOrderListPdfBuffer(report) {
     // 1. Header Banner
     doc.rect(LEFT, y, WIDTH, 76).fillAndStroke('#F8F6F1', '#E8E3DA');
     doc.rect(LEFT, y, WIDTH, 3).fill('#C6A46A');
+    drawAstarBrandLogo(doc, LEFT + 12, y + 14, 48, { borderColor: '#E2D8C7' });
 
     doc
       .font('Helvetica-Bold')
-      .fontSize(14)
+      .fontSize(13)
       .fillColor('#111111')
-      .text('ASTAR PERFUMES — SUPPLIER PURCHASE SHEET', LEFT + 14, y + 14, { width: 325 });
+      .text('ASTAR PERFUMES — SUPPLIER PURCHASE SHEET', LEFT + 70, y + 15, { width: 270 });
     doc
       .font('Helvetica')
       .fontSize(8)
       .fillColor('#8A6A34')
-      .text(taxSetting.legalBusinessName || 'Astar Perfumes Retail Pvt. Ltd.', LEFT + 14, y + 34, { width: 325 });
+      .text(taxSetting.legalBusinessName || 'Astar Perfumes Retail Pvt. Ltd.', LEFT + 70, y + 34, { width: 270 });
     doc
       .font('Helvetica')
-      .fontSize(7.8)
+      .fontSize(7.6)
       .fillColor('#555555')
-      .text(report.filterSummary || 'Active Paid Customer Orders', LEFT + 14, y + 48, { width: 325 });
+      .text(report.filterSummary || 'Active Paid Customer Orders', LEFT + 70, y + 48, { width: 270 });
 
     doc
       .font('Helvetica-Bold')

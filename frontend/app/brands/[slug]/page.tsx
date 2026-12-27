@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { Brand, Product } from '@/types';
 import { ProductCard } from '@/components/ProductCard';
+import { getHdImageUrl } from '@/lib/imageUrl';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const title = `${b.name} Perfumes India — Official Partner Collection`;
   const description =
     b.description ||
-    `Shop authentic long lasting ${b.name} perfumes (${b.countryOfOrigin || 'Original'}) at ASTAR PERFUME. Factory-sealed Eau de Parfum & Extraits delivered across India.`;
+    `Shop authentic long lasting ${b.name} perfumes (${b.countryOfOrigin || 'Original'}) at Astar Perfume. Factory-sealed Eau de Parfum & Extraits delivered across India.`;
 
   return {
     title,
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       b.name,
       `${b.name} perfume India`,
       `buy ${b.name} online`,
-      'ASTAR PERFUME',
+      'Astar Perfume',
       'long lasting perfume',
       ...(isOud ? ['oud perfume', 'Al Haramain Oud'] : [])
     ],
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title,
       description,
       url: `${SITE_URL}/brands/${b.slug}`,
-      images: b.logoUrl ? [{ url: b.logoUrl, alt: `${b.name} at ASTAR PERFUME` }] : []
+      images: b.logoUrl ? [{ url: b.logoUrl, alt: `${b.name} at Astar Perfume` }] : []
     }
   };
 }
@@ -61,7 +62,7 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
   const brandSchema = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: `${brand.name} Collection at ASTAR PERFUME`,
+    name: `${brand.name} Collection at Astar Perfume`,
     description: brand.description || brand.tagline,
     url: `${SITE_URL}/brands/${brand.slug}`,
     about: {
@@ -79,10 +80,11 @@ export default async function BrandDetailPage({ params }: { params: Promise<{ sl
       />
       <div className="bg-[#111111] text-white rounded-2xl sm:rounded-3xl p-6 sm:p-12 mb-8 sm:mb-12 flex flex-col md:flex-row items-center gap-5 sm:gap-8 border border-[#C6A46A]/35 text-center md:text-left">
         <img
-          src={brand.logoUrl || '/images/brands/dada.svg'}
+          src={getHdImageUrl(brand.logoUrl, '/images/brands/dada.svg')}
           alt={brand.name}
-          width={208}
-          height={128}
+          width={416}
+          height={256}
+          decoding="async"
           className="w-40 sm:w-52 h-24 sm:h-32 object-contain rounded-2xl border border-white/15 bg-white p-2"
         />
         <div>

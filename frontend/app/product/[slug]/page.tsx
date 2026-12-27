@@ -22,12 +22,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const data = await fetchProduct(slug);
   if (!data?.product) return { title: 'Perfume Not Found' };
   const p = data.product;
-  const brandName = p.brand?.name || 'ASTAR PERFUME';
+  const brandName = p.brand?.name || 'Astar Perfume';
   const isOud = /oud/i.test(`${p.name} ${p.fragranceFamily || ''} ${(p.baseNotes || []).join(' ')}`);
   const seoTitle = p.seoTitle || `${p.name} by ${brandName} — Long Lasting ${p.concentration || 'Perfume'}`;
   const seoDesc =
     p.seoDescription ||
-    `Shop authentic ${p.name} by ${brandName} at ASTAR PERFUME. ${p.shortDescription || p.description?.slice(0, 120) || 'Factory-sealed long lasting fragrance delivered across India.'}`;
+    `Shop authentic ${p.name} by ${brandName} at Astar Perfume. ${p.shortDescription || p.description?.slice(0, 120) || 'Factory-sealed long lasting fragrance delivered across India.'}`;
 
   return {
     title: seoTitle,
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     keywords: [
       p.name,
       brandName,
-      'ASTAR PERFUME',
+      'Astar Perfume',
       p.concentration || 'Eau de Parfum',
       p.fragranceFamily || 'Fine Fragrance',
       'long lasting perfume',

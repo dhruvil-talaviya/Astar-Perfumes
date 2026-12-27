@@ -1,5 +1,16 @@
 import mongoose from 'mongoose';
-import { Brand, Category, Inventory, Order, OrderItem, Product, ProductVariant, Review, StockMovement } from '../models/index.js';
+import {
+  Brand,
+  Category,
+  Inventory,
+  MediaAsset,
+  Order,
+  OrderItem,
+  Product,
+  ProductVariant,
+  Review,
+  StockMovement
+} from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../services/auditService.js';
@@ -8,6 +19,8 @@ import { uploadImageBuffer } from '../services/cloudinaryService.js';
 import { buildPaginationMeta, parsePaginationParams } from '../utils/paginate.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
 import { getCached, invalidateCachePrefix, setCached } from '../utils/memoryCache.js';
+import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 
 function slugify(text) {
   return String(text || '')
@@ -834,9 +847,25 @@ export const createReview = asyncHandler(async (req, res) => {
     link: '/astar-portal/reviews',
     metadata: { productId: String(product._id), rating: req.body.rating, reviewId: String(review._id) }
   });
-  invalidateCachePrefix('catalog:product:');
+  invalidateCachePrefix('catalog:');
 
   res.status(201).json({ success: true, data: review });
+});
+
+export const listPublicReviews = asyncHandler(async (_req, res) => {
+  const cached = getCached('catalog:reviews:public');
+  if (cached) {
+    return res.json({ success: true, data: cached });
+  }
+  const reviews = await Review.find({ isApproved: true })
+    .populate('product', 'name slug')
+    .select('authorName rating title comment isVerifiedPurchase createdAt product')
+    .sort({ isVerifiedPurchase: -1, createdAt: -1 })
+    .limit(18)
+    .lean();
+
+  setCached('catalog:reviews:public', reviews, 30_000);
+  res.json({ success: true, data: reviews });
 });
 
 export const listAllReviewsAdmin = asyncHandler(async (req, res) => {
@@ -882,10 +911,63 @@ export const moderateReview = asyncHandler(async (req, res) => {
 
 export const uploadMedia = asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError('No image file provided', 400, 'FILE_REQUIRED');
-  const folder = req.query.folder ? `astar-perfumes/${String(req.query.folder).replace(/[^a-z0-9-_]/gi, '')}` : 'astar-perfumes/products';
-  const result = await uploadImageBuffer(req.file.buffer, folder);
-  if (!result.configured) {
-    return res.status(501).json({ success: false, code: 'CLOUDINARY_UNCONFIGURED', message: result.message });
+  const folder = req.query.folder
+    ? `astar-perfumes/${String(req.query.folder).replace(/[^a-z0-9-_]/gi, '')}`
+    : 'astar-perfumes/products';
+
+  try {
+    const result = await uploadImageBuffer(req.file.buffer, folder);
+    if (result?.configured && result?.url) {
+      return res.json({ success: true, data: result });
+    }
+  } catch (cloudErr) {
+    logger.warn('Cloudinary upload failed; falling back to persistent database media storage', {
+      cloudName: env.CLOUDINARY_CLOUD_NAME,
+      error: cloudErr?.message || String(cloudErr)
+    });
   }
-  res.json({ success: true, data: result });
+
+  // Persist image cleanly in MongoDB Atlas so uploads always work across localhost & Render
+  const asset = await MediaAsset.create({
+    folder,
+    filename: String(req.file.originalname || 'upload.jpg').slice(0, 120),
+    contentType: req.file.mimetype || 'image/jpeg',
+    sizeBytes: req.file.size || req.file.buffer.length,
+    data: req.file.buffer,
+    uploadedBy: req.user?._id || null
+  });
+
+  const baseUrl = String(env.BACKEND_URL || `http://localhost:${env.PORT}`).replace(/\/+$/, '');
+  const assetUrl = `${baseUrl}/api/v1/media/${asset._id}`;
+  res.json({
+    success: true,
+    data: {
+      configured: true,
+      storage: 'database',
+      url: assetUrl,
+      publicId: String(asset._id)
+    }
+  });
+});
+
+export const getMediaAsset = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    throw new AppError('Media asset not found', 404, 'MEDIA_NOT_FOUND');
+  }
+  const asset = await MediaAsset.findById(req.params.id).lean();
+  if (!asset || !asset.data) {
+    throw new AppError('Media asset not found', 404, 'MEDIA_NOT_FOUND');
+  }
+  const buf = Buffer.isBuffer(asset.data) ? asset.data : Buffer.from(asset.data.buffer || asset.data);
+  res.setHeader('Content-Type', asset.contentType || 'image/jpeg');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.send(buf);
+});
+
+export const deleteMediaAsset = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    throw new AppError('Media asset not found', 404, 'MEDIA_NOT_FOUND');
+  }
+  const deleted = await MediaAsset.findByIdAndDelete(req.params.id).lean();
+  res.json({ success: true, data: { deleted: Boolean(deleted) } });
 });

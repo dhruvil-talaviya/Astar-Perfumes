@@ -3,10 +3,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { getImageProps } from 'next/image';
+import { getHdImageUrl } from '@/lib/imageUrl';
 import { AnimatePresence, motion } from 'motion/react';
 import type { HeroSlide } from '@/lib/heroSlides';
 
 const AUTO_ADVANCE_MS = 5500;
+const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface HeroCarouselProps {
   slides: HeroSlide[];
@@ -49,37 +51,11 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
   if (!activeSlide) return null;
 
-  const isContain = activeSlide.imageFit === 'contain';
+  const isAnyContain = activeSlide.imageFit === 'contain';
   const textColor = activeSlide.textColor || '#FFFFFF';
   const accentColor = activeSlide.accentColor || '#C6A46A';
   const buttonBgColor = activeSlide.buttonBgColor || '#C6A46A';
   const buttonTextColor = activeSlide.buttonTextColor || '#111111';
-
-  const desktopSrc = activeSlide.desktopImage;
-  const mobileSrc = activeSlide.mobileImage || activeSlide.desktopImage;
-  const desktopCanOptimize = desktopSrc.startsWith('/') || desktopSrc.startsWith('https://res.cloudinary.com') || desktopSrc.startsWith('https://images.unsplash.com');
-  const mobileCanOptimize = mobileSrc.startsWith('/') || mobileSrc.startsWith('https://res.cloudinary.com') || mobileSrc.startsWith('https://images.unsplash.com');
-
-  const {
-    props: { srcSet: desktopSrcSet }
-  } = getImageProps({
-    src: desktopSrc,
-    alt: activeSlide.title,
-    width: 1600,
-    height: 900,
-    sizes: '100vw',
-    quality: 82,
-    unoptimized: !desktopCanOptimize
-  });
-  const { props: mobileImgProps } = getImageProps({
-    src: mobileSrc,
-    alt: activeSlide.title,
-    width: 824,
-    height: 1098,
-    sizes: '100vw',
-    quality: 80,
-    unoptimized: !mobileCanOptimize
-  });
 
   return (
     <section
@@ -89,45 +65,82 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       onMouseLeave={() => setPaused(false)}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      className={`relative w-full aspect-[3/4] min-h-[500px] max-h-[700px] sm:aspect-auto sm:h-[100svh] sm:min-h-[640px] sm:max-h-none flex items-end overflow-hidden ${
-        isContain ? 'bg-gradient-to-br from-[#231F1A] via-[#171411] to-[#2C251D]' : 'bg-[#ECE5D8]'
+      className={`relative w-full aspect-[3/4] min-h-[500px] max-h-[700px] sm:aspect-auto sm:h-[100svh] sm:min-h-[640px] sm:max-h-none flex items-end overflow-hidden border-0 ${
+        isAnyContain ? 'bg-gradient-to-br from-[#231F1A] via-[#171411] to-[#2C251D]' : 'bg-[#ECE5D8]'
       }`}
     >
-      {/* Animated Photo Stage — Art-Directed Mobile Portrait & Desktop Picture */}
-      <AnimatePresence mode="sync" initial={false}>
-        <motion.div
-          key={`photo-${activeSlide.id}-${currentIndex}`}
-          initial={currentIndex === 0 ? false : { opacity: 0, scale: 1.03 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{
-            opacity: { duration: 0.65, ease: 'easeOut' },
-            scale: { duration: 4.5, ease: 'easeOut' }
-          }}
-          className="absolute inset-0"
-        >
-          <picture className="block w-full h-full">
-            <source media="(min-width: 640px)" srcSet={desktopSrcSet || desktopSrc} />
-            <img
-              {...mobileImgProps}
-              alt={activeSlide.title}
-              loading="eager"
-              decoding="async"
-              fetchPriority={currentIndex === 0 ? 'high' : 'auto'}
-              className={`w-full h-full ${
-                isContain ? 'object-contain object-center' : 'object-cover object-center'
-              }`}
-            />
-          </picture>
-        </motion.div>
-      </AnimatePresence>
+      {/* Pre-mounted Layered Photo Stage for buttery-smooth GPU crossfade & Ken-Burns motion */}
+      {safeSlides.map((slide, idx) => {
+        const isActive = idx === currentIndex;
+        const isContain = slide.imageFit === 'contain';
+        const desktopSrc = getHdImageUrl(slide.desktopImage);
+        const mobileSrc = getHdImageUrl(slide.mobileImage || slide.desktopImage);
+        const desktopCanOptimize =
+          desktopSrc.startsWith('/') ||
+          desktopSrc.startsWith('https://res.cloudinary.com') ||
+          desktopSrc.startsWith('https://images.unsplash.com');
+        const mobileCanOptimize =
+          mobileSrc.startsWith('/') ||
+          mobileSrc.startsWith('https://res.cloudinary.com') ||
+          mobileSrc.startsWith('https://images.unsplash.com');
 
-      {/* Luminous Top Scrim so fixed transparent black logo & nav remain clear on all slides */}
-      <div className="pointer-events-none absolute top-0 left-0 right-0 h-28 sm:h-40 bg-gradient-to-b from-[#F8F6F1]/80 via-[#F8F6F1]/35 to-transparent" />
+        const {
+          props: { srcSet: desktopSrcSet }
+        } = getImageProps({
+          src: desktopSrc,
+          alt: slide.title,
+          width: 1920,
+          height: 1080,
+          sizes: '100vw',
+          quality: 95,
+          unoptimized: !desktopCanOptimize
+        });
+        const { props: mobileImgProps } = getImageProps({
+          src: mobileSrc,
+          alt: slide.title,
+          width: 1080,
+          height: 1440,
+          sizes: '100vw',
+          quality: 95,
+          unoptimized: !mobileCanOptimize
+        });
 
-      {/* Subtle Bottom-Left Luxury Scrim for readable typography without masking the perfume bottle */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-60 sm:h-72 bg-gradient-to-t from-[#111111]/65 via-[#111111]/25 to-transparent" />
-      <div className="pointer-events-none hidden sm:block absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-[#111111]/35 via-[#111111]/10 to-transparent" />
+        return (
+          <motion.div
+            key={`photo-${slide.id}-${idx}`}
+            initial={false}
+            animate={{
+              opacity: isActive ? 1 : 0,
+              scale: isActive ? 1 : 1.035
+            }}
+            transition={{
+              opacity: { duration: 1.2, ease: LUXURY_EASE },
+              scale: { duration: isActive ? 6.2 : 1.2, ease: LUXURY_EASE }
+            }}
+            style={{ zIndex: isActive ? 1 : 0, willChange: 'opacity, transform' }}
+            aria-hidden={!isActive}
+            className="pointer-events-none absolute inset-0"
+          >
+            <picture className="block w-full h-full">
+              <source media="(min-width: 640px)" srcSet={desktopSrcSet || desktopSrc} />
+              <img
+                {...mobileImgProps}
+                alt={slide.title}
+                loading="eager"
+                decoding="async"
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                className={`w-full h-full ${
+                  isContain ? 'object-contain object-center' : 'object-cover object-center'
+                }`}
+              />
+            </picture>
+          </motion.div>
+        );
+      })}
+
+      {/* Subtle Bottom-Left Scrim only for readable headline typography without touching the header or top edge */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-56 sm:h-68 bg-gradient-to-t from-[#111111]/60 via-[#111111]/20 to-transparent" />
+      <div className="pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[2] w-1/2 bg-gradient-to-r from-[#111111]/30 via-[#111111]/8 to-transparent" />
 
       {/* Elegant Animated Copy + Compact Square Button Inside Banner */}
       <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 pb-12 sm:pb-14">
@@ -135,10 +148,10 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`copy-${activeSlide.id}-${currentIndex}`}
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.55, ease: LUXURY_EASE }}
               className="space-y-2 sm:space-y-2.5"
             >
               <div className="inline-flex items-center gap-2.5">

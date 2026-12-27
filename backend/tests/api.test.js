@@ -2642,4 +2642,86 @@ describe('Astar Perfumes Core API & Edge Cases', () => {
     expect(pdfRes.headers['content-type']).toMatch(/application\/pdf/);
     expect(Buffer.from(pdfRes.body).toString('utf8', 0, 5)).toBe('%PDF-');
   });
+
+  it('serves approved public customer reviews on GET /api/v1/reviews/public while hiding unapproved reviews and private user details', async () => {
+    const { Review } = await import('../src/models/index.js');
+    const cust = await User.findOne({ email: 'cust@astar.test' }).lean();
+    const otherUser = await User.create({
+      name: 'Hidden Reviewer',
+      email: 'hidden.review@astar.test',
+      passwordHash: 'DummyHash123',
+      role: 'customer'
+    });
+
+    await Review.deleteMany({ product: dadaProduct._id, user: { $in: [cust._id, otherUser._id] } });
+    await Review.create([
+      {
+        product: dadaProduct._id,
+        user: cust._id,
+        authorName: 'Arjun Kapoor',
+        rating: 5,
+        title: 'Lasts all day',
+        comment: 'Rich amber projection and completely sealed original box.',
+        isVerifiedPurchase: true,
+        isApproved: true
+      },
+      {
+        product: dadaProduct._id,
+        user: otherUser._id,
+        authorName: 'Pending Tester',
+        rating: 2,
+        comment: 'Should not appear until approved.',
+        isVerifiedPurchase: false,
+        isApproved: false
+      }
+    ]);
+
+    const res = await request(app).get('/api/v1/reviews/public');
+    expect(res.status).toBe(200);
+    const items = res.body.data || [];
+    const arjun = items.find((r) => r.authorName === 'Arjun Kapoor');
+    expect(arjun).toBeTruthy();
+    expect(arjun.rating).toBe(5);
+    expect(arjun.product?.name).toBe('DADA Noir Reserve');
+    expect(arjun.user).toBeUndefined();
+    expect(items.some((r) => r.authorName === 'Pending Tester')).toBe(false);
+  });
+
+  it('persists admin image uploads via MongoDB fallback when Cloudinary is unconfigured/invalid and serves them on GET /api/v1/media/:id', async () => {
+    const samplePng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64'
+    );
+
+    // Customer cannot upload media
+    const denied = await request(app)
+      .post('/api/v1/media/upload?folder=banners')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .attach('image', samplePng, { filename: 'test.png', contentType: 'image/png' });
+    expect([401, 403]).toContain(denied.status);
+
+    // Admin upload succeeds via persistent DB fallback and serves clean image bytes
+    const upRes = await request(app)
+      .post('/api/v1/media/upload?folder=banners')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('image', samplePng, { filename: 'banner.png', contentType: 'image/png' });
+    expect(upRes.status).toBe(200);
+    expect(upRes.body.data.publicId).toBeTruthy();
+    expect(upRes.body.data.url).toContain(`/api/v1/media/${upRes.body.data.publicId}`);
+
+    const getRes = await request(app).get(`/api/v1/media/${upRes.body.data.publicId}`);
+    expect(getRes.status).toBe(200);
+    expect(getRes.headers['content-type']).toMatch(/image\/png/);
+    expect(Buffer.compare(Buffer.from(getRes.body), samplePng)).toBe(0);
+
+    // Admin can delete uploaded photo cleanly
+    const delRes = await request(app)
+      .delete(`/api/v1/media/${upRes.body.data.publicId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.data.deleted).toBe(true);
+
+    const afterDelGet = await request(app).get(`/api/v1/media/${upRes.body.data.publicId}`);
+    expect(afterDelGet.status).toBe(404);
+  });
 });

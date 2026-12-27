@@ -21,7 +21,7 @@ export async function uploadImageBuffer(buffer, folder = 'astar-perfumes/product
 
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { folder, resource_type: 'image', transformation: [{ quality: 'auto', fetch_format: 'auto' }] },
+      { folder, resource_type: 'image', transformation: [{ quality: 'auto:best', fetch_format: 'auto' }] },
       (err, result) => {
         if (err) return reject(err);
         resolve({
