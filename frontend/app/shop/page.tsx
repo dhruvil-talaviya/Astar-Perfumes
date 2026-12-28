@@ -20,7 +20,6 @@ export default async function ShopPage() {
   return (
     <CatalogExplorer
       title="All Fragrances"
-      subtitle="Shop genuine perfumes across 30ml, 50ml, 100ml, and 200ml bottle sizes."
       initialProducts={initial.products}
       initialBrands={initial.brands}
       initialTotal={initial.total}
