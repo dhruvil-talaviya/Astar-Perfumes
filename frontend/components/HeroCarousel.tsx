@@ -51,7 +51,6 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
   if (!activeSlide) return null;
 
-  const isAnyContain = activeSlide.imageFit === 'contain';
   const textColor = activeSlide.textColor || '#FFFFFF';
   const accentColor = activeSlide.accentColor || '#C6A46A';
   const buttonBgColor = activeSlide.buttonBgColor || '#C6A46A';
@@ -65,9 +64,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       onMouseLeave={() => setPaused(false)}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      className={`relative w-full aspect-[3/4] min-h-[500px] max-h-[700px] sm:aspect-auto sm:h-[100svh] sm:min-h-[640px] sm:max-h-none flex items-end overflow-hidden border-0 ${
-        isAnyContain ? 'bg-gradient-to-br from-[#231F1A] via-[#171411] to-[#2C251D]' : 'bg-[#ECE5D8]'
-      }`}
+      className="relative w-full h-[76svh] min-h-[480px] max-h-[680px] sm:h-[100svh] sm:min-h-[640px] sm:max-h-none flex items-end overflow-hidden border-0 bg-[#ECE5D8]"
     >
       {/* Pre-mounted Layered Photo Stage for buttery-smooth GPU crossfade & Ken-Burns motion */}
       {safeSlides.map((slide, idx) => {
@@ -129,8 +126,8 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                 loading="eager"
                 decoding="async"
                 fetchPriority={idx === 0 ? 'high' : 'auto'}
-                className={`w-full h-full ${
-                  isContain ? 'object-contain object-center' : 'object-cover object-center'
+                className={`w-full h-full object-cover object-center ${
+                  isContain ? 'sm:object-contain' : ''
                 }`}
               />
             </picture>

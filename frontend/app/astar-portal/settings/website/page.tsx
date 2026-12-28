@@ -578,11 +578,11 @@ export default function AdminWebsiteSettingsPage() {
                     <label className="block font-semibold mb-1">Photo Sizing Mode</label>
                     <select
                       value={slide.imageFit}
-                      onChange={(e) => updateSlide(idx, { imageFit: e.target.value === 'cover' ? 'cover' : 'contain' })}
+                      onChange={(e) => updateSlide(idx, { imageFit: e.target.value === 'contain' ? 'contain' : 'cover' })}
                       className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl bg-white"
                     >
-                      <option value="contain">Contain Full Photo (Recommended)</option>
-                      <option value="cover">Cover Full Bleed</option>
+                      <option value="cover">Cover Full Bleed — No Borders (Recommended)</option>
+                      <option value="contain">Contain Full Photo (Desktop)</option>
                     </select>
                   </div>
                   <div className="sm:col-span-2 lg:col-span-3">
