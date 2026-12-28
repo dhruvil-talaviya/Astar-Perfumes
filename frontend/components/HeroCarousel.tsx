@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import type { HeroSlide } from '@/lib/heroSlides';
 
 const AUTO_ADVANCE_MS = 5500;
+const HERO_INDEX_STORAGE_KEY = 'astar_hero_active_idx';
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface HeroCarouselProps {
@@ -17,12 +18,38 @@ interface HeroCarouselProps {
 export function HeroCarousel({ slides }: HeroCarouselProps) {
   const safeSlides = slides.slice(0, 4);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
   const count = safeSlides.length;
   const currentIndex = count > 0 ? activeIndex % count : 0;
   const activeSlide = safeSlides[currentIndex];
+
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(HERO_INDEX_STORAGE_KEY);
+      if (saved !== null) {
+        const parsed = Number(saved);
+        if (Number.isInteger(parsed) && parsed >= 0 && parsed < count) {
+          setActiveIndex(parsed);
+        }
+      }
+    } catch {
+      // ignore storage access issues
+    }
+    const raf = window.requestAnimationFrame(() => setHydrated(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [count]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.sessionStorage.setItem(HERO_INDEX_STORAGE_KEY, String(currentIndex));
+    } catch {
+      // ignore storage access issues
+    }
+  }, [currentIndex, hydrated]);
 
   useEffect(() => {
     if (count <= 1 || paused) return;
@@ -110,10 +137,14 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               opacity: isActive ? 1 : 0,
               scale: isActive ? 1 : 1.035
             }}
-            transition={{
-              opacity: { duration: 1.2, ease: LUXURY_EASE },
-              scale: { duration: isActive ? 6.2 : 1.2, ease: LUXURY_EASE }
-            }}
+            transition={
+              hydrated
+                ? {
+                    opacity: { duration: 1.2, ease: LUXURY_EASE },
+                    scale: { duration: isActive ? 6.2 : 1.2, ease: LUXURY_EASE }
+                  }
+                : { duration: 0 }
+            }
             style={{ zIndex: isActive ? 1 : 0, willChange: 'opacity, transform' }}
             aria-hidden={!isActive}
             className="pointer-events-none absolute inset-0"
@@ -148,7 +179,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.55, ease: LUXURY_EASE }}
+              transition={hydrated ? { duration: 0.55, ease: LUXURY_EASE } : { duration: 0 }}
               className="space-y-2 sm:space-y-2.5"
             >
               <div className="inline-flex items-center gap-2.5">
