@@ -7,6 +7,7 @@ import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { apiFetch } from '@/lib/api';
 import { formatINR } from '@/lib/format';
+import { getHdImageUrl } from '@/lib/imageUrl';
 
 interface SuggestionResult {
   brands: Array<{ _id: string; name: string; slug: string }>;
@@ -15,6 +16,7 @@ interface SuggestionResult {
     name: string;
     slug: string;
     minPrice: number;
+    concentration?: string;
     brand?: { name: string };
     images?: Array<{ url: string }>;
   }>;
@@ -38,6 +40,7 @@ export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<SuggestionResult>({ brands: [], products: [] });
+  const [searching, setSearching] = useState(false);
 
   const itemCount = cart.items.reduce((sum, i) => sum + i.quantity, 0);
   const isHome = pathname === '/';
@@ -67,28 +70,41 @@ export function Header() {
   }, [pathname]);
 
   useEffect(() => {
-    if (query.trim().length < 2) {
-      setSuggestions({ brands: [], products: [] });
-      return;
-    }
+    if (!searchOpen) return;
+    const controller = new AbortController();
+    const trimmed = query.trim();
+    const delay = trimmed ? 120 : 0;
+
+    setSearching(true);
     const timer = setTimeout(async () => {
       try {
         const res = await apiFetch<{ data: SuggestionResult }>(
-          `/products/suggestions?q=${encodeURIComponent(query.trim())}`
+          `/products/suggestions?q=${encodeURIComponent(trimmed)}`,
+          { signal: controller.signal }
         );
-        setSuggestions(res.data);
+        if (!controller.signal.aborted) {
+          setSuggestions(res.data || { brands: [], products: [] });
+        }
       } catch {
-        // ignore suggestion errors
+        // ignore aborted or transient suggestion errors
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearching(false);
+        }
       }
-    }, 220);
-    return () => clearTimeout(timer);
-  }, [query]);
+    }, delay);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, searchOpen]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) return;
+    const trimmed = query.trim();
     setSearchOpen(false);
-    router.push(`/search?q=${encodeURIComponent(query.trim())}`);
+    router.push(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/shop');
   };
 
   return (
@@ -187,77 +203,135 @@ export function Header() {
           </div>
         </div>
 
-        {/* Expandable Search Bar */}
+        {/* Expandable Dynamic Search Bar */}
         {searchOpen && (
-          <div className="border-t border-[#E8E3DA] bg-white px-4 py-4">
+          <div className="border-t border-[#E8E3DA] bg-white px-4 py-4 shadow-lg">
             <div className="max-w-3xl mx-auto relative">
-              <form onSubmit={handleSearchSubmit} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                <div className="relative flex-1 min-w-0 w-full sm:w-auto">
-                  <Search className="w-4 h-4 text-[#777777] absolute left-4 top-1/2 -translate-y-1/2" />
+              <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <button
+                    type="submit"
+                    aria-label="Search fragrances"
+                    title="Search"
+                    className="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#5E5E5E] hover:text-[#111111] hover:bg-[#E8E3DA]/50 transition-colors absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
                   <input
                     type="text"
                     autoFocus
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search fragrances, notes, or houses..."
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#F8F6F1] border border-[#E8E3DA] rounded-full text-sm focus:outline-none focus:border-[#C6A46A]"
+                    placeholder="Search perfumes, notes, or brands..."
+                    className="w-full pl-11 pr-10 py-2.5 bg-[#F8F6F1] border border-[#E8E3DA] rounded-full text-sm text-[#111111] placeholder-[#777777] focus:outline-none focus:border-[#C6A46A]"
                   />
+                  {query.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      aria-label="Clear search query"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#777777] hover:text-[#111111] hover:bg-[#E8E3DA]/60 transition-colors absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                  <button
-                    type="submit"
-                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-full bg-[#111111] text-white font-label text-[11px] font-medium uppercase tracking-[0.16em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer"
-                  >
-                    Search
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSearchOpen(false)}
-                    aria-label="Close search"
-                    className="p-2 text-[#777777] hover:text-[#111111] cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  aria-label="Close search"
+                  className="p-2.5 rounded-full text-[#777777] hover:text-[#111111] hover:bg-[#F8F6F1] transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </form>
 
-              {(suggestions.brands.length > 0 || suggestions.products.length > 0) && (
-                <div className="mt-2 bg-white border border-[#E8E3DA] rounded-2xl shadow-xl p-4 grid sm:grid-cols-2 gap-4">
-                  {suggestions.brands.length > 0 && (
-                    <div>
-                      <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#777777] mb-2">Fragrance Houses</p>
-                      <div className="space-y-1">
-                        {suggestions.brands.map((b) => (
-                          <Link
-                            key={b._id}
-                            href={`/brands/${b.slug}`}
-                            onClick={() => setSearchOpen(false)}
-                            className="block px-3 py-1.5 rounded-lg hover:bg-[#F8F6F1] text-sm"
-                          >
-                            {b.name}
-                          </Link>
-                        ))}
-                      </div>
+              {(searching || suggestions.brands.length > 0 || suggestions.products.length > 0 || query.trim().length > 0) && (
+                <div className="mt-2.5 bg-white border border-[#E8E3DA] rounded-2xl shadow-xl p-4">
+                  {searching && suggestions.brands.length === 0 && suggestions.products.length === 0 ? (
+                    <p className="text-xs text-[#777777] py-2">Searching fragrances...</p>
+                  ) : suggestions.brands.length === 0 && suggestions.products.length === 0 ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-xs text-[#6F675C]">
+                      <span>No matching perfumes found for &ldquo;{query.trim()}&rdquo;.</span>
+                      <button
+                        type="button"
+                        onClick={handleSearchSubmit}
+                        className="font-semibold text-[#8A6A34] hover:underline cursor-pointer"
+                      >
+                        Browse all fragrances →
+                      </button>
                     </div>
-                  )}
-                  {suggestions.products.length > 0 && (
-                    <div>
-                      <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#777777] mb-2">Fragrances</p>
-                      <div className="space-y-1">
-                        {suggestions.products.map((p) => (
-                          <Link
-                            key={p._id}
-                            href={`/product/${p.slug}`}
-                            onClick={() => setSearchOpen(false)}
-                            className="flex items-center justify-between px-3 py-1.5 rounded-lg hover:bg-[#F8F6F1] text-sm"
-                          >
-                            <span className="font-display text-base truncate pr-2">{p.name}</span>
-                            <span className="text-xs text-[#777777] whitespace-nowrap">
-                              From {formatINR(p.minPrice)}
-                            </span>
-                          </Link>
-                        ))}
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        {suggestions.brands.length > 0 && (
+                          <div>
+                            <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#777777] mb-2">
+                              {query.trim() ? 'Matching Brands' : 'Featured Houses'}
+                            </p>
+                            <div className="space-y-1">
+                              {suggestions.brands.map((b) => (
+                                <Link
+                                  key={b._id}
+                                  href={`/brands/${b.slug}`}
+                                  onClick={() => setSearchOpen(false)}
+                                  className="block px-3 py-2 rounded-xl hover:bg-[#F8F6F1] text-sm font-medium text-[#111111] transition-colors"
+                                >
+                                  {b.name}
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {suggestions.products.length > 0 && (
+                          <div className={suggestions.brands.length === 0 ? 'sm:col-span-2' : ''}>
+                            <p className="font-label text-[10px] uppercase tracking-[0.2em] text-[#777777] mb-2">
+                              {query.trim() ? 'Matching Perfumes' : 'Popular Fragrances'}
+                            </p>
+                            <div className="space-y-1">
+                              {suggestions.products.map((p) => (
+                                <Link
+                                  key={p._id}
+                                  href={`/product/${p.slug}`}
+                                  onClick={() => setSearchOpen(false)}
+                                  className="flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-xl hover:bg-[#F8F6F1] transition-colors"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <img
+                                      src={getHdImageUrl(p.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
+                                      alt={p.name}
+                                      width={36}
+                                      height={44}
+                                      className="w-9 h-11 rounded-lg object-contain bg-[#F8F6F1] border border-[#E8E3DA] p-0.5 shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="font-display text-sm sm:text-base text-[#111111] truncate">{p.name}</p>
+                                      <p className="text-[11px] text-[#777777] truncate">
+                                        {[p.brand?.name, p.concentration].filter(Boolean).join(' • ')}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <span className="text-xs font-medium text-[#111111] whitespace-nowrap">
+                                    From {formatINR(p.minPrice)}
+                                  </span>
+                                </Link>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
+
+                      {query.trim() && (
+                        <div className="pt-2.5 border-t border-[#F0ECE4] flex justify-end">
+                          <Link
+                            href={`/search?q=${encodeURIComponent(query.trim())}`}
+                            onClick={() => setSearchOpen(false)}
+                            className="inline-flex items-center gap-1.5 font-label text-[11px] uppercase tracking-[0.16em] font-semibold text-[#8A6A34] hover:text-[#111111] transition-colors"
+                          >
+                            <Search className="w-3.5 h-3.5" /> View all results for &ldquo;{query.trim()}&rdquo;
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

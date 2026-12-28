@@ -453,27 +453,54 @@ export const listProducts = asyncHandler(async (req, res) => {
 
 export const searchSuggestions = asyncHandler(async (req, res) => {
   const q = String(req.query.q || '').trim();
-  if (q.length < 2) {
-    return res.json({ success: true, data: { brands: [], products: [] } });
-  }
-  const cacheKey = `catalog:suggest:${q.toLowerCase()}`;
+  const cacheKey = q ? `catalog:suggest:v2:${q.toLowerCase()}` : 'catalog:suggest:v2:popular';
   const cached = getCached(cacheKey);
   if (cached) {
     res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=90');
     return res.json(cached);
   }
+
+  if (!q) {
+    const [brands, products] = await Promise.all([
+      Brand.find({ isActive: true }).select('name slug logoUrl').sort({ isFeatured: -1, name: 1 }).limit(4).lean(),
+      Product.find({ isActive: true })
+        .populate('brand', 'name slug')
+        .select('name slug images minPrice gender concentration')
+        .sort({ isBestSeller: -1, createdAt: -1 })
+        .limit(4)
+        .lean()
+    ]);
+    const payload = { success: true, data: { brands, products } };
+    setCached(cacheKey, payload, 30000);
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=90');
+    return res.json(payload);
+  }
+
   const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-  const [brands, products] = await Promise.all([
-    Brand.find({ name: regex, isActive: true }).select('name slug logoUrl').limit(4).lean(),
-    Product.find({
-      isActive: true,
-      $or: [{ name: regex }, { topNotes: regex }, { fragranceFamily: regex }]
-    })
-      .populate('brand', 'name slug')
-      .select('name slug images minPrice gender concentration')
-      .limit(6)
-      .lean()
-  ]);
+  const brands = await Brand.find({ name: regex, isActive: true }).select('name slug logoUrl').limit(4).lean();
+  const brandIds = brands.map((b) => b._id);
+
+  const orClauses = [
+    { name: regex },
+    { topNotes: regex },
+    { heartNotes: regex },
+    { baseNotes: regex },
+    { fragranceFamily: regex },
+    { concentration: regex }
+  ];
+  if (brandIds.length) {
+    orClauses.push({ brand: { $in: brandIds } });
+  }
+
+  const products = await Product.find({
+    isActive: true,
+    $or: orClauses
+  })
+    .populate('brand', 'name slug')
+    .select('name slug images minPrice gender concentration')
+    .limit(6)
+    .lean();
+
   const payload = { success: true, data: { brands, products } };
   setCached(cacheKey, payload, 30000);
   res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=90');
