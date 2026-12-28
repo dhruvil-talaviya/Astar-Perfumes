@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowUpRight, CheckCircle2, Sparkles, Star } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Star } from 'lucide-react';
 import type { Brand, Product } from '@/types';
 import { ProductCard } from '@/components/ProductCard';
 import { HeroCarousel } from '@/components/HeroCarousel';
@@ -88,47 +88,47 @@ const TESTIMONIALS: Array<{
   productName?: string;
   productSlug?: string;
 }> = [
-  {
-    name: 'Rohan Malhotra',
-    city: 'Mumbai',
-    quote:
-      'Ordered DADA Noir Reserve in both 100ml and 30ml travel size. Sealed packaging, timely delivery updates, and great lasting power.',
-    rating: 5,
-    verified: true
-  },
-  {
-    name: 'Meera Krishnan',
-    city: 'Bengaluru',
-    quote:
-      'ASTAR PERFUME makes it easy to pick the right scent—every fragrance note, strength, and bottle size is clearly listed.',
-    rating: 5,
-    verified: true
-  },
-  {
-    name: 'Kabir Singhania',
-    city: 'New Delhi',
-    quote:
-      'Maison Lumière Rose d’Or arrived sealed in two days. Neat packaging and smooth checkout.',
-    rating: 5,
-    verified: true
-  },
-  {
-    name: 'Ananya Patel',
-    city: 'Ahmedabad',
-    quote:
-      'Genuine Al Haramain Oud with batch code intact and careful protective wrapping. Very happy with my order.',
-    rating: 5,
-    verified: true
-  },
-  {
-    name: 'Zaid Qureshi',
-    city: 'Hyderabad',
-    quote:
-      'Bought Vento Milano & DADA Saffron Elixir for gifting. Helpful tracking updates right to doorstep delivery.',
-    rating: 5,
-    verified: true
-  }
-];
+    {
+      name: 'Rohan Malhotra',
+      city: 'Mumbai',
+      quote:
+        'Ordered DADA Noir Reserve in both 100ml and 30ml travel size. Sealed packaging, timely delivery updates, and great lasting power.',
+      rating: 5,
+      verified: true
+    },
+    {
+      name: 'Meera Krishnan',
+      city: 'Bengaluru',
+      quote:
+        'ASTAR PERFUME makes it easy to pick the right scent—every fragrance note, strength, and bottle size is clearly listed.',
+      rating: 5,
+      verified: true
+    },
+    {
+      name: 'Kabir Singhania',
+      city: 'New Delhi',
+      quote:
+        'Maison Lumière Rose d’Or arrived sealed in two days. Neat packaging and smooth checkout.',
+      rating: 5,
+      verified: true
+    },
+    {
+      name: 'Ananya Patel',
+      city: 'Ahmedabad',
+      quote:
+        'Genuine Al Haramain Oud with batch code intact and careful protective wrapping. Very happy with my order.',
+      rating: 5,
+      verified: true
+    },
+    {
+      name: 'Zaid Qureshi',
+      city: 'Hyderabad',
+      quote:
+        'Bought Vento Milano & DADA Saffron Elixir for gifting. Helpful tracking updates right to doorstep delivery.',
+      rating: 5,
+      verified: true
+    }
+  ];
 
 export function HomeClient({
   brands,
@@ -152,7 +152,7 @@ export function HomeClient({
           setLiveReviews(res.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const marqueeReviews = useMemo(() => {
@@ -378,64 +378,47 @@ export function HomeClient({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
         transition={{ duration: 0.55 }}
-        className="bg-white border-y border-[#E8E3DA] py-10 sm:py-20"
+        className="bg-white border-y border-[#E8E3DA] py-8 sm:py-16"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-7 sm:mb-12">
-            <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.24em] text-[#8A6A34] font-semibold mb-1.5 sm:mb-2">
+          <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-10">
+            <p className="font-label text-[9px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1">
               Fragrance Notes
             </p>
-            <h2 className="font-display text-2xl sm:text-5xl font-normal text-[#111111]">Find Your Fragrance</h2>
-            <p className="text-xs sm:text-sm text-[#5E5E5E] mt-1.5 sm:mt-2">
-              Browse fragrances by scent family to find what suits your personality and occasion.
+            <h2 className="font-display text-xl sm:text-4xl font-normal text-[#111111]">Find Your Fragrance</h2>
+            <p className="text-[11px] sm:text-sm text-[#5E5E5E] mt-1 sm:mt-1.5">
+              Browse by scent family to find what fits your mood and occasion.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             {FRAGRANCE_DISCOVERY.map((item) => (
               <Link
                 key={item.family}
                 href={`/shop?fragranceFamily=${encodeURIComponent(item.family)}`}
-                className="group relative overflow-hidden bg-gradient-to-br from-[#FCFBF8] via-[#F7F3EA] to-[#F1EAE0] hover:from-[#FFFFFF] hover:via-[#FAF5EA] hover:to-[#F3E8D4] border border-[#E5DDD0] hover:border-[#C6A46A] rounded-2xl p-4 sm:p-6 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_18px_38px_-20px_rgba(158,126,73,0.42)] flex flex-col justify-between min-h-[155px] sm:min-h-[195px]"
+                className="group relative bg-[#FAF8F4] hover:bg-[#111111] border border-[#E5DDD0] hover:border-[#C6A46A] rounded-xl sm:rounded-2xl p-3 sm:p-5 transition-all duration-200 ease-out active:scale-[0.98] hover:shadow-[0_14px_30px_-18px_rgba(17,17,17,0.45)] flex flex-col justify-between gap-2.5 sm:gap-4"
               >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 left-0 right-0 h-[2.5px] bg-[#C6A46A] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300"
-                />
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br ${item.glow} blur-xl transition-transform duration-500 group-hover:scale-125`}
-                />
-
-                <div className="relative z-10 space-y-2.5 sm:space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-label text-[10px] sm:text-[11px] tracking-[0.22em] font-semibold text-[#9E7E49]">
-                      <Sparkles className="w-3 h-3 text-[#C6A46A]" />
+                <div className="space-y-1.5 sm:space-y-2.5">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-label text-[9px] sm:text-[10px] tracking-[0.18em] font-semibold text-[#8A6A34] group-hover:text-[#C6A46A] transition-colors">
                       {item.code}
                     </span>
-                    <span className="w-7 h-7 rounded-full border border-[#E2D8C7] group-hover:border-[#C6A46A] bg-white group-hover:bg-[#171717] flex items-center justify-center transition-colors">
-                      <ArrowUpRight className="w-3.5 h-3.5 text-[#111111] group-hover:text-[#C6A46A] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-[#E2D8C7] bg-white group-hover:border-[#C6A46A] group-hover:bg-[#C6A46A] flex items-center justify-center transition-colors shrink-0">
+                      <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#111111] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </span>
                   </div>
 
-                  <h3 className="font-display text-xl sm:text-3xl font-normal text-[#111111] group-hover:text-[#8A6A34] transition-colors">
+                  <h3 className="font-display text-base sm:text-2xl font-medium text-[#111111] group-hover:text-white leading-tight transition-colors">
                     {item.family}
                   </h3>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {item.notes.map((note) => (
-                      <span
-                        key={note}
-                        className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] bg-white/95 border border-[#E6DFD2] group-hover:border-[#C6A46A]/60 text-[#4A443B] transition-colors"
-                      >
-                        {note}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="text-[10px] sm:text-xs text-[#666057] group-hover:text-[#CFC9BF] line-clamp-1 transition-colors">
+                    {item.notes.join(' · ')}
+                  </p>
                 </div>
 
-                <div className="relative z-10 pt-4 sm:pt-5 mt-3 sm:mt-4 border-t border-[#E6DFD2]/80 flex items-center justify-between gap-2">
-                  <p className="font-label text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.16em] font-semibold text-[#8A6A34]">
+                <div className="pt-2 sm:pt-3 border-t border-[#E6DFD2] group-hover:border-white/15 transition-colors">
+                  <p className="font-label text-[8px] sm:text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.16em] font-semibold text-[#8A6A34] group-hover:text-[#C6A46A] line-clamp-1 transition-colors">
                     {item.mood}
                   </p>
                 </div>
