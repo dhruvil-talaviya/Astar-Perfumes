@@ -491,8 +491,8 @@ export function HomeClient({
           <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1.5 sm:mb-2">
             {site.newsletterEyebrow}
           </p>
-          <h2 className="font-display text-2xl sm:text-4xl font-normal mb-2 sm:mb-3">{site.newsletterTitle}</h2>
-          <p className="text-xs sm:text-sm text-[#5E5E5E] mb-6 sm:mb-7">
+          <h2 className="font-display text-xl sm:text-4xl font-normal mb-1.5 sm:mb-3">{site.newsletterTitle}</h2>
+          <p className="text-[11px] sm:text-sm text-[#5E5E5E] mb-5 sm:mb-7">
             {site.newsletterDescription}
           </p>
           <form onSubmit={handleNewsletter} className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 max-w-md mx-auto">
@@ -502,12 +502,12 @@ export function HomeClient({
               value={newsletterEmail}
               onChange={(e) => setNewsletterEmail(e.target.value)}
               placeholder="Enter your email address"
-              className="flex-1 px-5 py-3 sm:py-3.5 rounded-full bg-[#F8F6F1] border border-[#E8E3DA] text-sm focus:outline-none focus:border-[#C6A46A]"
+              className="flex-1 px-4 py-2.5 sm:px-5 sm:py-3.5 rounded-full bg-[#F8F6F1] border border-[#E8E3DA] text-xs sm:text-sm focus:outline-none focus:border-[#C6A46A]"
             />
             <button
               type="submit"
               disabled={submitting}
-              className="w-fit min-w-[116px] h-[40px] mx-auto sm:mx-0 px-5 rounded-none bg-[#111111] text-white font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors flex items-center justify-center cursor-pointer whitespace-nowrap disabled:opacity-70"
+              className="w-fit min-w-[104px] h-[36px] sm:h-[40px] mx-auto sm:mx-0 px-4 sm:px-5 rounded-none bg-[#111111] text-white font-label text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors flex items-center justify-center cursor-pointer whitespace-nowrap disabled:opacity-70"
             >
               {submitting ? <ButtonSpinner className="w-3.5 h-3.5" /> : 'Subscribe'}
             </button>

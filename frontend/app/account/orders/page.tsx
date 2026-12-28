@@ -114,22 +114,22 @@ export default function MyOrdersPage() {
       <div className="max-w-md mx-auto px-4 py-12 sm:py-20 text-center space-y-5">
         <Package className="w-8 h-8 sm:w-9 sm:h-9 text-[#C6A46A] mx-auto" />
         <div>
-          <h1 className="font-display text-2xl sm:text-4xl font-normal text-[#111111]">My Orders</h1>
-          <p className="text-xs sm:text-sm text-[#777777] mt-1.5">
+          <h1 className="font-display text-xl sm:text-4xl font-normal text-[#111111]">My Orders</h1>
+          <p className="text-[11px] sm:text-sm text-[#777777] mt-1.5">
             Sign in to view your orders or track a parcel with your order number.
           </p>
         </div>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => openAuthModal('login')}
-            className="px-7 py-3 rounded-xl bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer"
+            className="px-5 py-2.5 sm:px-7 sm:py-3 rounded-xl bg-[#111111] text-white font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer"
           >
             Sign In
           </button>
           <Link
             href="/track-order"
-            className="px-7 py-3 rounded-xl bg-white border border-[#E8E3DA] font-label text-[11px] font-semibold uppercase tracking-[0.16em] text-[#111111] hover:border-[#C6A46A] transition-colors"
+            className="px-5 py-2.5 sm:px-7 sm:py-3 rounded-xl bg-white border border-[#E8E3DA] font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-[#111111] hover:border-[#C6A46A] transition-colors"
           >
             Track Order
           </Link>

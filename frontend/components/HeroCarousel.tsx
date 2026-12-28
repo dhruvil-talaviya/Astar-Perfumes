@@ -193,24 +193,24 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               </div>
 
               <h1
-                className="font-display text-3xl min-[400px]:text-4xl sm:text-5xl lg:text-6xl font-normal leading-[1.06] drop-shadow-[0_4px_22px_rgba(0,0,0,0.45)]"
+                className="font-display text-2xl min-[400px]:text-3xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] drop-shadow-[0_4px_22px_rgba(0,0,0,0.45)]"
                 style={{ color: textColor }}
               >
                 {activeSlide.title}
               </h1>
 
               <p
-                className="text-xs sm:text-sm max-w-md leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+                className="text-[11px] sm:text-sm max-w-md leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
                 style={{ color: textColor, opacity: 0.9 }}
               >
                 {activeSlide.subtitle}
               </p>
 
-              <div className="pt-1.5 sm:pt-2">
+              <div className="pt-1 sm:pt-2">
                 <Link
                   href={activeSlide.ctaHref}
                   style={{ backgroundColor: buttonBgColor, color: buttonTextColor }}
-                  className="group relative overflow-hidden inline-flex w-fit items-center justify-center px-4 py-2 sm:px-5 sm:py-2.5 rounded-none font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] hover:brightness-110 transition-all duration-300 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)]"
+                  className="group relative overflow-hidden inline-flex w-fit items-center justify-center px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-none font-label text-[9px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] hover:brightness-110 transition-all duration-300 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)]"
                 >
                   <span
                     aria-hidden="true"

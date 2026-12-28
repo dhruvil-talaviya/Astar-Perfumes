@@ -73,10 +73,10 @@ export function AboutShowcase({ site, brands }: AboutShowcaseProps) {
             <p className="font-label text-[10px] sm:text-xs uppercase tracking-[0.28em] text-[#C6A46A] font-semibold">
               {site.brandStoryEyebrow || 'The Art of Fragrance'}
             </p>
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] text-white">
+            <h1 className="font-display text-2xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] text-white">
               About <span className="text-[#C6A46A]">{site.storeName}</span>
             </h1>
-            <p className="text-sm sm:text-base text-[#E8E2D7] font-medium max-w-xl mx-auto lg:mx-0">
+            <p className="text-xs sm:text-base text-[#E8E2D7] font-medium max-w-xl mx-auto lg:mx-0">
               {site.tagline}
             </p>
 

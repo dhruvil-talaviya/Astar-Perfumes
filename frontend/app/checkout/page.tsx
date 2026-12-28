@@ -538,23 +538,23 @@ export default function CheckoutPage() {
             <p className="font-label text-[10px] uppercase tracking-[0.24em] text-[#C6A46A] font-medium">
               Order Confirmed
             </p>
-            <h1 className="font-display text-2xl sm:text-4xl font-normal mt-1 text-[#111111]">
+            <h1 className="font-display text-xl sm:text-4xl font-normal mt-1 text-[#111111]">
               Thank You for Your Order
             </h1>
           </div>
-          <p className="text-sm text-[#555555] leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#555555] leading-relaxed">
             Order <strong className="text-[#111111]">{confirmedOrder.orderNumber}</strong> ({formatINR(confirmedOrder.totalAmount)}) is confirmed and preparing for dispatch. A confirmation email with your PDF invoice has been sent.
           </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+          <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3 pt-2">
             <Link
               href={trackHref}
-              className="px-7 py-3 rounded-full bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors"
+              className="px-5 py-2.5 sm:px-7 sm:py-3 rounded-full bg-[#111111] text-white font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors"
             >
               Track Order
             </Link>
             <Link
               href="/shop"
-              className="px-7 py-3 rounded-full border border-[#E8E3DA] font-label text-[11px] font-semibold uppercase tracking-[0.18em] text-[#111111] hover:border-[#C6A46A] transition-colors"
+              className="px-5 py-2.5 sm:px-7 sm:py-3 rounded-full border border-[#E8E3DA] font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] text-[#111111] hover:border-[#C6A46A] transition-colors"
             >
               Continue Shopping
             </Link>

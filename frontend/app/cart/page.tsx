@@ -87,15 +87,15 @@ export default function CartPage() {
         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#E9DFD0] mx-auto flex items-center justify-center mb-4 sm:mb-5">
           <ShoppingBag className="w-6 h-6 sm:w-7 sm:h-7 text-[#171717]" />
         </div>
-        <h1 className="font-display text-2xl sm:text-4xl font-semibold mb-2">Your Shopping Bag Is Empty</h1>
-        <p className="text-xs sm:text-sm text-[#6F675C] mb-6 sm:mb-8">
+        <h1 className="font-display text-xl sm:text-4xl font-semibold mb-1.5 sm:mb-2">Your Shopping Bag Is Empty</h1>
+        <p className="text-[11px] sm:text-sm text-[#6F675C] mb-5 sm:mb-7 max-w-sm mx-auto leading-relaxed">
           Browse our collection of authentic perfumes across 30ml, 50ml, 100ml, and 200ml bottle sizes.
         </p>
         <Link
           href="/shop"
-          className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#171717] text-[#FAF9F6] text-xs font-bold uppercase tracking-widest hover:bg-[#C5A46D] hover:text-[#171717]"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 sm:px-7 sm:py-3.5 rounded-full bg-[#171717] text-[#FAF9F6] text-[10px] sm:text-xs font-bold uppercase tracking-[0.16em] sm:tracking-widest hover:bg-[#C5A46D] hover:text-[#171717] transition-colors"
         >
-          Browse Perfumes <ArrowRight className="w-4 h-4" />
+          Browse Perfumes <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </Link>
       </div>
     );
@@ -103,7 +103,7 @@ export default function CartPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
-      <h1 className="font-display text-2xl sm:text-4xl font-normal mb-5 sm:mb-8">Your Shopping Bag</h1>
+      <h1 className="font-display text-xl sm:text-4xl font-normal mb-5 sm:mb-8">Your Shopping Bag</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Items List */}
@@ -358,7 +358,7 @@ export default function CartPage() {
             type="button"
             disabled={authLoading}
             onClick={handleProceedCheckout}
-            className="w-full h-[50px] inline-flex items-center justify-center gap-2 px-6 rounded-xl bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
+            className="w-full h-[44px] sm:h-[50px] inline-flex items-center justify-center gap-2 px-5 sm:px-6 rounded-xl bg-[#111111] text-white font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-70"
           >
             {authLoading ? (
               <ButtonSpinner />

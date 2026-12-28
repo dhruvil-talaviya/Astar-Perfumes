@@ -21,15 +21,15 @@ export default function GlobalError({
         <p className="font-label text-[10px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-2">
           ASTAR PERFUME
         </p>
-        <h1 className="font-display text-3xl text-[#111111] mb-3">Something went wrong</h1>
-        <p className="text-sm text-[#555555] leading-relaxed mb-6">
+        <h1 className="font-display text-xl sm:text-3xl text-[#111111] mb-2 sm:mb-3">Something went wrong</h1>
+        <p className="text-xs sm:text-sm text-[#555555] leading-relaxed mb-5 sm:mb-6">
           We hit a brief hiccup while loading this page. Your bag and account remain safe — please try again.
         </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#111111] text-white font-label text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#8A6A34] cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-[#111111] text-white font-label text-[10px] sm:text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#8A6A34] cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Try Again
           </button>

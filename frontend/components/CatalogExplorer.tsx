@@ -333,8 +333,8 @@ export function CatalogExplorer({
       <div className="border-b border-[#E9DFD0] pb-5 sm:pb-6 mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1">ASTAR PERFUME • COLLECTION</p>
-          <h1 className="font-display text-2xl sm:text-4xl lg:text-5xl font-normal text-[#111111]">{title}</h1>
-          {subtitle && <p className="text-xs sm:text-sm text-[#5E5E5E] mt-1.5">{subtitle}</p>}
+          <h1 className="font-display text-xl sm:text-4xl lg:text-5xl font-normal text-[#111111]">{title}</h1>
+          {subtitle && <p className="text-[11px] sm:text-sm text-[#5E5E5E] mt-1 sm:mt-1.5">{subtitle}</p>}
           {!presetNewArrival && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
