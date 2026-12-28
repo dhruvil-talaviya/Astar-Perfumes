@@ -48,12 +48,12 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettings = {
   logoDarkUrl: '/brand/astar-logo.svg',
   logoLightUrl: '/brand/astar-logo-light.svg',
   supportEmail: 'astarperfumes01@gmail.com',
-  supportPhone: '+91 99999 99999',
+  supportPhone: '+91 8200198926',
   supportHours: 'Mon–Sat, 10 AM – 7 PM IST',
-  whatsappNumber: '919999999999',
+  whatsappNumber: '918200198926',
   whatsappDefaultMessage: 'Hello ASTAR PERFUME! I would like fragrance recommendations or order support.',
-  storeSubtitle: 'Mumbai Fragrance Studio & Client Care',
-  storeAddress: 'Bandra West, Mumbai, Maharashtra 400050, India',
+  storeSubtitle: 'Surat Fragrance Studio & Client Care',
+  storeAddress: 'Surat, Gujarat 395006, India',
   footerDescription:
     'Authentic multi-brand perfumes chosen for lasting style and everyday confidence.',
   footerNewsletterTitle: 'Newsletter',
@@ -77,11 +77,11 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettings = {
   aboutDescription2:
     'Every bottle size ships with live order tracking and secure Razorpay checkout across India.',
   socialLinks: {
-    instagram: 'https://instagram.com/astarperfumes',
+    instagram: 'https://instagram.com/astar.perfumes',
     facebook: '',
     youtube: '',
     pinterest: '',
-    whatsapp: 'https://wa.me/919999999999'
+    whatsapp: 'https://wa.me/918200198926'
   },
   heroSlides: DEFAULT_HERO_SLIDES,
   noticeEnabled: true,
