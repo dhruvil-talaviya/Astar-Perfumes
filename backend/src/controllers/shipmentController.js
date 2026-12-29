@@ -80,7 +80,8 @@ export const estimateShipping = asyncHandler(async (req, res) => {
         courierLive = list.length > 0;
         couriers = list.slice(0, 8).map((c) => {
           const name = c.logistic_name || c.courier_name || c.name || 'Courier';
-          const isSurface = /surface/i.test(String(name)) || /surface/i.test(String(c.mode || ''));
+          const isSurface =
+            /surface/i.test(String(name)) || /surface/i.test(String(c.service_type || c.mode || ''));
           return {
             courierCompanyId: c.logistic_id || c.courier_id || c.id || name,
             courierName: name,
@@ -344,7 +345,7 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
             return {
               courierCompanyId: c.logistic_id || c.courier_id || c.id || name,
               courierName: name,
-              isSurface: /surface/i.test(String(name)) || /surface/i.test(String(c.mode || '')),
+              isSurface: /surface/i.test(String(name)) || /surface/i.test(String(c.service_type || c.mode || '')),
               rate: Number(c.rate ?? c.total_charges ?? c.freight_charge ?? c.charge ?? 0),
               etd: c.delivery_tat || c.estimated_delivery || c.etd || ''
             };

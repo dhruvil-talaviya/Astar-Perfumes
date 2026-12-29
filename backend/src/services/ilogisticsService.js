@@ -287,14 +287,22 @@ export async function pushIlogisticsOrder({
     shipment_length: String(Math.round(dimensionsCm?.length || 14)),
     shipment_width: String(Math.round(dimensionsCm?.breadth || 10)),
     shipment_height: String(Math.round(dimensionsCm?.height || 18)),
+    reseller_name: '',
+    eway_bill_number: '',
+    gst_number: '',
+    what3words: '',
+    return_address_id: String(effectiveReturnId || effectivePickupId),
+    api_source: '0',
+    store_id: '',
     products: orderItems.map((item) => ({
       product_name: `${item.brandName} ${item.productName} (${item.sizeLabel})`,
       product_sku: item.sku || String(item.variant?._id || item.variant || 'ASTAR-SKU'),
-      product_quantity: Number(item.quantity || 1),
+      product_quantity: String(Number(item.quantity || 1)),
       product_price: String(Number(item.unitSellingPrice || 0).toFixed(2)),
       product_tax_rate: String(order.gstEnabled ? Number(order.taxRate || 18) : 0),
       product_hsn_code: '33030050',
-      product_discount: '0.00'
+      product_discount: '0.00',
+      product_img_url: item.imageUrl ? String(item.imageUrl) : ''
     }))
   };
 
