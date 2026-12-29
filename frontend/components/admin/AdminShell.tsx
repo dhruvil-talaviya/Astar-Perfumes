@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
   Award,
@@ -22,6 +23,8 @@ import {
   Menu,
   MessageSquareWarning,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Percent,
   Receipt,
   Settings,
@@ -104,6 +107,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { admin, adminLoading, logoutAdmin } = useAdminAuth();
   const { showToast } = useStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState<{ label: string; top: number; badge?: number } | null>(null);
   const [bellOpen, setBellOpen] = useState(false);
   const [notifications, setNotifications] = useState<AdminNotificationItem[]>([]);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
@@ -192,8 +197,32 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [admin]);
 
   useEffect(() => {
+    try {
+      if (window.localStorage.getItem('astar_admin_sidebar_collapsed') === '1') {
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleSidebarCollapsed = () => {
+    setHoveredNav(null);
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('astar_admin_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
     setMobileMenuOpen(false);
     setBellOpen(false);
+    setHoveredNav(null);
   }, [pathname]);
 
   useEffect(() => {
@@ -268,11 +297,24 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#F7F4EE] flex flex-col lg:flex-row">
-      <aside className="w-full lg:w-64 bg-[#171717] text-[#FAF9F6] shrink-0 lg:border-r border-b lg:border-b-0 border-[#2B2721] lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col">
-        <div className="p-4 sm:p-5 border-b border-[#2B2721] flex items-center justify-between gap-2">
-          <Link href="/astar-portal/profile" onClick={() => setMobileMenuOpen(false)} className="min-w-0 group" title="Edit Admin Profile">
+      <aside
+        className={`relative z-30 w-full bg-[#171717] text-[#FAF9F6] shrink-0 lg:border-r border-b lg:border-b-0 border-[#2B2721] lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          sidebarCollapsed ? 'lg:w-[76px]' : 'lg:w-64'
+        }`}
+      >
+        <div
+          className={`border-b border-[#2B2721] flex items-center gap-2 transition-all duration-300 ${
+            sidebarCollapsed ? 'p-4 lg:px-2 lg:py-3.5 lg:flex-col lg:justify-center' : 'p-4 sm:p-5 justify-between'
+          }`}
+        >
+          <Link
+            href="/astar-portal/profile"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`min-w-0 group ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+            title="Edit Admin Profile"
+          >
             <p className="text-[10px] uppercase tracking-[0.25em] text-[#C5A46D] font-semibold">ASTAR ADMIN</p>
-            <p className="text-xs font-medium text-[#E9DFD0] group-hover:text-[#C5A46D] mt-0.5 truncate max-w-[140px] transition-colors">
+            <p className="text-xs font-medium text-[#E9DFD0] group-hover:text-[#C5A46D] mt-0.5 truncate max-w-[122px] transition-colors">
               {admin.name}
             </p>
             <p className="text-[10px] text-[#9B9387]">
@@ -280,14 +322,35 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               {activeNav ? <span className="lg:hidden"> • {activeNav.label}</span> : null}
             </p>
           </Link>
-          <div className="flex items-center gap-1.5 shrink-0">
+
+          <div
+            className={`flex items-center gap-1.5 shrink-0 ${
+              sidebarCollapsed ? 'lg:flex-col lg:w-full lg:items-center lg:gap-2' : ''
+            }`}
+          >
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              aria-label={sidebarCollapsed ? 'Expand sidebar navigation' : 'Collapse sidebar to icons'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Compact icon sidebar'}
+              className={`hidden lg:inline-flex items-center justify-center rounded-lg transition-all duration-200 active:scale-95 cursor-pointer ${
+                sidebarCollapsed
+                  ? 'w-11 h-9 bg-[#24211C] text-[#C5A46D] border border-[#C5A46D]/35 hover:bg-[#322E27]'
+                  : 'w-8 h-9 bg-[#24211C] text-[#D6CFC4] hover:text-[#C5A46D] hover:bg-[#2F2B24]'
+              }`}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            </button>
+
             <div ref={bellRef} className="relative">
               <button
                 type="button"
                 onClick={() => setBellOpen((v) => !v)}
                 aria-label="Admin Notification Center"
                 title="Notification Center"
-                className="relative w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#E9DFD0] hover:text-[#C5A46D] cursor-pointer"
+                className={`relative inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#E9DFD0] hover:text-[#C5A46D] hover:bg-[#2F2B24] transition-all active:scale-95 cursor-pointer ${
+                  sidebarCollapsed ? 'lg:w-11 w-9 h-9' : 'w-8 sm:w-9 h-9'
+                }`}
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifCount > 0 && (
@@ -298,7 +361,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </button>
 
               {bellOpen && (
-                <div className="fixed left-3 right-3 top-[68px] lg:top-auto lg:absolute lg:left-0 lg:right-auto lg:mt-2 lg:w-80 bg-white text-[#171717] rounded-2xl border border-[#E8E3DA] shadow-2xl z-50 overflow-hidden">
+                <div
+                  className={`fixed left-3 right-3 top-[68px] lg:absolute lg:right-auto lg:w-80 bg-white text-[#171717] rounded-2xl border border-[#E8E3DA] shadow-2xl z-50 overflow-hidden ${
+                    sidebarCollapsed ? 'lg:left-[64px] lg:top-0 lg:mt-0' : 'lg:left-0 lg:top-auto lg:mt-2'
+                  }`}
+                >
                   <div className="px-4 py-3 border-b border-[#F1EDE5] flex items-center justify-between bg-[#F8F6F1]">
                     <span className="text-xs font-semibold uppercase tracking-wider">Activity Alerts</span>
                     {unreadNotifCount > 0 && (
@@ -358,17 +425,26 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            <Link href="/" title="Open Customer Storefront" className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#C5A46D] hover:bg-[#322E27]">
-              <Store className="w-4 h-4" />
-            </Link>
-            <button
-              type="button"
-              onClick={handleAdminSignOut}
-              title="Sign out"
-              className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#D6CFC4] hover:text-red-300 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            {!sidebarCollapsed && (
+              <>
+                <Link
+                  href="/"
+                  title="Open Customer Storefront"
+                  className="w-8 sm:w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#C5A46D] hover:bg-[#322E27] transition-all active:scale-95"
+                >
+                  <Store className="w-4 h-4" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleAdminSignOut}
+                  title="Sign out"
+                  className="w-8 sm:w-9 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#D6CFC4] hover:text-red-300 hover:bg-[#2F2B24] transition-all active:scale-95 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
@@ -380,7 +456,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <nav className={`p-3 ${mobileMenuOpen ? 'grid' : 'hidden'} grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-1 lg:flex-col gap-1.5 lg:gap-1 lg:overflow-y-auto max-h-[70vh] lg:max-h-none overflow-y-auto pb-5 lg:pb-16`}>
+        <nav
+          onScroll={() => setHoveredNav(null)}
+          onMouseLeave={() => setHoveredNav(null)}
+          className={`p-3 ${
+            mobileMenuOpen ? 'grid' : 'hidden'
+          } grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-1 lg:flex-col gap-1.5 lg:gap-1 lg:overflow-y-auto max-h-[70vh] lg:max-h-none overflow-y-auto pb-5 ${
+            sidebarCollapsed ? 'lg:px-2 lg:pb-4' : 'lg:pb-16'
+          }`}
+        >
           {ADMIN_NAV.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -394,26 +478,114 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center justify-between gap-2 px-3 py-2.5 lg:py-2 rounded-xl lg:rounded-lg text-xs whitespace-nowrap transition-colors ${
+                aria-label={item.label}
+                title={sidebarCollapsed ? item.label : undefined}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setHoveredNav(null);
+                }}
+                onMouseEnter={(e) => {
+                  if (!sidebarCollapsed) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setHoveredNav({
+                    label: item.label,
+                    top: rect.top + rect.height / 2,
+                    badge: badgeCount
+                  });
+                }}
+                className={`group relative flex items-center rounded-xl lg:rounded-lg text-xs whitespace-nowrap transition-all duration-200 active:scale-[0.97] ${
+                  sidebarCollapsed
+                    ? 'lg:justify-center lg:w-11 lg:h-10 lg:mx-auto lg:px-0 px-3 py-2.5 gap-2'
+                    : 'justify-between gap-2 px-3 py-2.5 lg:py-2'
+                } ${
                   active
-                    ? 'bg-[#C5A46D] text-[#171717] font-semibold'
+                    ? 'text-[#171717] font-semibold'
                     : 'text-[#D6CFC4] bg-[#211E19] lg:bg-transparent hover:bg-[#24211C] hover:text-white'
                 }`}
               >
-                <span className="flex items-center gap-2 min-w-0">
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="admin-sidebar-active-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-xl lg:rounded-lg bg-[#C5A46D] shadow-[0_6px_16px_-6px_rgba(197,164,109,0.5)]"
+                  />
+                )}
+                <span
+                  className={`relative z-10 flex items-center min-w-0 ${
+                    sidebarCollapsed ? 'lg:justify-center gap-2 lg:gap-0' : 'gap-2.5'
+                  }`}
+                >
+                  <Icon
+                    className={`shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                      sidebarCollapsed ? 'w-[17px] h-[17px]' : 'w-3.5 h-3.5'
+                    }`}
+                  />
+                  <span
+                    className={`truncate transition-all duration-200 ${
+                      sidebarCollapsed ? 'lg:w-0 lg:opacity-0 lg:overflow-hidden' : 'opacity-100'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
                 </span>
                 {badgeCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none shrink-0">
-                    {badgeCount > 99 ? '99+' : badgeCount}
+                  <span
+                    className={`relative z-10 rounded-full bg-red-600 text-white font-bold leading-none shrink-0 ${
+                      sidebarCollapsed
+                        ? 'lg:absolute lg:top-1.5 lg:right-1.5 lg:w-2 lg:h-2 lg:p-0 lg:text-[0px] px-1.5 py-0.5 text-[10px]'
+                        : 'px-1.5 py-0.5 text-[10px]'
+                    }`}
+                  >
+                    {sidebarCollapsed ? '' : badgeCount > 99 ? '99+' : badgeCount}
                   </span>
                 )}
               </Link>
             );
           })}
         </nav>
+
+        {sidebarCollapsed && (
+          <div className="hidden lg:flex flex-col items-center gap-2 p-2.5 border-t border-[#2B2721]">
+            <Link
+              href="/"
+              title="Open Customer Storefront"
+              aria-label="Open Customer Storefront"
+              className="w-11 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#C5A46D] hover:bg-[#322E27] transition-all active:scale-95"
+            >
+              <Store className="w-4 h-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={handleAdminSignOut}
+              title="Sign out"
+              aria-label="Sign out"
+              className="w-11 h-9 inline-flex items-center justify-center rounded-lg bg-[#24211C] text-[#D6CFC4] hover:text-red-300 hover:bg-[#2F2B24] transition-all active:scale-95 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        <AnimatePresence>
+          {sidebarCollapsed && hoveredNav && (
+            <motion.div
+              key={hoveredNav.label}
+              initial={{ opacity: 0, x: -6, scale: 0.96 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -4, scale: 0.96 }}
+              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              style={{ top: hoveredNav.top }}
+              className="pointer-events-none hidden lg:flex fixed left-[84px] -translate-y-1/2 z-[60] items-center gap-2 px-3 py-1.5 rounded-lg bg-[#171717] text-[#FAF9F6] border border-[#C5A46D]/45 shadow-xl text-xs font-medium whitespace-nowrap"
+            >
+              <span>{hoveredNav.label}</span>
+              {hoveredNav.badge ? (
+                <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none">
+                  {hoveredNav.badge}
+                </span>
+              ) : null}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </aside>
 
       <div className="admin-portal-main flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 overflow-x-hidden">
