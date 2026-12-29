@@ -275,6 +275,14 @@ export async function pushIlogisticsOrder({
     shipping_mode: 'Surface',
     payment_mode: 'Prepaid',
     sub_total: String(Number(order.subtotal || order.totalAmount || 0).toFixed(2)),
+    shipping_charges: String(Number(order.shippingCharge || 0).toFixed(2)),
+    giftwrap_charges: '0.00',
+    transaction_charges: '0.00',
+    total_discount: String(Number(order.discountAmount || 0).toFixed(2)),
+    first_attemp_discount: '0.00',
+    cod_charges: '0.00',
+    advance_amount: '0.00',
+    cod_amount: '0.00',
     weight: String(Math.max(0.2, Number(weightKg || 0.4)).toFixed(2)),
     shipment_length: String(Math.round(dimensionsCm?.length || 14)),
     shipment_width: String(Math.round(dimensionsCm?.breadth || 10)),
@@ -291,8 +299,8 @@ export async function pushIlogisticsOrder({
   };
 
   const res = await ilogisticsRequest('/order/add.json', {
-    pickup_address_id: Number(effectivePickupId) || effectivePickupId,
-    return_address_id: Number(effectiveReturnId || effectivePickupId) || effectivePickupId,
+    pickup_address_id: String(effectivePickupId),
+    return_address_id: String(effectiveReturnId || effectivePickupId),
     ...(preferredLogistics ? { logistics: preferredLogistics } : {}),
     s_type: '',
     order_type: '',

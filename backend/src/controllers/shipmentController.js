@@ -1,4 +1,5 @@
-import { Order, OrderItem, Shipment } from '../models/index.js';
+import { Order, OrderItem, Setting, Shipment } from '../models/index.js';
+import { invalidateCachePrefix } from '../utils/memoryCache.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import {
@@ -310,7 +311,22 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
     if (shipment.provider === 'ilogistics') {
       const runtimeCfg = await getIlogisticsRuntimeConfig();
       const targetWarehouseId = String(warehouseId || runtimeCfg.warehouseId || '').trim();
-      if (targetWarehouseId) shipment.ilogisticsWarehouseId = targetWarehouseId;
+      if (targetWarehouseId) {
+        shipment.ilogisticsWarehouseId = targetWarehouseId;
+        if (!runtimeCfg.warehouseId) {
+          await Setting.updateOne(
+            { key: 'shipping' },
+            {
+              $set: {
+                'value.ilogisticsWarehouseId': targetWarehouseId,
+                'value.ilogisticsReturnAddressId': runtimeCfg.returnAddressId || targetWarehouseId
+              }
+            },
+            { upsert: true }
+          ).catch(() => {});
+          invalidateCachePrefix('settings:');
+        }
+      }
 
       let selectedCourierName = String(req.body?.courierName || '').trim();
       let selectedCourierRate = 0;
