@@ -294,7 +294,7 @@ export default function AdminPurchasesPage() {
 
       {/* Edit PO Modal */}
       {editingPo && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setEditingPo(null)}>
+        <div className="fixed inset-0 z-50 bg-[#111111]/35 flex items-center justify-center p-4" onClick={() => setEditingPo(null)}>
           <div className="bg-[#FAF9F6] border border-[#E9DFD0] rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-[#E9DFD0] pb-3">
               <h2 className="font-display text-2xl font-semibold">Edit {editingPo.poNumber}</h2>

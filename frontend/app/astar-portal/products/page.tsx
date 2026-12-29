@@ -365,7 +365,7 @@ export default function AdminProductsPage() {
 
       {/* Create / Edit Perfume Modal */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setDrawerOpen(false)}>
+        <div className="fixed inset-0 z-50 bg-[#111111]/35 flex items-center justify-center p-4" onClick={() => setDrawerOpen(false)}>
           <div
             className="bg-[#FAF9F6] border border-[#E9DFD0] rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl"
             onClick={(e) => e.stopPropagation()}

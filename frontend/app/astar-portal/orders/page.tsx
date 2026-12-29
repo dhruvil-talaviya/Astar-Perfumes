@@ -1043,7 +1043,7 @@ export default function AdminOrdersPage() {
       {/* Cancel Order & Process Refund Modal */}
       {actionModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#111111]/35 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           onClick={() => !modalSubmitting && setActionModal(null)}
@@ -1299,7 +1299,7 @@ export default function AdminOrdersPage() {
       {/* Pack & Shipmozo Dispatch Modal */}
       {shipModalOrder && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#111111]/35 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           onClick={() => !shippingSubmitting && setShipModalOrder(null)}

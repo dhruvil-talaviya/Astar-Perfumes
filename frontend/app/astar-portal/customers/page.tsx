@@ -198,7 +198,7 @@ export default function AdminCustomersPage() {
       {/* Customer Details & Purchase History Modal */}
       {(detailLoading || selectedDetail) && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#111111]/35 flex items-center justify-center p-3 sm:p-4"
           onClick={() => !detailLoading && setSelectedDetail(null)}
         >
           <div
