@@ -39,7 +39,12 @@ import { classifyShiprocketStatus } from '../webhooks/webhookController.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { notifyShipmentUpdateWhatsApp } from '../services/whatsappService.js';
 import { sendOrderStatusEmail } from '../services/emailService.js';
-import { calculateShippingCharge, getShippingSettings } from '../services/shippingRuleService.js';
+import {
+  calculateShippingCharge,
+  getShippingSettings,
+  selectPreferredCourier,
+  sortCouriersByRules
+} from '../services/shippingRuleService.js';
 import { env } from '../config/env.js';
 import { buildPaginationMeta, parsePaginationParams } from '../utils/paginate.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
@@ -128,6 +133,9 @@ export const estimateShipping = asyncHandler(async (req, res) => {
     }
   }
 
+  couriers = sortCouriersByRules(couriers, rules);
+  const recommendedCourier = selectPreferredCourier(couriers, rules, false);
+
   res.json({
     success: true,
     data: {
@@ -143,8 +151,11 @@ export const estimateShipping = asyncHandler(async (req, res) => {
       shiprocketConfigured: env.isShiprocketConfigured,
       shiprocketLive: courierLive,
       courierLive,
+      autoAssignLowestCost: rules.autoAssignLowestCost !== false,
+      courierAllocationMode: rules.courierAllocationMode || 'lowest_cost',
+      recommendedCourier,
       estimatedDispatch: 'Within 24 business hours (IST)',
-      estimatedDelivery: couriers[0]?.etd || '2–5 business days across India',
+      estimatedDelivery: recommendedCourier?.etd || couriers[0]?.etd || '2–5 business days across India',
       couriers
     }
   });
@@ -295,6 +306,7 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
   }
 
   try {
+    const shippingRules = await getShippingSettings();
     if (shipment.provider === 'ilogistics') {
       const runtimeCfg = await getIlogisticsRuntimeConfig();
       const targetWarehouseId = String(warehouseId || runtimeCfg.warehouseId || '').trim();
@@ -311,26 +323,31 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
             weightGrams: Math.round(shipment.weightKg * 1000),
             orderAmount: order.totalAmount
           });
-          const avail = extractIlogisticsCouriers(rates);
+          const avail = extractIlogisticsCouriers(rates).map((c) => {
+            const name = c.logistic_name || c.courier_name || c.name || 'Courier';
+            return {
+              courierCompanyId: c.logistic_id || c.courier_id || c.id || name,
+              courierName: name,
+              isSurface: /surface/i.test(String(name)) || /surface/i.test(String(c.mode || '')),
+              rate: Number(c.rate ?? c.total_charges ?? c.freight_charge ?? c.charge ?? 0),
+              etd: c.delivery_tat || c.estimated_delivery || c.etd || ''
+            };
+          });
           if (courierId) {
             const chosen = avail.find(
-              (c) =>
-                String(c.logistic_id || c.courier_id || c.id || c.logistic_name || '').toLowerCase() ===
-                String(courierId).toLowerCase()
+              (c) => String(c.courierCompanyId || '').toLowerCase() === String(courierId).toLowerCase()
             );
             if (chosen) {
-              selectedCourierName = chosen.logistic_name || chosen.courier_name || selectedCourierName || String(courierId);
-              selectedCourierRate =
-                Number(chosen.rate ?? chosen.total_charges ?? chosen.freight_charge ?? chosen.charge ?? 0) || 0;
+              selectedCourierName = chosen.courierName || selectedCourierName || String(courierId);
+              selectedCourierRate = Number(chosen.rate || 0) || 0;
             } else if (!selectedCourierName) {
               selectedCourierName = String(courierId);
             }
-          } else if (containsAlcoholPerfume) {
-            const surface = avail.find((c) => /surface/i.test(String(c.logistic_name || c.courier_name || '')));
-            if (surface) {
-              selectedCourierName = surface.logistic_name || surface.courier_name || '';
-              selectedCourierRate =
-                Number(surface.rate ?? surface.total_charges ?? surface.freight_charge ?? surface.charge ?? 0) || 0;
+          } else {
+            const preferred = selectPreferredCourier(avail, shippingRules, containsAlcoholPerfume);
+            if (preferred) {
+              selectedCourierName = preferred.courierName || '';
+              selectedCourierRate = Number(preferred.rate || 0) || 0;
             }
           }
         } catch {
@@ -418,15 +435,21 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
             weightGrams: Math.round(shipment.weightKg * 1000),
             orderAmount: order.totalAmount
           });
-          const avail = extractShipmozoCouriers(rates);
+          const avail = extractShipmozoCouriers(rates).map((c) => ({
+            courierCompanyId: c.courier_id || c.id,
+            courierName: c.courier_name || c.name || 'Courier',
+            isSurface: /surface/i.test(String(c.courier_name || c.mode || '')),
+            rate: Number(c.total_charges || c.freight_charge || c.rate || 0) || 0,
+            etd: c.estimated_delivery || c.etd || ''
+          }));
           if (selectedCourierId) {
-            const chosen = avail.find((c) => String(c.courier_id || c.id) === String(selectedCourierId));
-            selectedCourierRate = Number(chosen?.total_charges || chosen?.freight_charge || chosen?.rate || 0) || 0;
-          } else if (containsAlcoholPerfume) {
-            const surface = avail.find((c) => /surface/i.test(String(c.courier_name || c.mode || '')));
-            if (surface?.courier_id || surface?.id) {
-              selectedCourierId = surface.courier_id || surface.id;
-              selectedCourierRate = Number(surface.total_charges || surface.freight_charge || surface.rate || 0) || 0;
+            const chosen = avail.find((c) => String(c.courierCompanyId) === String(selectedCourierId));
+            selectedCourierRate = Number(chosen?.rate || 0) || 0;
+          } else {
+            const preferred = selectPreferredCourier(avail, shippingRules, containsAlcoholPerfume);
+            if (preferred?.courierCompanyId) {
+              selectedCourierId = preferred.courierCompanyId;
+              selectedCourierRate = Number(preferred.rate || 0) || 0;
             }
           }
         } catch {
@@ -505,18 +528,22 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
     } else {
       // Legacy Shiprocket flow
       let selectedCourierId = courierId;
-      if (!selectedCourierId && containsAlcoholPerfume && order.shippingAddress?.pincode) {
+      if (!selectedCourierId && order.shippingAddress?.pincode) {
         try {
           const serviceRes = await checkCourierServiceability({
             deliveryPostcode: order.shippingAddress.pincode,
             weightKg: shipment.weightKg
           });
-          const available = serviceRes?.data?.available_courier_companies || [];
-          const surfaceCourier = available.find(
-            (c) => Boolean(c.is_surface) || c.mode === 0 || /surface/i.test(String(c.courier_name || ''))
-          );
-          if (surfaceCourier?.courier_company_id) {
-            selectedCourierId = surfaceCourier.courier_company_id;
+          const available = (serviceRes?.data?.available_courier_companies || []).map((c) => ({
+            courierCompanyId: c.courier_company_id,
+            courierName: c.courier_name,
+            isSurface: Boolean(c.is_surface) || c.mode === 0 || /surface/i.test(String(c.courier_name || '')),
+            rate: Number(c.rate || 0) || 0,
+            etd: c.etd || ''
+          }));
+          const preferred = selectPreferredCourier(available, shippingRules, containsAlcoholPerfume);
+          if (preferred?.courierCompanyId) {
+            selectedCourierId = preferred.courierCompanyId;
           }
         } catch {
           // Fallback

@@ -27,6 +27,8 @@ export default function AdminShippingSettingsPage() {
     weightSurchargePer500g: 0,
     remoteZoneSurcharge: 0,
     dispatchWindowHours: 24,
+    autoAssignLowestCost: true,
+    courierAllocationMode: 'lowest_cost',
     ilogisticsWarehouseId: '',
     ilogisticsReturnAddressId: '',
     shipmozoWarehouseId: '',
@@ -311,6 +313,57 @@ export default function AdminShippingSettingsPage() {
               />
             </div>
           </div>
+
+          <div className="p-4 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold text-[#111111]">Automatic Courier Partner Selection</p>
+                <p className="text-[11px] text-[#6F675C] mt-0.5">
+                  Automatically pick the lowest shipping rate partner whenever booking an AWB without manual override.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 shrink-0 cursor-pointer font-semibold text-[#111111]">
+                <input
+                  type="checkbox"
+                  checked={rules.autoAssignLowestCost !== false && rules.courierAllocationMode !== 'manual'}
+                  onChange={(e) =>
+                    setRules((prev) => ({
+                      ...prev,
+                      autoAssignLowestCost: e.target.checked,
+                      courierAllocationMode: e.target.checked
+                        ? prev.courierAllocationMode === 'manual'
+                          ? 'lowest_cost'
+                          : prev.courierAllocationMode || 'lowest_cost'
+                        : 'manual'
+                    }))
+                  }
+                  className="w-4 h-4 accent-[#171717] rounded cursor-pointer"
+                />
+                <span>{rules.autoAssignLowestCost !== false && rules.courierAllocationMode !== 'manual' ? 'Enabled' : 'Off'}</span>
+              </label>
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-1">Courier Allocation Rule</label>
+              <select
+                value={rules.autoAssignLowestCost === false ? 'manual' : rules.courierAllocationMode || 'lowest_cost'}
+                onChange={(e) => {
+                  const nextMode = e.target.value;
+                  setRules((prev) => ({
+                    ...prev,
+                    courierAllocationMode: nextMode,
+                    autoAssignLowestCost: nextMode !== 'manual'
+                  }));
+                }}
+                className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg bg-white"
+              >
+                <option value="lowest_cost">Lowest Cost Partner Automatically (Recommended)</option>
+                <option value="surface_lowest_cost">Lowest Cost Surface Partner Preferred (For Perfumes)</option>
+                <option value="fastest">Fastest Delivery ETA First</option>
+                <option value="manual">Partner Default / Manual Only</option>
+              </select>
+            </div>
+          </div>
           <div>
             <label className="block font-semibold mb-1">Remote States / Zones (comma-separated)</label>
             <textarea
@@ -359,16 +412,34 @@ export default function AdminShippingSettingsPage() {
                   Partner: <strong>{String(testResult.shippingProvider || activeProvider).toUpperCase()}</strong> • Live Couriers:{' '}
                   {testResult.couriers?.length || 0}
                 </p>
+                {testResult.recommendedCourier && (
+                  <p className="text-[11px] text-emerald-800 font-semibold">
+                    Auto-Assigned Partner: {testResult.recommendedCourier.courierName}{' '}
+                    {testResult.recommendedCourier.rate ? `(${formatINR(testResult.recommendedCourier.rate)})` : ''}
+                  </p>
+                )}
                 {Array.isArray(testResult.couriers) && testResult.couriers.length > 0 && (
                   <div className="pt-1 grid gap-1.5 border-t border-[#E9DFD0]">
-                    {testResult.couriers.slice(0, 6).map((c: any, idx: number) => (
-                      <div key={String(c.courierCompanyId || idx)} className="flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-[#111111]">{c.courierName}</span>
-                        <span className="text-[#6F675C]">
-                          {c.rate ? formatINR(c.rate) : 'Quote'} {c.estimatedDays ? `• ${c.estimatedDays}` : ''}
-                        </span>
-                      </div>
-                    ))}
+                    {testResult.couriers.slice(0, 6).map((c: any, idx: number) => {
+                      const isRec =
+                        testResult.recommendedCourier &&
+                        String(testResult.recommendedCourier.courierCompanyId) === String(c.courierCompanyId);
+                      return (
+                        <div key={String(c.courierCompanyId || idx)} className="flex items-center justify-between text-[11px]">
+                          <span className="font-medium text-[#111111] flex items-center gap-1.5">
+                            {c.courierName}
+                            {isRec && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-semibold">
+                                Auto Lowest
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-[#6F675C]">
+                            {c.rate ? formatINR(c.rate) : 'Quote'} {c.estimatedDays ? `• ${c.estimatedDays}d` : ''}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

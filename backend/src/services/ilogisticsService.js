@@ -210,7 +210,11 @@ function normalizePreferredCourierSlug(nameOrId = '') {
   if (s.includes('ecom')) return 'ecom';
   if (s.includes('ekart')) return 'ekart';
   if (s.includes('shadowfax')) return 'shadowfax';
-  return s;
+  if (s.includes('maruti')) return 'maruti';
+  if (s.includes('dtdc')) return 'dtdc';
+  if (s.includes('amazon')) return 'amazon';
+  if (s.includes('fedex')) return 'fedex';
+  return s.replace(/\s+(surface|air|express)$/i, '').trim();
 }
 
 export async function pushIlogisticsOrder({

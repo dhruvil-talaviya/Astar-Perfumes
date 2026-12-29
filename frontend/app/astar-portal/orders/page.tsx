@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
   Calendar,
@@ -110,6 +111,9 @@ export default function AdminOrdersPage() {
   const [shipWarehouseId, setShipWarehouseId] = useState('');
   const [shipCourierId, setShipCourierId] = useState('');
   const [shipProvider, setShipProvider] = useState('ilogistics');
+  const [shipAutoMode, setShipAutoMode] = useState('lowest_cost');
+  const [shipRecommended, setShipRecommended] = useState<{ courierCompanyId?: string | number; courierName?: string; rate?: number } | null>(null);
+  const [shipWarehouseMissing, setShipWarehouseMissing] = useState(false);
   const [shipCouriers, setShipCouriers] = useState<Array<{ courierCompanyId: string | number; courierName: string; isSurface?: boolean; rate?: number; etd?: string }>>([]);
   const [loadingCouriers, setLoadingCouriers] = useState(false);
   const [shippingSubmitting, setShippingSubmitting] = useState(false);
@@ -318,17 +322,36 @@ export default function AdminOrdersPage() {
     setShipHeightCm('18');
     setShipCourierId('');
     setShipCouriers([]);
+    setShipRecommended(null);
+    setShipWarehouseMissing(false);
     setShipModalOrder(order);
+
+    adminFetch<{ data?: { defaultWarehouseId?: string; provider?: string } }>('/shipments/partner/status')
+      .then((statusRes) => {
+        const prov = statusRes.data?.provider || 'ilogistics';
+        if (prov) setShipProvider(prov);
+        setShipWarehouseMissing(!String(statusRes.data?.defaultWarehouseId || '').trim());
+      })
+      .catch(() => {});
 
     const pin = String(order.shippingAddress?.pincode || '').trim();
     if (/^[1-9][0-9]{5}$/.test(pin)) {
       setLoadingCouriers(true);
-      adminFetch<{ data?: { couriers?: any[]; shippingProvider?: string } }>(
+      adminFetch<{
+        data?: {
+          couriers?: any[];
+          shippingProvider?: string;
+          courierAllocationMode?: string;
+          recommendedCourier?: { courierCompanyId?: string | number; courierName?: string; rate?: number } | null;
+        };
+      }>(
         `/shipments/estimate?pincode=${encodeURIComponent(pin)}&subtotal=${encodeURIComponent(String(order.totalAmount || 500))}&weightGrams=${Math.round(estWeightKg * 1000)}`
       )
         .then((res) => {
           setShipCouriers(Array.isArray(res.data?.couriers) ? res.data.couriers : []);
           if (res.data?.shippingProvider) setShipProvider(res.data.shippingProvider);
+          if (res.data?.courierAllocationMode) setShipAutoMode(res.data.courierAllocationMode);
+          setShipRecommended(res.data?.recommendedCourier || null);
         })
         .catch(() => {})
         .finally(() => setLoadingCouriers(false));
@@ -1320,15 +1343,25 @@ export default function AdminOrdersPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Warehouse ID (Optional)</label>
+                  <label className="block font-semibold mb-1">Warehouse ID {shipWarehouseMissing ? '(Required)' : '(Optional)'}</label>
                   <input
-                    placeholder="Uses default warehouse"
+                    placeholder={shipWarehouseMissing ? 'Enter iLogistics Pickup ID' : 'Uses default warehouse'}
                     value={shipWarehouseId}
                     onChange={(e) => setShipWarehouseId(e.target.value)}
-                    className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl"
+                    className={`w-full px-3 py-2 border rounded-xl ${
+                      shipWarehouseMissing && !shipWarehouseId.trim() ? 'border-amber-400 bg-amber-50/40' : 'border-[#E9DFD0]'
+                    }`}
                   />
                 </div>
               </div>
+              {shipWarehouseMissing && !shipWarehouseId.trim() && (
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                  <span>Paste your Pickup Address ID above, or save it once in Delivery Rules.</span>
+                  <Link href="/astar-portal/settings/shipping" className="font-semibold underline text-[#111111]">
+                    Open Delivery Rules →
+                  </Link>
+                </div>
+              )}
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block font-semibold mb-1">Length (cm)</label>
@@ -1352,13 +1385,21 @@ export default function AdminOrdersPage() {
                   onChange={(e) => setShipCourierId(e.target.value)}
                   className="w-full px-3 py-2 border border-[#E9DFD0] rounded-xl bg-white"
                 >
-                  <option value="">Auto-select Best Surface Courier (Recommended for Perfumes)</option>
+                  <option value="">
+                    {shipAutoMode === 'manual'
+                      ? 'Use Partner Default Courier'
+                      : shipAutoMode === 'fastest'
+                      ? `Auto-select Fastest Courier${shipRecommended?.courierName ? ` (${shipRecommended.courierName}${shipRecommended.rate ? ` — ₹${shipRecommended.rate}` : ''})` : ''}`
+                      : shipAutoMode === 'surface_lowest_cost'
+                      ? `Auto-select Lowest Cost Surface${shipRecommended?.courierName ? ` (${shipRecommended.courierName}${shipRecommended.rate ? ` — ₹${shipRecommended.rate}` : ''})` : ''}`
+                      : `Auto-assign Lowest Cost Partner${shipRecommended?.courierName ? ` (${shipRecommended.courierName}${shipRecommended.rate ? ` — ₹${shipRecommended.rate}` : ''})` : ''}`}
+                  </option>
                   {shipCouriers.map((c) => (
                     <option key={String(c.courierCompanyId)} value={String(c.courierCompanyId)}>
                       {c.courierName}
                       {c.isSurface ? ' [Surface]' : ''}
                       {c.rate ? ` — ₹${c.rate}` : ''}
-                      {c.etd ? ` (${c.etd})` : ''}
+                      {c.etd ? ` (${c.etd}d)` : ''}
                     </option>
                   ))}
                 </select>
