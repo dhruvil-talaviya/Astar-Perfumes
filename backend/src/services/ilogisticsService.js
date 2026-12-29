@@ -337,16 +337,16 @@ export async function pushIlogisticsOrder({
   };
 }
 
-export async function getIlogisticsOrderLabel({ awbNumber }) {
+export async function getIlogisticsOrderLabel({ awbNumber, pageSize = 'A6' }) {
   if (!awbNumber) {
     throw new AppError('AWB number is required to fetch iLogistics shipping label.', 400, 'AWB_MISSING');
   }
   return ilogisticsRequest('/shipping/label.json', {
     awb_numbers: String(awbNumber),
-    page_size: 'A4',
-    display_cod_prepaid: '',
-    display_shipper_mobile: '',
-    display_shipper_address: ''
+    page_size: String(pageSize || 'A6'),
+    display_cod_prepaid: '1',
+    display_shipper_mobile: '1',
+    display_shipper_address: '1'
   });
 }
 

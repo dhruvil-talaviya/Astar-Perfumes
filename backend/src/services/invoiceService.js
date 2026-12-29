@@ -321,123 +321,235 @@ export async function buildOrderInvoicePdfBuffer(order, orderItems = []) {
 }
 
 export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shipment = null) {
+  const taxSetting = await getActiveTaxSetting();
+
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    // Standard 4x6 inch (100x150 mm) compact courier thermal parcel sticker size: 288 x 432 pt
+    const LABEL_W = 288;
+    const LABEL_H = 432;
+    const PAD = 8;
+    const INNER_W = LABEL_W - PAD * 2; // 272 pt
+
+    const doc = new PDFDocument({ margin: PAD, size: [LABEL_W, LABEL_H], autoFirstPage: true });
     const chunks = [];
     doc.on('data', (chunk) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const LEFT = 40;
-    const WIDTH = 515;
+    const drawFrame = () => {
+      doc.rect(PAD, PAD, INNER_W, LABEL_H - PAD * 2).lineWidth(1).stroke('#111111');
+    };
 
-    // Header
-    doc.rect(LEFT, 36, WIDTH, 72).fillAndStroke('#111111', '#111111');
-    doc.rect(LEFT, 36, WIDTH, 3).fill('#C6A46A');
-    drawAstarBrandLogo(doc, LEFT + 14, 49, 48, { borderColor: '#C6A46A' });
+    drawFrame();
+
     const shipPartner = String(shipment?.provider || 'ilogistics').toUpperCase();
+    const warehouseId = shipment?.ilogisticsWarehouseId || shipment?.shipmozoWarehouseId || '';
+
+    // 1. Compact Header Bar (y = 8 .. 46)
+    doc.rect(PAD, PAD, INNER_W, 38).fillAndStroke('#111111', '#111111');
+    drawAstarBrandLogo(doc, PAD + 6, PAD + 6, 26, { borderColor: '#C6A46A' });
     doc
       .font('Helvetica-Bold')
-      .fontSize(13.5)
+      .fontSize(9.5)
       .fillColor('#FFFFFF')
-      .text(`${shipPartner} DISPATCH & PACKING SLIP — ASTAR PERFUMES`, LEFT + 72, 50, { width: WIDTH - 84 });
+      .text('ASTAR PERFUMES', PAD + 37, PAD + 7, { width: 148, lineBreak: false });
     doc
       .font('Helvetica')
-      .fontSize(8.5)
+      .fontSize(6.5)
       .fillColor('#E8E3DA')
       .text(
-        `Order: ${order.orderNumber}   |   Partner Ref: ${shipment?.ilogisticsRefNo || shipment?.shipmozoOrderId || order.orderNumber}   |   Date: ${formatISTDateTime(
-          order.placedAt || order.createdAt
-        )}`,
-        LEFT + 72,
-        74,
-        { width: WIDTH - 84 }
+        `${shipPartner} PARCEL SLIP${warehouseId ? ` • WH ${warehouseId}` : ''}`,
+        PAD + 37,
+        PAD + 19,
+        { width: 152, lineBreak: false }
       );
-
-    // Ship To + Logistics Box
-    let y = 118;
-    const boxH = 112;
-    doc.rect(LEFT, y, 295, boxH).fillAndStroke('#F8F6F1', '#E8E3DA');
-    doc.rect(LEFT + 305, y, WIDTH - 305, boxH).fillAndStroke('#FFFFFF', '#E8E3DA');
-
-    const addr = order.shippingAddress || {};
-    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#8A6A34').text('DELIVER TO (CUSTOMER DETAILS)', LEFT + 12, y + 10);
-    doc.font('Helvetica-Bold').fontSize(10).fillColor('#111111').text(addr.fullName || 'Customer', LEFT + 12, y + 25, { width: 270 });
-    const addrLines = [
-      addr.line1,
-      addr.line2,
-      addr.landmark ? `Landmark: ${addr.landmark}` : '',
-      `${addr.city || ''}, ${addr.state || ''} - ${addr.pincode || ''}`
-    ]
-      .filter(Boolean)
-      .join('\n');
-    doc.font('Helvetica').fontSize(8.5).fillColor('#333333').text(addrLines, LEFT + 12, y + 40, { width: 270, lineGap: 1.5 });
     doc
       .font('Helvetica-Bold')
-      .fontSize(8.5)
+      .fontSize(6.5)
+      .fillColor('#C6A46A')
+      .text(order.orderNumber, PAD + 37, PAD + 28, { width: 152, lineBreak: false });
+
+    // Prepaid / Value Badge on Top Right
+    doc.roundedRect(PAD + INNER_W - 76, PAD + 7, 70, 24, 3).fillAndStroke('#FFFFFF', '#C6A46A');
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(7.5)
       .fillColor('#111111')
-      .text(`Mobile: ${order.customerPhone || addr.phone || '-'}   |   Email: ${order.customerEmail || '-'}`, LEFT + 12, y + 92, {
-        width: 270
-      });
+      .text('PREPAID', PAD + INNER_W - 74, PAD + 10, { width: 66, align: 'center' });
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(7)
+      .fillColor('#333333')
+      .text(formatRs(order.totalAmount), PAD + INNER_W - 74, PAD + 20, { width: 66, align: 'center' });
 
-    const shipX = LEFT + 317;
-    const providerLabel = String(shipment?.provider || 'ilogistics').toUpperCase();
-    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#8A6A34').text(`${providerLabel} COURIER SLIP DETAILS`, shipX, y + 10);
-    const warehouseId = shipment?.ilogisticsWarehouseId || shipment?.shipmozoWarehouseId || '';
-    const shipLines = [
-      `Partner: ${providerLabel}${warehouseId ? ` (WH: ${warehouseId})` : ''}`,
-      `Courier: ${shipment?.courierName || 'Auto Surface / Pending'}`,
-      `AWB: ${shipment?.awbCode || 'Pending AWB'}`,
-      `Weight: ${shipment?.weightKg || 0.4} kg (${shipment?.dimensionsCm?.length || 14}x${shipment?.dimensionsCm?.breadth || 10}x${shipment?.dimensionsCm?.height || 18} cm)`,
-      `Mode: PREPAID • ${formatRs(order.totalAmount)}`
-    ].join('\n');
-    doc.font('Helvetica').fontSize(8.3).fillColor('#222222').text(shipLines, shipX, y + 26, { width: 185, lineGap: 2.5 });
-
-    // Items Checklist Table
-    y += boxH + 18;
-    doc.rect(LEFT, y, WIDTH, 24).fill('#111111');
-    doc.font('Helvetica-Bold').fontSize(8).fillColor('#FFFFFF');
-    doc.text('PACK', LEFT + 10, y + 8, { width: 35 });
-    doc.text('PERFUME / BRAND', LEFT + 48, y + 8, { width: 230 });
-    doc.text('SIZE', LEFT + 285, y + 8, { width: 55 });
-    doc.text('SKU', LEFT + 342, y + 8, { width: 75 });
-    doc.text('QTY', LEFT + 422, y + 8, { width: 35, align: 'center' });
-    doc.text('TOTAL', LEFT + 460, y + 8, { width: 45, align: 'right' });
-
-    y += 28;
-    let totalUnits = 0;
-    for (let i = 0; i < orderItems.length; i++) {
-      const item = orderItems[i];
-      totalUnits += Number(item.quantity || 1);
-      if (y > 720) {
-        doc.addPage();
-        y = 40;
-      }
-      doc.rect(LEFT, y - 3, WIDTH, 26).fillAndStroke(i % 2 === 0 ? '#FFFFFF' : '#FAF9F6', '#ECE6DC');
-      doc.rect(LEFT + 14, y + 4, 11, 11).stroke('#111111');
-      doc
-        .font('Helvetica-Bold')
-        .fontSize(8.5)
-        .fillColor('#111111')
-        .text(`${item.brandName ? `${item.brandName} — ` : ''}${item.productName || ''}`, LEFT + 48, y + 5, { width: 230 });
-      doc.font('Helvetica').fontSize(8.5).fillColor('#333333').text(item.sizeLabel || '-', LEFT + 285, y + 5, { width: 55 });
-      doc.font('Helvetica').fontSize(7.5).fillColor('#555555').text(item.sku || '-', LEFT + 342, y + 6, { width: 75 });
-      doc.font('Helvetica-Bold').fontSize(9).fillColor('#111111').text(String(item.quantity || 1), LEFT + 422, y + 5, { width: 35, align: 'center' });
-      doc.font('Helvetica').fontSize(8.5).fillColor('#111111').text(formatRs(item.lineTotal), LEFT + 455, y + 5, { width: 50, align: 'right' });
-      y += 28;
-    }
-
-    y += 10;
-    doc.rect(LEFT, y, WIDTH, 44).fillAndStroke('#F8F6F1', '#E8E3DA');
+    // 2. Deliver To (Customer) Block (y = 46 .. 142)
+    let y = PAD + 38;
+    const shipBoxH = 92;
+    doc.rect(PAD, y, INNER_W, shipBoxH).stroke('#111111');
+    const addr = order.shippingAddress || {};
+    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#555555').text('DELIVER TO:', PAD + 7, y + 5);
     doc
       .font('Helvetica-Bold')
       .fontSize(9)
       .fillColor('#111111')
-      .text(`Total Units to Pack: ${totalUnits}`, LEFT + 14, y + 10)
+      .text(addr.fullName || 'Customer', PAD + 52, y + 4, { width: INNER_W - 60, ellipsis: true, lineBreak: false });
+
+    const streetLine = [addr.line1, addr.line2, addr.landmark ? `Near ${addr.landmark}` : '']
+      .filter(Boolean)
+      .join(', ');
+    doc
       .font('Helvetica')
+      .fontSize(7.2)
+      .fillColor('#222222')
+      .text(streetLine || '-', PAD + 7, y + 17, { width: INNER_W - 14, height: 34, ellipsis: true });
+
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(8.5)
+      .fillColor('#111111')
+      .text(
+        `${addr.city || ''}${addr.state ? `, ${addr.state}` : ''} - ${addr.pincode || ''}`,
+        PAD + 7,
+        y + 55,
+        { width: INNER_W - 14, lineBreak: false, ellipsis: true }
+      );
+
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(7.2)
+      .fillColor('#111111')
+      .text(`Ph: ${order.customerPhone || addr.phone || '-'}`, PAD + 7, y + 69, { width: 112, lineBreak: false })
+      .font('Helvetica')
+      .fontSize(6.7)
+      .fillColor('#444444')
+      .text(order.customerEmail || '', PAD + 116, y + 69, { width: INNER_W - 123, align: 'right', ellipsis: true, lineBreak: false });
+
+    doc
+      .font('Helvetica')
+      .fontSize(6.3)
+      .fillColor('#666666')
+      .text(`Order Date: ${formatISTDateTime(order.placedAt || order.createdAt)}`, PAD + 7, y + 80, { width: INNER_W - 14 });
+
+    // 3. Courier / AWB / Weight & Box Dimensions Strip (y = 138 .. 176)
+    y += shipBoxH;
+    const metaH = 38;
+    doc.rect(PAD, y, 166, metaH).fillAndStroke('#F8F6F1', '#111111');
+    doc.rect(PAD + 166, y, INNER_W - 166, metaH).fillAndStroke('#FFFFFF', '#111111');
+
+    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#555555').text('COURIER & AWB:', PAD + 7, y + 5);
+    doc
+      .font('Helvetica-Bold')
       .fontSize(8)
+      .fillColor('#111111')
+      .text(shipment?.courierName || 'Auto Lowest Cost', PAD + 7, y + 14, { width: 152, lineBreak: false, ellipsis: true });
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(7.5)
+      .fillColor('#111111')
+      .text(`AWB: ${shipment?.awbCode || 'Pending AWB'}`, PAD + 7, y + 25, { width: 152, lineBreak: false, ellipsis: true });
+
+    const dim = shipment?.dimensionsCm || {};
+    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#555555').text('PARCEL SPEC:', PAD + 172, y + 5);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(8)
+      .fillColor('#111111')
+      .text(`Wt: ${shipment?.weightKg || 0.4} kg`, PAD + 172, y + 14, { width: 92 });
+    doc
+      .font('Helvetica')
+      .fontSize(7)
+      .fillColor('#222222')
+      .text(`${dim.length || 14}x${dim.breadth || 10}x${dim.height || 18} cm`, PAD + 172, y + 25, { width: 92 });
+
+    // 4. Compact SKU & Packing Checklist Table (y = 176 .. 354)
+    y += metaH;
+    const drawTableHeader = (topY) => {
+      doc.rect(PAD, topY, INNER_W, 15).fill('#111111');
+      doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#FFFFFF');
+      doc.text('SKU', PAD + 6, topY + 4, { width: 64 });
+      doc.text('PRODUCT / SIZE', PAD + 72, topY + 4, { width: 162 });
+      doc.text('QTY', PAD + 236, topY + 4, { width: 28, align: 'right' });
+      return topY + 15;
+    };
+
+    y = drawTableHeader(y);
+    const FOOTER_H = 66;
+    const MAX_TABLE_BOTTOM = LABEL_H - PAD - FOOTER_H;
+    let totalUnits = 0;
+
+    for (let i = 0; i < orderItems.length; i++) {
+      const item = orderItems[i];
+      totalUnits += Number(item.quantity || 1);
+      if (y + 18 > MAX_TABLE_BOTTOM) {
+        doc.addPage({ margin: PAD, size: [LABEL_W, LABEL_H] });
+        drawFrame();
+        doc
+          .font('Helvetica-Bold')
+          .fontSize(7.5)
+          .fillColor('#111111')
+          .text(`${order.orderNumber} (Continued)`, PAD + 7, PAD + 6);
+        y = drawTableHeader(PAD + 20);
+      }
+
+      doc.rect(PAD, y, INNER_W, 18).fillAndStroke(i % 2 === 0 ? '#FFFFFF' : '#FAF9F6', '#DDD6CA');
+      doc.rect(PAD + 5, y + 5, 7, 7).lineWidth(0.7).stroke('#111111');
+      doc
+        .font('Helvetica')
+        .fontSize(6.2)
+        .fillColor('#333333')
+        .text(item.sku || '-', PAD + 15, y + 5.5, { width: 54, lineBreak: false, ellipsis: true });
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(7)
+        .fillColor('#111111')
+        .text(`${item.productName || ''} (${item.sizeLabel || '-'})`, PAD + 72, y + 5, {
+          width: 164,
+          lineBreak: false,
+          ellipsis: true
+        });
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(8)
+        .fillColor('#111111')
+        .text(String(item.quantity || 1), PAD + 236, y + 4.5, { width: 28, align: 'right' });
+      y += 18;
+    }
+
+    // 5. Compact Return Address & Fragile Footer Box (Bottom of sticker)
+    const footerY = LABEL_H - PAD - FOOTER_H;
+    doc.rect(PAD, footerY, INNER_W, 20).fillAndStroke('#F8F6F1', '#111111');
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(7.2)
+      .fillColor('#111111')
+      .text(`TOTAL UNITS: ${totalUnits}`, PAD + 7, footerY + 6, { width: 88 });
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(6.5)
+      .fillColor('#8A6A34')
+      .text('FRAGILE • GLASS BOTTLE', PAD + 95, footerY + 6.5, { width: 170, align: 'right' });
+
+    const returnY = footerY + 20;
+    doc.rect(PAD, returnY, INNER_W, 46).stroke('#111111');
+    const storeName = taxSetting.legalName || 'Astar Perfumes';
+    const storeAddr =
+      taxSetting.registeredAddress || 'Surat, Gujarat - 395006, India';
+    const storePhone = taxSetting.supportPhone || '8200198926';
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(6.3)
       .fillColor('#555555')
-      .text('Checklist: [ ] Bottle seal intact   [ ] Fragile bubble-wrap applied   [ ] Invoice / Label enclosed', LEFT + 14, y + 25);
+      .text('IF UNDELIVERED, RETURN TO:', PAD + 7, returnY + 5);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(7.2)
+      .fillColor('#111111')
+      .text(`${storeName}  •  Ph: ${storePhone}`, PAD + 7, returnY + 14, { width: INNER_W - 14, lineBreak: false, ellipsis: true });
+    doc
+      .font('Helvetica')
+      .fontSize(6.5)
+      .fillColor('#333333')
+      .text(storeAddr, PAD + 7, returnY + 24, { width: INNER_W - 14, height: 18, ellipsis: true });
 
     doc.end();
   });
