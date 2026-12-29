@@ -30,7 +30,7 @@ export default function AdminLogisticsPage() {
 
   useEffect(() => {
     load(page, limit).catch(() => {});
-    adminFetch<{ data: any }>('/shipments/shipmozo/status')
+    adminFetch<{ data: any }>('/shipments/partner/status')
       .then((r) => setPartnerStatus(r.data))
       .catch(() => {});
   }, [page, limit]);
@@ -147,12 +147,16 @@ export default function AdminLogisticsPage() {
     }
   };
 
+  const activeProvider = partnerStatus?.provider || 'ilogistics';
+  const partnerLabel =
+    activeProvider === 'ilogistics' ? 'iLogistics' : activeProvider === 'shipmozo' ? 'Shipmozo' : 'Shiprocket';
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Fulfillment &amp; Couriers</p>
-          <h1 className="font-display text-3xl font-semibold">Shipmozo Packing, Labels &amp; Tracking</h1>
+          <h1 className="font-display text-3xl font-semibold">{partnerLabel} Packing, Labels &amp; Tracking</h1>
         </div>
         {partnerStatus && (
           <span
@@ -161,19 +165,21 @@ export default function AdminLogisticsPage() {
             }`}
           >
             <Truck className="w-3.5 h-3.5" />
-            Shipmozo: {partnerStatus.verified ? 'Connected & Verified' : partnerStatus.message || 'Verification Pending'}
+            {partnerLabel}: {partnerStatus.verified ? 'Connected & Verified' : partnerStatus.message || 'Setup Required'}
           </span>
         )}
       </div>
 
-      {partnerStatus && !partnerStatus.verified && (
+      {partnerStatus && (!partnerStatus.verified || (activeProvider === 'ilogistics' && !partnerStatus.defaultWarehouseId)) && (
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
           <div>
             <p className="font-semibold">
-              Shipmozo Account Status: {partnerStatus.message || 'Verification Pending'}
+              {partnerLabel} Account Status: {partnerStatus.message || 'Setup Pending'}
             </p>
             <p className="mt-0.5 text-amber-800">
-              Your API keys are connected, but live AWB booking, courier rates, and pickup will stay paused until Shipmozo completes KYC/warehouse approval and wallet top-up.
+              {activeProvider === 'ilogistics'
+                ? 'Live courier rates are active. Add your iLogistics Pickup Warehouse ID in Delivery Rules to start booking AWBs and printing labels.'
+                : 'Your API keys are connected, but live AWB booking, courier rates, and pickup will stay paused until KYC/warehouse approval and wallet top-up are complete.'}
             </p>
           </div>
           <Link
@@ -188,7 +194,7 @@ export default function AdminLogisticsPage() {
       {shipments.length === 0 ? (
         <div className="bg-white border border-[#E9DFD0] rounded-2xl p-8 text-sm text-[#6F675C]">
           No shipments dispatched yet. Open any paid order in <strong>Orders</strong>, click <strong>Mark Packed</strong> or{' '}
-          <strong>Shipmozo / AWB</strong>, and print the packing slip &amp; Shipmozo label here.
+          <strong>{partnerLabel} / AWB</strong>, and print the packing slip &amp; shipping label here.
         </div>
       ) : (
         <>
@@ -196,13 +202,15 @@ export default function AdminLogisticsPage() {
             {shipments.map((s) => {
               const ord = s.order || {};
               const addr = ord.shippingAddress || {};
+              const rowProviderLabel =
+                s.provider === 'ilogistics' ? 'iLogistics' : s.provider === 'shipmozo' ? 'Shipmozo' : s.provider || partnerLabel;
               return (
                 <div key={s._id} className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-bold text-sm">{s.orderNumber}</p>
                       <span className="px-2 py-0.5 rounded bg-[#171717] text-[#C5A46D] text-[10px] font-semibold uppercase">
-                        {s.provider || 'shipmozo'}
+                        {rowProviderLabel}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full bg-[#E9DFD0] font-semibold">{s.currentStatus}</span>
                     </div>
@@ -223,20 +231,20 @@ export default function AdminLogisticsPage() {
                         onClick={() => openPackingSlip(ord._id)}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E9DFD0] hover:bg-[#FAF9F6] font-semibold cursor-pointer"
                       >
-                        <FileText className="w-3.5 h-3.5" /> Shipmozo Slip
+                        <FileText className="w-3.5 h-3.5" /> Packing Slip
                       </button>
                     )}
-                    {(s.awbCode || s.shipmozoOrderId || s.labelUrl) && !s.isCancelled && (
+                    {(s.awbCode || s.ilogisticsRefNo || s.shipmozoOrderId || s.labelUrl) && !s.isCancelled && (
                       <button
                         type="button"
                         disabled={busyId === s._id}
                         onClick={() => openShipmozoLabel(s)}
                         className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer disabled:opacity-50"
                       >
-                        <Printer className="w-3.5 h-3.5" /> Shipmozo Label
+                        <Printer className="w-3.5 h-3.5" /> Shipping Label
                       </button>
                     )}
-                    {(s.awbCode || s.shipmozoOrderId || s.manifestUrl) && !s.isCancelled && (
+                    {(s.awbCode || s.ilogisticsRefNo || s.shipmozoOrderId || s.manifestUrl) && !s.isCancelled && (
                       <button
                         type="button"
                         disabled={busyId === s._id}
@@ -246,7 +254,7 @@ export default function AdminLogisticsPage() {
                         <FileText className="w-3.5 h-3.5" /> Manifest
                       </button>
                     )}
-                    {(s.awbCode || s.shipmozoOrderId) && !s.pickupScheduledDate && !s.isCancelled && (
+                    {(s.awbCode || s.ilogisticsRefNo || s.shipmozoOrderId) && !s.pickupScheduledDate && !s.isCancelled && (
                       <button
                         type="button"
                         disabled={busyId === s._id}
@@ -256,7 +264,7 @@ export default function AdminLogisticsPage() {
                         <CalendarCheck2 className="w-3.5 h-3.5" /> Schedule Pickup
                       </button>
                     )}
-                    {(s.awbCode || s.shipmozoOrderId) && !s.isCancelled && (
+                    {(s.awbCode || s.ilogisticsRefNo || s.shipmozoOrderId) && !s.isCancelled && (
                       <button
                         type="button"
                         disabled={busyId === s._id}

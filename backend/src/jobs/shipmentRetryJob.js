@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { trackShiprocketAwb } from '../services/shiprocketService.js';
 import { trackShipmozoOrder } from '../services/shipmozoService.js';
+import { trackIlogisticsOrder } from '../services/ilogisticsService.js';
 import { applyCourierTrackingUpdate, extractShipmozoTrackingPayload } from '../controllers/shipmentController.js';
 import { processDueEmailJobs } from '../services/emailService.js';
 import { reconcileExpiredPendingOrders } from '../controllers/checkoutController.js';
@@ -62,6 +63,14 @@ export async function runShipmentSyncJob() {
               sourceLabel: 'Auto sync (Shiprocket)'
             });
           }
+        } else if (s.provider === 'ilogistics' && env.isIlogisticsConfigured) {
+          const res = await trackIlogisticsOrder({ awbNumber: s.awbCode });
+          const dataNode = res?.data?.[s.awbCode] || res?.data?.[0] || res?.data || {};
+          const parsed = extractShipmozoTrackingPayload(dataNode, s.currentStatus);
+          await applyCourierTrackingUpdate(s, {
+            ...parsed,
+            sourceLabel: 'Auto sync (iLogistics)'
+          });
         } else if (s.provider === 'shipmozo' && env.isShipmozoConfigured) {
           const res = await trackShipmozoOrder({ awbNumber: s.awbCode, orderId: s.shipmozoOrderId || s.orderNumber });
           const parsed = extractShipmozoTrackingPayload(res, s.currentStatus);

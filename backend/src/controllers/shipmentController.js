@@ -24,6 +24,17 @@ import {
   scheduleShipmozoPickup,
   trackShipmozoOrder
 } from '../services/shipmozoService.js';
+import {
+  cancelIlogisticsOrder,
+  checkIlogisticsRates,
+  extractIlogisticsCouriers,
+  getIlogisticsAccountStatus,
+  getIlogisticsManifest,
+  getIlogisticsOrderLabel,
+  getIlogisticsRuntimeConfig,
+  pushIlogisticsOrder,
+  trackIlogisticsOrder
+} from '../services/ilogisticsService.js';
 import { classifyShiprocketStatus } from '../webhooks/webhookController.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { notifyShipmentUpdateWhatsApp } from '../services/whatsappService.js';
@@ -52,7 +63,31 @@ export const estimateShipping = asyncHandler(async (req, res) => {
   const provider = env.activeShippingProvider;
 
   if (cleanPincode) {
-    if (provider === 'shipmozo' && env.isShipmozoConfigured) {
+    if (provider === 'ilogistics' && env.isIlogisticsConfigured) {
+      try {
+        const il = await checkIlogisticsRates({
+          deliveryPincode: cleanPincode,
+          weightGrams: Math.max(200, Number(weightGrams) || 300),
+          orderAmount: Number(subtotal) || 500
+        });
+        const list = extractIlogisticsCouriers(il);
+        courierLive = list.length > 0;
+        couriers = list.slice(0, 8).map((c) => {
+          const name = c.logistic_name || c.courier_name || c.name || 'Courier';
+          const isSurface = /surface/i.test(String(name)) || /surface/i.test(String(c.mode || ''));
+          return {
+            courierCompanyId: c.logistic_id || c.courier_id || c.id || name,
+            courierName: name,
+            isSurface,
+            rate: Number(c.rate ?? c.total_charges ?? c.freight_charge ?? c.charge ?? 0),
+            etd: c.delivery_tat || c.estimated_delivery || c.etd || '',
+            estimatedDays: c.estimated_delivery_days || c.delivery_tat || ''
+          };
+        });
+      } catch {
+        // Fallback cleanly to shipping rules if iLogistics rate check is unavailable
+      }
+    } else if (provider === 'shipmozo' && env.isShipmozoConfigured) {
       try {
         const sm = await checkShipmozoRates({
           deliveryPincode: cleanPincode,
@@ -103,6 +138,7 @@ export const estimateShipping = asyncHandler(async (req, res) => {
           ? Math.max(0, Number((rules.freeShippingThreshold - (Number(subtotal) || 0)).toFixed(2)))
           : 0,
       shippingProvider: provider,
+      ilogisticsConfigured: env.isIlogisticsConfigured,
       shipmozoConfigured: env.isShipmozoConfigured,
       shiprocketConfigured: env.isShiprocketConfigured,
       shiprocketLive: courierLive,
@@ -121,6 +157,13 @@ export const checkServiceability = asyncHandler(async (req, res) => {
   if (!/^[1-9][0-9]{5}$/.test(cleanPincode)) {
     throw new AppError('Enter a valid 6-digit Indian pincode', 400, 'INVALID_PINCODE');
   }
+  if (env.activeShippingProvider === 'ilogistics' && env.isIlogisticsConfigured) {
+    const data = await checkIlogisticsRates({
+      deliveryPincode: cleanPincode,
+      weightGrams: Math.round(weightKg * 1000)
+    });
+    return res.json({ success: true, data });
+  }
   if (env.activeShippingProvider === 'shipmozo' && env.isShipmozoConfigured) {
     const data = await checkShipmozoRates({
       deliveryPincode: cleanPincode,
@@ -136,13 +179,18 @@ export const checkServiceability = asyncHandler(async (req, res) => {
 });
 
 export const getShipmozoStatusAdmin = asyncHandler(async (_req, res) => {
-  const [status, runtime] = await Promise.all([getShipmozoAccountStatus(), getShipmozoRuntimeConfig()]);
+  const provider = env.activeShippingProvider;
+  const [status, runtime] =
+    provider === 'ilogistics'
+      ? await Promise.all([getIlogisticsAccountStatus(), getIlogisticsRuntimeConfig()])
+      : await Promise.all([getShipmozoAccountStatus(), getShipmozoRuntimeConfig()]);
   res.json({
     success: true,
     data: {
-      provider: env.activeShippingProvider,
+      provider,
       ...status,
       defaultWarehouseId: runtime.warehouseId,
+      defaultReturnAddressId: runtime.returnAddressId || runtime.warehouseId || '',
       pickupPincode: runtime.pickupPincode
     }
   });
@@ -207,7 +255,12 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
     (i) => i.product?.concentration && i.product.concentration !== 'Attar / Perfume Oil'
   );
 
-  const activeProvider = env.activeShippingProvider === 'shiprocket' ? 'shiprocket' : 'shipmozo';
+  const activeProvider =
+    env.activeShippingProvider === 'shiprocket'
+      ? 'shiprocket'
+      : env.activeShippingProvider === 'shipmozo'
+      ? 'shipmozo'
+      : 'ilogistics';
 
   let shipment = await Shipment.findOne({ order: order._id });
   if (!shipment) {
@@ -225,6 +278,7 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
     if (shipment.isCancelled) {
       shipment.isCancelled = false;
       shipment.awbCode = '';
+      shipment.ilogisticsRefNo = '';
       shipment.shipmozoOrderId = '';
       shipment.shiprocketOrderId = '';
       shipment.shiprocketShipmentId = '';
@@ -241,7 +295,101 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
   }
 
   try {
-    if (shipment.provider === 'shipmozo') {
+    if (shipment.provider === 'ilogistics') {
+      const runtimeCfg = await getIlogisticsRuntimeConfig();
+      const targetWarehouseId = String(warehouseId || runtimeCfg.warehouseId || '').trim();
+      if (targetWarehouseId) shipment.ilogisticsWarehouseId = targetWarehouseId;
+
+      let selectedCourierName = String(req.body?.courierName || '').trim();
+      let selectedCourierRate = 0;
+
+      if (order.shippingAddress?.pincode) {
+        try {
+          const rates = await checkIlogisticsRates({
+            pickupPincode: runtimeCfg.pickupPincode,
+            deliveryPincode: order.shippingAddress.pincode,
+            weightGrams: Math.round(shipment.weightKg * 1000),
+            orderAmount: order.totalAmount
+          });
+          const avail = extractIlogisticsCouriers(rates);
+          if (courierId) {
+            const chosen = avail.find(
+              (c) =>
+                String(c.logistic_id || c.courier_id || c.id || c.logistic_name || '').toLowerCase() ===
+                String(courierId).toLowerCase()
+            );
+            if (chosen) {
+              selectedCourierName = chosen.logistic_name || chosen.courier_name || selectedCourierName || String(courierId);
+              selectedCourierRate =
+                Number(chosen.rate ?? chosen.total_charges ?? chosen.freight_charge ?? chosen.charge ?? 0) || 0;
+            } else if (!selectedCourierName) {
+              selectedCourierName = String(courierId);
+            }
+          } else if (containsAlcoholPerfume) {
+            const surface = avail.find((c) => /surface/i.test(String(c.logistic_name || c.courier_name || '')));
+            if (surface) {
+              selectedCourierName = surface.logistic_name || surface.courier_name || '';
+              selectedCourierRate =
+                Number(surface.rate ?? surface.total_charges ?? surface.freight_charge ?? surface.charge ?? 0) || 0;
+            }
+          }
+        } catch {
+          // Proceed with iLogistics automatic courier selection
+        }
+      }
+
+      if (!shipment.awbCode) {
+        const pushRes = await pushIlogisticsOrder({
+          order,
+          orderItems,
+          weightKg: shipment.weightKg,
+          dimensionsCm: shipment.dimensionsCm,
+          warehouseId: targetWarehouseId,
+          returnAddressId: req.body?.returnAddressId || runtimeCfg.returnAddressId,
+          courierName: selectedCourierName
+        });
+
+        shipment.ilogisticsRefNo = pushRes.refNo || order.orderNumber;
+        shipment.ilogisticsWarehouseId = pushRes.pickupWarehouseId || targetWarehouseId;
+        shipment.awbCode = pushRes.awbNumber || '';
+        shipment.courierName = pushRes.courierName || selectedCourierName || shipment.courierName || '';
+        if (selectedCourierRate > 0) {
+          shipment.courierRate = selectedCourierRate;
+          if (!(order.shippingCostActual > 0)) {
+            order.shippingCostActual = selectedCourierRate;
+          }
+        }
+        shipment.currentStatus = shipment.awbCode ? 'AWB Generated' : 'Created on iLogistics';
+        shipment.trackingUrl = shipment.awbCode
+          ? `https://www.ithinklogistics.com/track-order?awb=${encodeURIComponent(shipment.awbCode)}`
+          : '';
+        shipment.lastError = '';
+        shipment.trackingHistory.push({
+          status: shipment.currentStatus,
+          activity: `iLogistics AWB assigned: ${shipment.awbCode || 'Pending'} (${shipment.courierName || 'Auto'})`,
+          date: new Date()
+        });
+        await shipment.save();
+      }
+
+      if (shipment.awbCode && !shipment.labelUrl) {
+        try {
+          const labelRes = await getIlogisticsOrderLabel({ awbNumber: shipment.awbCode });
+          const labelUrl =
+            labelRes?.file_name ||
+            labelRes?.data?.file_name ||
+            labelRes?.data?.label_url ||
+            labelRes?.label_url ||
+            '';
+          if (labelUrl && typeof labelUrl === 'string' && labelUrl.startsWith('http')) {
+            shipment.labelUrl = labelUrl;
+            await shipment.save();
+          }
+        } catch {
+          // Label can be fetched cleanly on demand via GET /shipments/:id/label
+        }
+      }
+    } else if (shipment.provider === 'shipmozo') {
       const runtimeCfg = await getShipmozoRuntimeConfig();
       const targetWarehouseId = String(warehouseId || runtimeCfg.warehouseId || '').trim();
       if (targetWarehouseId) shipment.shipmozoWarehouseId = targetWarehouseId;
@@ -416,10 +564,16 @@ export const shipOrderNow = asyncHandler(async (req, res) => {
       }
     }
 
+    const providerLabel =
+      shipment.provider === 'ilogistics'
+        ? 'iLogistics'
+        : shipment.provider === 'shipmozo'
+        ? 'Shipmozo'
+        : 'Shiprocket';
     order.orderStatus = shipment.awbCode ? 'Ready to Ship' : 'Processing';
     order.statusHistory.push({
       status: order.orderStatus,
-      note: `${shipment.provider === 'shipmozo' ? 'Shipmozo' : 'Shiprocket'} shipment ${shipment.shipmozoOrderId || shipment.shiprocketShipmentId || ''} | AWB: ${shipment.awbCode || 'Pending'}`,
+      note: `${providerLabel} shipment ${shipment.ilogisticsRefNo || shipment.shipmozoOrderId || shipment.shiprocketShipmentId || ''} | AWB: ${shipment.awbCode || 'Pending'}`,
       updatedBy: req.user._id,
       timestamp: new Date()
     });
@@ -467,6 +621,21 @@ export const generateShippingDocs = asyncHandler(async (req, res) => {
   const shipment = await Shipment.findById(req.params.id);
   if (!shipment) throw new AppError('Shipment record not found', 404, 'SHIPMENT_NOT_FOUND');
 
+  if (shipment.provider === 'ilogistics') {
+    const labelRes = await getIlogisticsOrderLabel({ awbNumber: shipment.awbCode });
+    const labelUrl =
+      labelRes?.file_name || labelRes?.data?.file_name || labelRes?.data?.label_url || labelRes?.label_url || '';
+    if (labelUrl && typeof labelUrl === 'string' && labelUrl.startsWith('http')) {
+      shipment.labelUrl = labelUrl;
+      await shipment.save();
+    }
+    return res.json({
+      success: true,
+      data: shipment,
+      rawLabel: labelRes?.isBinaryPdf ? { binaryPdf: true } : labelRes?.data || labelRes
+    });
+  }
+
   if (shipment.provider === 'shipmozo') {
     const labelRes = await getShipmozoOrderLabel({
       awbNumber: shipment.awbCode,
@@ -499,6 +668,35 @@ export const generateShippingDocs = asyncHandler(async (req, res) => {
 export const downloadShipmentLabel = asyncHandler(async (req, res) => {
   const shipment = await Shipment.findById(req.params.id);
   if (!shipment) throw new AppError('Shipment not found', 404, 'SHIPMENT_NOT_FOUND');
+
+  if (shipment.provider === 'ilogistics') {
+    const labelRes = await getIlogisticsOrderLabel({ awbNumber: shipment.awbCode });
+    if (labelRes?.isBinaryPdf && labelRes.buffer) {
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="iLogistics-Label-${shipment.orderNumber}.pdf"`);
+      return res.send(labelRes.buffer);
+    }
+    const dataObj = labelRes?.data || labelRes || {};
+    const labelUrl =
+      labelRes?.file_name || dataObj.file_name || dataObj.label_url || dataObj.url || dataObj.label || shipment.labelUrl || '';
+    const base64Pdf = dataObj.label_pdf || dataObj.pdf_base64 || dataObj.base64 || '';
+
+    if (base64Pdf && typeof base64Pdf === 'string') {
+      const cleanB64 = base64Pdf.replace(/^data:application\/pdf;base64,/, '');
+      const buf = Buffer.from(cleanB64, 'base64');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="iLogistics-Label-${shipment.orderNumber}.pdf"`);
+      return res.send(buf);
+    }
+
+    if (labelUrl && typeof labelUrl === 'string' && labelUrl.startsWith('http')) {
+      shipment.labelUrl = labelUrl;
+      await shipment.save();
+      return res.json({ success: true, data: { labelUrl } });
+    }
+
+    throw new AppError('iLogistics did not return a downloadable label URL yet.', 502, 'ILOGISTICS_LABEL_UNAVAILABLE');
+  }
 
   if (shipment.provider === 'shipmozo') {
     const labelRes = await getShipmozoOrderLabel({
@@ -551,6 +749,31 @@ export const downloadShipmentManifest = asyncHandler(async (req, res) => {
   const shipment = await Shipment.findById(req.params.id);
   if (!shipment) throw new AppError('Shipment not found', 404, 'SHIPMENT_NOT_FOUND');
 
+  if (shipment.provider === 'ilogistics') {
+    const manifestRes = await getIlogisticsManifest({ awbNumber: shipment.awbCode });
+    if (manifestRes?.isBinaryPdf && manifestRes.buffer) {
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="iLogistics-Manifest-${shipment.orderNumber}.pdf"`);
+      return res.send(manifestRes.buffer);
+    }
+    const dataObj = manifestRes?.data || manifestRes || {};
+    const manifestUrl =
+      manifestRes?.file_name || dataObj.file_name || dataObj.manifest_url || dataObj.url || shipment.manifestUrl || '';
+    const base64Pdf = dataObj.manifest_pdf || dataObj.pdf_base64 || dataObj.base64 || '';
+    if (base64Pdf && typeof base64Pdf === 'string') {
+      const buf = Buffer.from(base64Pdf.replace(/^data:application\/pdf;base64,/, ''), 'base64');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="iLogistics-Manifest-${shipment.orderNumber}.pdf"`);
+      return res.send(buf);
+    }
+    if (manifestUrl && typeof manifestUrl === 'string' && manifestUrl.startsWith('http')) {
+      shipment.manifestUrl = manifestUrl;
+      await shipment.save();
+      return res.json({ success: true, data: { manifestUrl } });
+    }
+    throw new AppError('iLogistics manifest is not available yet.', 502, 'ILOGISTICS_MANIFEST_UNAVAILABLE');
+  }
+
   if (shipment.provider === 'shipmozo') {
     const manifestRes = await getShipmozoManifest({
       awbNumber: shipment.awbCode,
@@ -590,11 +813,20 @@ export const schedulePickupNow = asyncHandler(async (req, res) => {
   if (shipment.isCancelled) {
     throw new AppError('Cannot schedule pickup for a cancelled shipment', 400, 'SHIPMENT_CANCELLED');
   }
-  if (!shipment.awbCode && !shipment.shipmozoOrderId && !shipment.shiprocketShipmentId) {
+  if (!shipment.awbCode && !shipment.ilogisticsRefNo && !shipment.shipmozoOrderId && !shipment.shiprocketShipmentId) {
     throw new AppError('Generate an AWB before scheduling courier pickup', 400, 'AWB_MISSING');
   }
 
-  if (shipment.provider === 'shipmozo') {
+  if (shipment.provider === 'ilogistics') {
+    // iLogistics automatically schedules courier pickup when AWB is assigned via order/add.json; sync manifest if AWB present
+    if (shipment.awbCode && !shipment.manifestUrl) {
+      const manifestRes = await getIlogisticsManifest({ awbNumber: shipment.awbCode }).catch(() => null);
+      const manifestUrl = manifestRes?.file_name || manifestRes?.data?.file_name || manifestRes?.data?.manifest_url;
+      if (manifestUrl && typeof manifestUrl === 'string' && manifestUrl.startsWith('http')) {
+        shipment.manifestUrl = manifestUrl;
+      }
+    }
+  } else if (shipment.provider === 'shipmozo') {
     await scheduleShipmozoPickup({
       orderId: shipment.shipmozoOrderId || shipment.orderNumber,
       awbNumber: shipment.awbCode || ''
@@ -735,14 +967,64 @@ export async function applyCourierTrackingUpdate(
   return shipment;
 }
 
+export function extractIlogisticsTrackingPayload(trackRes, awbNumber = '', fallbackStatus = '') {
+  const dataNode = trackRes?.data;
+  let t = null;
+  if (dataNode && typeof dataNode === 'object') {
+    if (Array.isArray(dataNode)) {
+      t = dataNode[0] || null;
+    } else if (awbNumber && dataNode[awbNumber]) {
+      t = dataNode[awbNumber];
+    } else if (dataNode.tracking_data) {
+      t = dataNode.tracking_data;
+    } else if (dataNode.current_status || dataNode.awb_no || dataNode.scan_details) {
+      t = dataNode;
+    } else {
+      const firstVal = Object.values(dataNode).find((v) => v && typeof v === 'object');
+      t = firstVal || null;
+    }
+  }
+  t = t || trackRes || {};
+  const currentStatus =
+    t.current_status || t.status || t.last_scan_status || t.shipment_status || fallbackStatus || '';
+  const eddRaw = t.expected_delivery_date || t.edd || t.promised_delivery_date || null;
+  const scansRaw = Array.isArray(t.scan_details)
+    ? t.scan_details
+    : Array.isArray(t.scans)
+    ? t.scans
+    : Array.isArray(t.tracking_history)
+    ? t.tracking_history
+    : null;
+  return {
+    currentStatus,
+    estimatedDeliveryDate: eddRaw && !Number.isNaN(new Date(eddRaw).getTime()) ? new Date(eddRaw) : null,
+    deliveredAt: null,
+    scans: scansRaw
+      ? scansRaw.map((a) => ({
+          status: a.status || a.scan_status || a.activity || '',
+          location: a.location || a.city || a.scan_location || '',
+          activity: a.remark || a.activity || a.status || '',
+          date: a.date_time || a.date || a.timestamp ? new Date(a.date_time || a.date || a.timestamp) : new Date()
+        }))
+      : null
+  };
+}
+
 export const syncShipmentTracking = asyncHandler(async (req, res) => {
   const shipment = await Shipment.findById(req.params.id);
   if (!shipment) throw new AppError('Shipment not found', 404, 'SHIPMENT_NOT_FOUND');
-  if (!shipment.awbCode && !shipment.shipmozoOrderId && !shipment.shiprocketShipmentId) {
+  if (!shipment.awbCode && !shipment.ilogisticsRefNo && !shipment.shipmozoOrderId && !shipment.shiprocketShipmentId) {
     throw new AppError('AWB or courier order reference not assigned yet', 400, 'AWB_MISSING');
   }
 
-  if (shipment.provider === 'shipmozo') {
+  if (shipment.provider === 'ilogistics') {
+    const trackRes = await trackIlogisticsOrder({ awbNumber: shipment.awbCode });
+    const parsed = extractIlogisticsTrackingPayload(trackRes, shipment.awbCode, shipment.currentStatus);
+    await applyCourierTrackingUpdate(shipment, {
+      ...parsed,
+      sourceLabel: 'iLogistics sync'
+    });
+  } else if (shipment.provider === 'shipmozo') {
     const trackRes = await trackShipmozoOrder({
       awbNumber: shipment.awbCode,
       orderId: shipment.shipmozoOrderId || shipment.orderNumber
@@ -791,7 +1073,9 @@ export const cancelShipment = asyncHandler(async (req, res) => {
   const shipment = await Shipment.findById(req.params.id);
   if (!shipment) throw new AppError('Shipment not found', 404, 'SHIPMENT_NOT_FOUND');
 
-  if (shipment.provider === 'shipmozo') {
+  if (shipment.provider === 'ilogistics') {
+    await cancelIlogisticsOrder({ awbNumber: shipment.awbCode });
+  } else if (shipment.provider === 'shipmozo') {
     await cancelShipmozoOrder({
       orderId: shipment.shipmozoOrderId || shipment.orderNumber,
       awbNumber: shipment.awbCode || ''

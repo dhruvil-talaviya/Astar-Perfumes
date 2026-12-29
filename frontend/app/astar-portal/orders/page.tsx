@@ -109,6 +109,7 @@ export default function AdminOrdersPage() {
   const [shipHeightCm, setShipHeightCm] = useState('18');
   const [shipWarehouseId, setShipWarehouseId] = useState('');
   const [shipCourierId, setShipCourierId] = useState('');
+  const [shipProvider, setShipProvider] = useState('ilogistics');
   const [shipCouriers, setShipCouriers] = useState<Array<{ courierCompanyId: string | number; courierName: string; isSurface?: boolean; rate?: number; etd?: string }>>([]);
   const [loadingCouriers, setLoadingCouriers] = useState(false);
   const [shippingSubmitting, setShippingSubmitting] = useState(false);
@@ -322,11 +323,12 @@ export default function AdminOrdersPage() {
     const pin = String(order.shippingAddress?.pincode || '').trim();
     if (/^[1-9][0-9]{5}$/.test(pin)) {
       setLoadingCouriers(true);
-      adminFetch<{ data?: { couriers?: any[] } }>(
+      adminFetch<{ data?: { couriers?: any[]; shippingProvider?: string } }>(
         `/shipments/estimate?pincode=${encodeURIComponent(pin)}&subtotal=${encodeURIComponent(String(order.totalAmount || 500))}&weightGrams=${Math.round(estWeightKg * 1000)}`
       )
         .then((res) => {
           setShipCouriers(Array.isArray(res.data?.couriers) ? res.data.couriers : []);
+          if (res.data?.shippingProvider) setShipProvider(res.data.shippingProvider);
         })
         .catch(() => {})
         .finally(() => setLoadingCouriers(false));
@@ -336,6 +338,8 @@ export default function AdminOrdersPage() {
   const submitShipOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!shipModalOrder) return;
+    const selectedCourier = shipCouriers.find((c) => String(c.courierCompanyId) === String(shipCourierId));
+    const partnerLabel = shipProvider === 'ilogistics' ? 'iLogistics' : shipProvider === 'shipmozo' ? 'Shipmozo' : 'Logistics';
     try {
       setShippingSubmitting(true);
       await adminFetch(`/shipments/orders/${shipModalOrder._id}/ship`, {
@@ -348,15 +352,16 @@ export default function AdminOrdersPage() {
             height: Number(shipHeightCm) || 18
           },
           ...(shipCourierId ? { courierId: shipCourierId } : {}),
+          ...(selectedCourier?.courierName ? { courierName: selectedCourier.courierName } : {}),
           ...(shipWarehouseId.trim() ? { warehouseId: shipWarehouseId.trim() } : {})
         })
       });
-      showToast(`Shipmozo shipment booked for ${shipModalOrder.orderNumber}`);
+      showToast(`${partnerLabel} shipment booked for ${shipModalOrder.orderNumber}`);
       await markOrderSeen(shipModalOrder._id);
       setShipModalOrder(null);
       load();
     } catch (err: any) {
-      showToast(err.message || 'Shipmozo dispatch failed', 'error');
+      showToast(err.message || `${partnerLabel} dispatch failed`, 'error');
     } finally {
       setShippingSubmitting(false);
     }
@@ -391,13 +396,13 @@ export default function AdminOrdersPage() {
         return;
       }
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.message || 'Could not fetch Shipmozo label');
+      if (!res.ok) throw new Error(json?.message || 'Could not fetch shipping label');
       if (json?.data?.labelUrl) {
         window.open(json.data.labelUrl, '_blank');
         load();
       }
     } catch (err: any) {
-      showToast(err.message || 'Shipmozo label not ready', 'error');
+      showToast(err.message || 'Shipping label not ready', 'error');
     }
   };
 
@@ -845,7 +850,7 @@ export default function AdminOrdersPage() {
                                 onClick={() => openPackingSlip(order._id)}
                                 className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg border border-[#E9DFD0] hover:bg-[#FAF9F6] cursor-pointer"
                               >
-                                <Printer className="w-3.5 h-3.5" /> Shipmozo Slip
+                                <Printer className="w-3.5 h-3.5" /> Packing Slip
                               </button>
                             </>
                           )}
@@ -869,19 +874,26 @@ export default function AdminOrdersPage() {
                                 onClick={() => openShipModal(order)}
                                 className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer"
                               >
-                                <Truck className="w-3.5 h-3.5" /> Shipmozo / AWB
+                                <Truck className="w-3.5 h-3.5" /> Ship / Book AWB
                               </button>
                             )}
-                          {hasBillablePayment && (order.shipment?.awbCode || order.shipment?.shipmozoOrderId || order.shipment?.labelUrl) && (
+                          {hasBillablePayment &&
+                            (order.shipment?.awbCode ||
+                              order.shipment?.ilogisticsRefNo ||
+                              order.shipment?.shipmozoOrderId ||
+                              order.shipment?.labelUrl) && (
                             <button
                               type="button"
                               onClick={() => openShipmozoLabel(order.shipment)}
                               className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 font-semibold cursor-pointer"
                             >
-                              <Printer className="w-3.5 h-3.5" /> Shipmozo Label
+                              <Printer className="w-3.5 h-3.5" /> Shipping Label
                             </button>
                           )}
-                          {hasBillablePayment && (order.shipment?.awbCode || order.shipment?.shipmozoOrderId) && (
+                          {hasBillablePayment &&
+                            (order.shipment?.awbCode ||
+                              order.shipment?.ilogisticsRefNo ||
+                              order.shipment?.shipmozoOrderId) && (
                             <button
                               type="button"
                               onClick={() => syncOrderTracking(order.shipment._id)}
@@ -1283,7 +1295,9 @@ export default function AdminOrdersPage() {
               <X className="w-4 h-4" />
             </button>
             <div>
-              <p className="text-[10px] uppercase tracking-[0.22em] text-[#C5A46D] font-semibold">Shipmozo Dispatch</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-[#C5A46D] font-semibold">
+                {shipProvider === 'ilogistics' ? 'iLogistics Dispatch' : shipProvider === 'shipmozo' ? 'Shipmozo Dispatch' : 'Logistics Dispatch'}
+              </p>
               <h2 className="font-display text-2xl font-normal text-[#111111] mt-1">
                 Book Parcel — {shipModalOrder.orderNumber}
               </h2>
@@ -1363,7 +1377,9 @@ export default function AdminOrdersPage() {
                   disabled={shippingSubmitting}
                   className="px-5 py-2.5 rounded-full bg-[#171717] text-[#C5A46D] font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  {shippingSubmitting ? 'Booking Shipmozo...' : 'Push & Assign AWB'}
+                  {shippingSubmitting
+                    ? `Booking ${shipProvider === 'ilogistics' ? 'iLogistics' : shipProvider === 'shipmozo' ? 'Shipmozo' : 'Parcel'}...`
+                    : 'Push & Assign AWB'}
                 </button>
               </div>
             </form>

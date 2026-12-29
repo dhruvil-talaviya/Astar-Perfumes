@@ -464,6 +464,118 @@ export async function handleShipmozoWebhook(req, res) {
   }
 }
 
+export async function handleIlogisticsWebhook(req, res) {
+  try {
+    if (env.ILOGISTICS_WEBHOOK_TOKEN) {
+      const token = String(req.headers['x-webhook-token'] || req.headers['x-api-key'] || req.query?.token || '');
+      const expectedBuf = Buffer.from(env.ILOGISTICS_WEBHOOK_TOKEN, 'utf8');
+      const actualBuf = Buffer.from(token, 'utf8');
+      if (expectedBuf.length !== actualBuf.length || !crypto.timingSafeEqual(expectedBuf, actualBuf)) {
+        return res.status(401).json({ success: false, message: 'Invalid iLogistics webhook token' });
+      }
+    }
+
+    const body = req.body || {};
+    const awb = body.awb_no || body.awb_number || body.awb || body.waybill || '';
+    const orderNumber = body.order_no || body.order_id || body.order || body.refnum || '';
+    const currentStatus = body.current_status || body.status || body.shipment_status || body.last_scan || '';
+    const etd = body.expected_delivery_date || body.edd || null;
+    const scans = Array.isArray(body.scan_details)
+      ? body.scan_details
+      : Array.isArray(body.scans)
+      ? body.scans
+      : null;
+
+    const shipment = await Shipment.findOne({
+      $or: [
+        ...(awb ? [{ awbCode: String(awb) }] : []),
+        ...(orderNumber
+          ? [{ ilogisticsRefNo: String(orderNumber) }, { orderNumber: String(orderNumber) }]
+          : [])
+      ]
+    });
+
+    if (!shipment) return res.json({ success: true, ignored: true });
+
+    shipment.currentStatus = currentStatus || shipment.currentStatus;
+    if (etd) shipment.estimatedDeliveryDate = new Date(etd);
+    if (scans) {
+      shipment.trackingHistory = scans.map((s) => ({
+        status: s.status || s.scan_status || s.activity || '',
+        location: s.location || s.scan_location || s.city || '',
+        activity: s.remark || s.activity || s.status || '',
+        date: s.scan_date_time || s.date || s.timestamp ? new Date(s.scan_date_time || s.date || s.timestamp) : new Date()
+      }));
+    }
+
+    const classification = classifyShiprocketStatus(currentStatus);
+    if (classification.mappedOrderStatus === 'Delivered') {
+      shipment.deliveredAt = new Date();
+    }
+
+    await shipment.save();
+
+    if (classification.mappedOrderStatus) {
+      const order = await Order.findByIdAndUpdate(
+        shipment.order,
+        {
+          $set: { orderStatus: classification.mappedOrderStatus },
+          $push: {
+            statusHistory: {
+              status: classification.mappedOrderStatus,
+              note: `iLogistics webhook: ${currentStatus}`,
+              timestamp: new Date()
+            }
+          }
+        },
+        { returnDocument: 'after' }
+      );
+      if (order) {
+        await Promise.allSettled([
+          notifyShipmentUpdateWhatsApp(order, shipment),
+          sendOrderStatusEmail(order, {
+            status: classification.mappedOrderStatus,
+            shipment,
+            awaitDelivery: false
+          })
+        ]);
+      }
+    } else if (classification.isNegativeOutcome) {
+      await Order.updateOne(
+        { _id: shipment.order },
+        {
+          $push: {
+            statusHistory: {
+              status: shipment.currentStatus,
+              note: `Courier exception (${classification.deliveryOutcome}): ${currentStatus}`,
+              timestamp: new Date()
+            }
+          }
+        }
+      );
+    }
+
+    await emitAdminNotification({
+      category: 'shipment',
+      title: classification.isNegativeOutcome
+        ? `Courier Delivery Alert: ${shipment.orderNumber}`
+        : `iLogistics Update: ${shipment.orderNumber}`,
+      message: `Live status updated to "${shipment.currentStatus}" (AWB: ${shipment.awbCode || 'N/A'})`,
+      link: '/astar-portal/logistics',
+      metadata: {
+        orderNumber: shipment.orderNumber,
+        currentStatus: shipment.currentStatus,
+        deliveryOutcome: classification.deliveryOutcome
+      }
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    logger.error('iLogistics webhook error', { error: err.message });
+    res.status(500).json({ success: false, message: 'Webhook processing error' });
+  }
+}
+
 /**
  * ESP Bounce & Complaint Webhook Endpoint (Resend / Amazon SES / Postmark compatible).
  */

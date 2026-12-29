@@ -27,8 +27,10 @@ export default function AdminShippingSettingsPage() {
     weightSurchargePer500g: 0,
     remoteZoneSurcharge: 0,
     dispatchWindowHours: 24,
+    ilogisticsWarehouseId: '',
+    ilogisticsReturnAddressId: '',
     shipmozoWarehouseId: '',
-    pickupPincode: '400001',
+    pickupPincode: '395006',
     remoteStates: [
       'Jammu & Kashmir',
       'Ladakh',
@@ -52,7 +54,7 @@ export default function AdminShippingSettingsPage() {
   const refreshShipmozo = async () => {
     try {
       setCheckingPartner(true);
-      const res = await adminFetch<{ data: any }>('/shipments/shipmozo/status');
+      const res = await adminFetch<{ data: any }>('/shipments/partner/status');
       setShipmozoStatus(res.data || null);
     } catch {
       // ignore if unreachable
@@ -65,7 +67,7 @@ export default function AdminShippingSettingsPage() {
     Promise.all([
       adminFetch<{ integrations: any }>('/health'),
       adminFetch<{ data: any }>('/ops/settings/shipping'),
-      adminFetch<{ data: any }>('/shipments/shipmozo/status').catch(() => ({ data: null }))
+      adminFetch<{ data: any }>('/shipments/partner/status').catch(() => ({ data: null }))
     ])
       .then(([h, s, sm]) => {
         setHealth(h.integrations);
@@ -103,13 +105,24 @@ export default function AdminShippingSettingsPage() {
     }
   };
 
+  const activeProvider = shipmozoStatus?.provider || 'ilogistics';
+  const isIlogistics = activeProvider === 'ilogistics';
+  const partnerName = isIlogistics
+    ? 'iLogistics (iThink Logistics)'
+    : activeProvider === 'shipmozo'
+    ? 'Shipmozo'
+    : 'Shiprocket';
+  const isPartnerConfigured = isIlogistics
+    ? Boolean(health?.ilogisticsConfigured)
+    : Boolean(health?.shipmozoConfigured);
+
   const copyWebhook = async () => {
     const backendOrigin =
       process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/v1\/?$/, '') ||
       window.location.origin.replace(':3000', ':5001');
-    const url = `${backendOrigin}/api/v1/webhooks/shipmozo`;
+    const url = `${backendOrigin}/api/v1/webhooks/${activeProvider}`;
     await navigator.clipboard.writeText(url);
-    showToast('Shipmozo webhook URL copied', 'info');
+    showToast(`${partnerName} webhook URL copied`, 'info');
   };
 
   return (
@@ -117,12 +130,12 @@ export default function AdminShippingSettingsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Delivery Partner</p>
-          <h1 className="font-display text-3xl font-semibold">Shipmozo Partner &amp; Shipping Rules</h1>
+          <h1 className="font-display text-3xl font-semibold">{partnerName} &amp; Shipping Rules</h1>
         </div>
         {health && (
           <span
             className={`px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 ${
-              health.shipmozoConfigured
+              isPartnerConfigured
                 ? shipmozoStatus?.verified
                   ? 'bg-emerald-100 text-emerald-800'
                   : 'bg-amber-100 text-amber-900'
@@ -130,39 +143,42 @@ export default function AdminShippingSettingsPage() {
             }`}
           >
             <Truck className="w-3.5 h-3.5" />
-            {!health.shipmozoConfigured
-              ? 'Shipmozo API Keys Missing'
+            {!isPartnerConfigured
+              ? `${partnerName} API Keys Missing`
               : shipmozoStatus?.verified
-              ? 'Shipmozo Verified & Active'
-              : `Shipmozo Keys Set • ${shipmozoStatus?.message || 'Checking verification'}`}
+              ? `${isIlogistics ? 'iLogistics' : partnerName} Connected & Active`
+              : `${isIlogistics ? 'iLogistics' : partnerName} Keys Set • ${shipmozoStatus?.message || 'Checking verification'}`}
           </span>
         )}
       </div>
 
-      {/* Live Shipmozo Account & Warehouses Card */}
+      {/* Live Logistics Account & Warehouses Card */}
       <div className="bg-white border border-[#E9DFD0] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
         <div className="space-y-1">
           <p className="font-semibold text-sm flex items-center gap-2 text-[#111111]">
-            <Warehouse className="w-4 h-4 text-[#C5A46D]" /> Shipmozo Account &amp; Warehouse Status
+            <Warehouse className="w-4 h-4 text-[#C5A46D]" /> {partnerName} Account &amp; Warehouse Status
           </p>
           <p className="text-[#6F675C]">
             API Status:{' '}
             <strong className={shipmozoStatus?.verified ? 'text-emerald-700' : 'text-amber-700'}>
               {shipmozoStatus?.message || 'Ready'}
             </strong>
-            {shipmozoStatus?.warehouses?.length ? ` • ${shipmozoStatus.warehouses.length} Warehouse(s) found` : ''}
+            {shipmozoStatus?.warehouses?.length ? ` • ${shipmozoStatus.warehouses.length} Warehouse(s) verified` : ''}
           </p>
-          {!shipmozoStatus?.verified && shipmozoStatus?.configured && (
+          {(!shipmozoStatus?.verified || (isIlogistics && !rules.ilogisticsWarehouseId)) && shipmozoStatus?.configured && (
             <p className="text-[11px] text-amber-800">
-              Complete KYC &amp; Pickup Warehouse approval inside your Shipmozo dashboard so AWB booking and labels go live automatically.
+              {isIlogistics
+                ? 'Paste your Pickup Address / Warehouse ID from your iThink Logistics dashboard below so AWB booking, labels, and manifests run automatically.'
+                : 'Complete KYC & Pickup Warehouse approval inside your Shipmozo dashboard so AWB booking and labels go live automatically.'}
             </p>
           )}
           {Array.isArray(shipmozoStatus?.warehouses) && shipmozoStatus.warehouses.length > 0 && (
             <div className="flex flex-wrap gap-2 pt-1.5">
               {shipmozoStatus.warehouses.map((w: any, i: number) => {
                 const wId = String(w.warehouse_id || w.id || '');
-                const wName = w.warehouse_name || w.name || `Warehouse ${i + 1}`;
+                const wName = w.warehouse_name || w.company_name || w.name || `Warehouse ${i + 1}`;
                 const wPin = w.pincode || w.pin_code || '';
+                const currentId = isIlogistics ? rules.ilogisticsWarehouseId : rules.shipmozoWarehouseId;
                 return (
                   <button
                     key={wId || i}
@@ -170,18 +186,23 @@ export default function AdminShippingSettingsPage() {
                     onClick={() =>
                       setRules((prev) => ({
                         ...prev,
-                        shipmozoWarehouseId: wId,
+                        ...(isIlogistics
+                          ? {
+                              ilogisticsWarehouseId: wId,
+                              ilogisticsReturnAddressId: prev.ilogisticsReturnAddressId || wId
+                            }
+                          : { shipmozoWarehouseId: wId }),
                         ...(wPin ? { pickupPincode: String(wPin) } : {})
                       }))
                     }
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border cursor-pointer ${
-                      rules.shipmozoWarehouseId === wId
+                      currentId === wId
                         ? 'bg-[#171717] text-[#C5A46D] border-[#171717] font-semibold'
                         : 'bg-[#FAF9F6] border-[#E9DFD0] hover:border-[#C5A46D]'
                     }`}
                   >
                     <CheckCircle2 className="w-3 h-3" />
-                    {wName} ({wId}) {wPin ? `• ${wPin}` : ''}
+                    {wName} {wId ? `(${wId})` : ''} {wPin ? `• ${wPin}` : ''}
                   </button>
                 );
               })}
@@ -195,7 +216,7 @@ export default function AdminShippingSettingsPage() {
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#171717] text-white font-semibold hover:bg-[#C5A46D] hover:text-[#111111] transition-colors shrink-0 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${checkingPartner ? 'animate-spin' : ''}`} />
-          Verify &amp; Sync Warehouses
+          Verify &amp; Sync Partner
         </button>
       </div>
 
@@ -203,15 +224,38 @@ export default function AdminShippingSettingsPage() {
         <form onSubmit={saveRules} className="bg-white border border-[#E9DFD0] rounded-2xl p-6 space-y-4 text-xs">
           <h2 className="font-display text-2xl font-semibold">Partner &amp; Shipping Pricing Rules</h2>
           <div className="grid sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block font-semibold mb-1">Shipmozo Warehouse ID</label>
-              <input
-                placeholder="Auto-filled or paste Warehouse ID"
-                value={rules.shipmozoWarehouseId || ''}
-                onChange={(e) => setRules({ ...rules, shipmozoWarehouseId: e.target.value })}
-                className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg"
-              />
-            </div>
+            {isIlogistics ? (
+              <>
+                <div>
+                  <label className="block font-semibold mb-1">iLogistics Pickup Warehouse ID</label>
+                  <input
+                    placeholder="e.g. 12345 (from iThink Logistics → Pickup Address)"
+                    value={rules.ilogisticsWarehouseId || ''}
+                    onChange={(e) => setRules({ ...rules, ilogisticsWarehouseId: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Return Address ID (optional)</label>
+                  <input
+                    placeholder="Defaults to Pickup Warehouse ID"
+                    value={rules.ilogisticsReturnAddressId || ''}
+                    onChange={(e) => setRules({ ...rules, ilogisticsReturnAddressId: e.target.value })}
+                    className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg"
+                  />
+                </div>
+              </>
+            ) : (
+              <div>
+                <label className="block font-semibold mb-1">Shipmozo Warehouse ID</label>
+                <input
+                  placeholder="Auto-filled or paste Warehouse ID"
+                  value={rules.shipmozoWarehouseId || ''}
+                  onChange={(e) => setRules({ ...rules, shipmozoWarehouseId: e.target.value })}
+                  className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg"
+                />
+              </div>
+            )}
             <div>
               <label className="block font-semibold mb-1">Pickup Origin Pincode</label>
               <input
@@ -308,27 +352,39 @@ export default function AdminShippingSettingsPage() {
               </button>
             </form>
             {testResult && (
-              <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] space-y-1">
+              <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] space-y-2">
                 <p>Calculated Shipping: <strong>{formatINR(testResult.shippingCharge)}</strong></p>
                 <p>Dispatch: {testResult.estimatedDispatch} • ETA: {testResult.estimatedDelivery}</p>
                 <p>
-                  Partner: <strong>{String(testResult.shippingProvider || 'shipmozo').toUpperCase()}</strong> • Live Couriers:{' '}
+                  Partner: <strong>{String(testResult.shippingProvider || activeProvider).toUpperCase()}</strong> • Live Couriers:{' '}
                   {testResult.couriers?.length || 0}
                 </p>
+                {Array.isArray(testResult.couriers) && testResult.couriers.length > 0 && (
+                  <div className="pt-1 grid gap-1.5 border-t border-[#E9DFD0]">
+                    {testResult.couriers.slice(0, 6).map((c: any, idx: number) => (
+                      <div key={String(c.courierCompanyId || idx)} className="flex items-center justify-between text-[11px]">
+                        <span className="font-medium text-[#111111]">{c.courierName}</span>
+                        <span className="text-[#6F675C]">
+                          {c.rate ? formatINR(c.rate) : 'Quote'} {c.estimatedDays ? `• ${c.estimatedDays}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
 
           <div className="bg-[#171717] text-[#FAF9F6] rounded-2xl p-6 space-y-3 text-xs border border-[#C5A46D]/40">
-            <h3 className="font-display text-xl font-semibold text-[#C5A46D]">Shipmozo Webhook Endpoint</h3>
+            <h3 className="font-display text-xl font-semibold text-[#C5A46D]">{isIlogistics ? 'iLogistics' : partnerName} Webhook Endpoint</h3>
             <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111111] border border-[#332E27]">
-              <code className="text-[11px] text-[#E9DFD0] truncate">/api/v1/webhooks/shipmozo</code>
+              <code className="text-[11px] text-[#E9DFD0] truncate">/api/v1/webhooks/{activeProvider}</code>
               <button type="button" onClick={copyWebhook} className="inline-flex items-center gap-1 px-3 py-1 rounded bg-[#C5A46D] text-[#171717] font-semibold shrink-0 cursor-pointer">
                 <Copy className="w-3 h-3" /> Copy
               </button>
             </div>
             <p className="text-[#CEC7BC]">
-              Add this webhook URL inside your Shipmozo panel to automatically sync AWB scans, update customer order timelines, and send WhatsApp &amp; email notifications.
+              Add this webhook URL inside your {partnerName} panel to automatically sync AWB scans, update customer order timelines, and send WhatsApp &amp; email notifications.
             </p>
           </div>
         </div>

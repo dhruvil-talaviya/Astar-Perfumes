@@ -37,7 +37,15 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().trim().optional().default(''),
   RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional().default(''),
 
-  SHIPPING_PROVIDER: z.string().trim().pipe(z.enum(['shipmozo', 'shiprocket'])).default('shipmozo'),
+  SHIPPING_PROVIDER: z.string().trim().pipe(z.enum(['ilogistics', 'shipmozo', 'shiprocket'])).default('ilogistics'),
+
+  ILOGISTICS_ACCESS_TOKEN: z.string().trim().optional().default(''),
+  ILOGISTICS_SECRET_KEY: z.string().trim().optional().default(''),
+  ILOGISTICS_BASE_URL: z.string().trim().default('https://my.ithinklogistics.com/api_v3'),
+  ILOGISTICS_WAREHOUSE_ID: z.string().trim().optional().default(''),
+  ILOGISTICS_RETURN_ADDRESS_ID: z.string().trim().optional().default(''),
+  ILOGISTICS_PICKUP_PINCODE: z.string().trim().default('395006'),
+  ILOGISTICS_WEBHOOK_TOKEN: z.string().trim().optional().default(''),
 
   SHIPMOZO_PUBLIC_KEY: z.string().trim().optional().default(''),
   SHIPMOZO_PRIVATE_KEY: z.string().trim().optional().default(''),
@@ -127,13 +135,23 @@ export const env = {
     .filter(Boolean),
   isProduction: parsed.data.NODE_ENV === 'production',
   isRazorpayConfigured: Boolean(parsed.data.RAZORPAY_KEY_ID && parsed.data.RAZORPAY_KEY_SECRET),
-  isShipmozoConfigured: Boolean(parsed.data.SHIPMOZO_PUBLIC_KEY && parsed.data.SHIPMOZO_PRIVATE_KEY),
-  isShiprocketConfigured: Boolean(parsed.data.SHIPROCKET_EMAIL && parsed.data.SHIPROCKET_PASSWORD),
+  get isIlogisticsConfigured() {
+    return Boolean(this.ILOGISTICS_ACCESS_TOKEN && this.ILOGISTICS_SECRET_KEY);
+  },
+  get isShipmozoConfigured() {
+    return Boolean(this.SHIPMOZO_PUBLIC_KEY && this.SHIPMOZO_PRIVATE_KEY);
+  },
+  get isShiprocketConfigured() {
+    return Boolean(this.SHIPROCKET_EMAIL && this.SHIPROCKET_PASSWORD);
+  },
   get isShippingConfigured() {
-    return this.isShipmozoConfigured || this.isShiprocketConfigured;
+    return this.isIlogisticsConfigured || this.isShipmozoConfigured || this.isShiprocketConfigured;
   },
   get activeShippingProvider() {
-    if (parsed.data.SHIPPING_PROVIDER === 'shiprocket' && this.isShiprocketConfigured) return 'shiprocket';
+    if (this.SHIPPING_PROVIDER === 'ilogistics' && this.isIlogisticsConfigured) return 'ilogistics';
+    if (this.SHIPPING_PROVIDER === 'shiprocket' && this.isShiprocketConfigured) return 'shiprocket';
+    if (this.SHIPPING_PROVIDER === 'shipmozo' && this.isShipmozoConfigured) return 'shipmozo';
+    if (this.isIlogisticsConfigured) return 'ilogistics';
     if (this.isShipmozoConfigured) return 'shipmozo';
     if (this.isShiprocketConfigured) return 'shiprocket';
     return parsed.data.SHIPPING_PROVIDER;

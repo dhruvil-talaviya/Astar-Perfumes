@@ -6,6 +6,7 @@ const router = Router();
 
 router.get('/estimate', shipCtrl.estimateShipping);
 router.get('/serviceability', shipCtrl.checkServiceability);
+router.get('/partner/status', authenticateAdmin, shipCtrl.getShipmozoStatusAdmin);
 router.get('/shipmozo/status', authenticateAdmin, shipCtrl.getShipmozoStatusAdmin);
 router.get('/', authenticateAdmin, shipCtrl.listShipmentsAdmin);
 router.post('/orders/:orderId/ship', authenticateAdmin, shipCtrl.shipOrderNow);

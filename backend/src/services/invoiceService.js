@@ -335,7 +335,7 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
     doc.rect(LEFT, 36, WIDTH, 72).fillAndStroke('#111111', '#111111');
     doc.rect(LEFT, 36, WIDTH, 3).fill('#C6A46A');
     drawAstarBrandLogo(doc, LEFT + 14, 49, 48, { borderColor: '#C6A46A' });
-    const shipPartner = String(shipment?.provider || 'shipmozo').toUpperCase();
+    const shipPartner = String(shipment?.provider || 'ilogistics').toUpperCase();
     doc
       .font('Helvetica-Bold')
       .fontSize(13.5)
@@ -346,7 +346,7 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
       .fontSize(8.5)
       .fillColor('#E8E3DA')
       .text(
-        `Order: ${order.orderNumber}   |   Shipmozo Ref: ${shipment?.shipmozoOrderId || order.orderNumber}   |   Date: ${formatISTDateTime(
+        `Order: ${order.orderNumber}   |   Partner Ref: ${shipment?.ilogisticsRefNo || shipment?.shipmozoOrderId || order.orderNumber}   |   Date: ${formatISTDateTime(
           order.placedAt || order.createdAt
         )}`,
         LEFT + 72,
@@ -381,10 +381,11 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
       });
 
     const shipX = LEFT + 317;
-    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#8A6A34').text('SHIPMOZO COURIER SLIP DETAILS', shipX, y + 10);
-    const providerLabel = String(shipment?.provider || 'shipmozo').toUpperCase();
+    const providerLabel = String(shipment?.provider || 'ilogistics').toUpperCase();
+    doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#8A6A34').text(`${providerLabel} COURIER SLIP DETAILS`, shipX, y + 10);
+    const warehouseId = shipment?.ilogisticsWarehouseId || shipment?.shipmozoWarehouseId || '';
     const shipLines = [
-      `Partner: ${providerLabel}${shipment?.shipmozoWarehouseId ? ` (WH: ${shipment.shipmozoWarehouseId})` : ''}`,
+      `Partner: ${providerLabel}${warehouseId ? ` (WH: ${warehouseId})` : ''}`,
       `Courier: ${shipment?.courierName || 'Auto Surface / Pending'}`,
       `AWB: ${shipment?.awbCode || 'Pending AWB'}`,
       `Weight: ${shipment?.weightKg || 0.4} kg (${shipment?.dimensionsCm?.length || 14}x${shipment?.dimensionsCm?.breadth || 10}x${shipment?.dimensionsCm?.height || 18} cm)`,

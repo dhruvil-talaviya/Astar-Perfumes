@@ -4,7 +4,9 @@ const shipmentSchema = new mongoose.Schema(
   {
     order: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true, unique: true, index: true },
     orderNumber: { type: String, required: true, index: true },
-    provider: { type: String, enum: ['shipmozo', 'shiprocket'], default: 'shipmozo' },
+    provider: { type: String, enum: ['ilogistics', 'shipmozo', 'shiprocket'], default: 'ilogistics' },
+    ilogisticsRefNo: { type: String, default: '', index: true },
+    ilogisticsWarehouseId: { type: String, default: '' },
     shipmozoOrderId: { type: String, default: '', index: true },
     shipmozoWarehouseId: { type: String, default: '' },
     shiprocketOrderId: { type: String, default: '', index: true },

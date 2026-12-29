@@ -20,6 +20,7 @@ import { recordAuditLog } from '../services/auditService.js';
 import { refundRazorpayPayment } from '../services/razorpayService.js';
 import { cancelShiprocketOrder } from '../services/shiprocketService.js';
 import { cancelShipmozoOrder, getShipmozoOrderLabel } from '../services/shipmozoService.js';
+import { cancelIlogisticsOrder, getIlogisticsOrderLabel } from '../services/ilogisticsService.js';
 import { formatISTDateTime } from '../utils/dateIST.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
 import { sendOrderStatusEmail, sendRefundConfirmationEmail } from '../services/emailService.js';
@@ -264,7 +265,9 @@ export const markAllOrdersSeenAdmin = asyncHandler(async (_req, res) => {
 async function cancelAssociatedShipmentIfActive(order) {
   const shipment = await Shipment.findOne({ order: order._id });
   if (!shipment || shipment.isCancelled) return;
-  if (shipment.provider === 'shipmozo' && (shipment.shipmozoOrderId || shipment.awbCode)) {
+  if (shipment.provider === 'ilogistics' && shipment.awbCode) {
+    await cancelIlogisticsOrder({ awbNumber: shipment.awbCode }).catch(() => {});
+  } else if (shipment.provider === 'shipmozo' && (shipment.shipmozoOrderId || shipment.awbCode)) {
     await cancelShipmozoOrder({
       orderId: shipment.shipmozoOrderId || order.orderNumber,
       awbNumber: shipment.awbCode || ''
@@ -547,8 +550,29 @@ export const downloadPackingSlipPdf = asyncHandler(async (req, res) => {
     Shipment.findOne({ order: order._id }).lean()
   ]);
 
-  // Prefer official Shipmozo Label / Slip PDF when AWB/order exists unless checklist mode requested
-  if (shipment?.provider === 'shipmozo' && (shipment.awbCode || shipment.labelUrl) && req.query.source !== 'checklist') {
+  // Prefer official courier Label / Slip PDF when AWB/order exists unless checklist mode requested
+  if (shipment?.provider === 'ilogistics' && (shipment.awbCode || shipment.labelUrl) && req.query.source !== 'checklist') {
+    try {
+      const labelRes = await getIlogisticsOrderLabel({ awbNumber: shipment.awbCode });
+      if (labelRes?.isBinaryPdf && labelRes.buffer) {
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="iLogistics-Slip-${order.orderNumber}.pdf"`);
+        return res.send(labelRes.buffer);
+      }
+      const labelUrl = labelRes?.file_name || labelRes?.data?.file_name || labelRes?.data?.label_url || shipment.labelUrl || '';
+      if (labelUrl && typeof labelUrl === 'string' && labelUrl.startsWith('http')) {
+        const fetched = await fetch(labelUrl, { signal: AbortSignal.timeout(12000) });
+        if (fetched.ok && String(fetched.headers.get('content-type') || '').toLowerCase().includes('pdf')) {
+          const pdfBuf = Buffer.from(await fetched.arrayBuffer());
+          res.setHeader('Content-Type', 'application/pdf');
+          res.setHeader('Content-Disposition', `inline; filename="iLogistics-Slip-${order.orderNumber}.pdf"`);
+          return res.send(pdfBuf);
+        }
+      }
+    } catch {
+      // Fallback cleanly to formatted Dispatch & Packing Slip PDF
+    }
+  } else if (shipment?.provider === 'shipmozo' && (shipment.awbCode || shipment.labelUrl) && req.query.source !== 'checklist') {
     try {
       const labelRes = await getShipmozoOrderLabel({
         awbNumber: shipment.awbCode,
