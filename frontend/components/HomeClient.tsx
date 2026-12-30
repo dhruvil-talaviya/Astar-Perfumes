@@ -143,7 +143,63 @@ export function HomeClient({
   const activeSlides = heroSlides && heroSlides.length ? heroSlides : site.heroSlides || DEFAULT_HERO_SLIDES;
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [liveBrands, setLiveBrands] = useState<Brand[]>(brands);
+  const [liveBestSellers, setLiveBestSellers] = useState<Product[]>(bestSellers);
+  const [liveNewArrivals, setLiveNewArrivals] = useState<Product[]>(newArrivals);
+  const [loadingCatalogFallback, setLoadingCatalogFallback] = useState(
+    !brands.length || !bestSellers.length || !newArrivals.length
+  );
   const [liveReviews, setLiveReviews] = useState<PublicReviewItem[]>(initialReviews);
+
+  useEffect(() => {
+    setLiveBrands(brands);
+    setLiveBestSellers(bestSellers);
+    setLiveNewArrivals(newArrivals);
+  }, [brands, bestSellers, newArrivals]);
+
+  useEffect(() => {
+    if (brands.length > 0 && bestSellers.length > 0 && newArrivals.length > 0) {
+      setLoadingCatalogFallback(false);
+      return;
+    }
+    let active = true;
+    setLoadingCatalogFallback(true);
+    Promise.all([
+      brands.length ? Promise.resolve({ data: brands }) : apiFetch<{ data?: Brand[] }>('/brands?featured=true').catch(() => ({ data: [] })),
+      bestSellers.length
+        ? Promise.resolve({ data: { items: bestSellers } })
+        : apiFetch<{ data?: { items?: Product[] } }>('/products?isBestSeller=true&limit=4').catch(() => ({ data: { items: [] } })),
+      newArrivals.length
+        ? Promise.resolve({ data: { items: newArrivals } })
+        : apiFetch<{ data?: { items?: Product[] } }>('/products?isNewArrival=true&limit=4').catch(() => ({ data: { items: [] } }))
+    ])
+      .then(async ([bRes, bestRes, newRes]) => {
+        if (!active) return;
+        const nextBrands = Array.isArray(bRes?.data) && bRes.data.length ? bRes.data : [];
+        let nextBest = Array.isArray(bestRes?.data?.items) ? bestRes.data.items : [];
+        let nextNew = Array.isArray(newRes?.data?.items) ? newRes.data.items : [];
+
+        if (!nextBest.length || !nextNew.length) {
+          const allRes = await apiFetch<{ data?: { items?: Product[] } }>('/products?limit=4').catch(() => ({
+            data: { items: [] }
+          }));
+          const fallbackItems = Array.isArray(allRes?.data?.items) ? allRes.data.items : [];
+          if (!nextBest.length) nextBest = fallbackItems;
+          if (!nextNew.length) nextNew = fallbackItems;
+        }
+
+        if (!active) return;
+        if (nextBrands.length) setLiveBrands(nextBrands);
+        if (nextBest.length) setLiveBestSellers(nextBest);
+        if (nextNew.length) setLiveNewArrivals(nextNew);
+      })
+      .finally(() => {
+        if (active) setLoadingCatalogFallback(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [brands, bestSellers, newArrivals]);
 
   useEffect(() => {
     apiFetch<{ data?: PublicReviewItem[] }>('/reviews/public')
@@ -288,7 +344,7 @@ export function HomeClient({
           </Link>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
-          {brands.map((b) => (
+          {liveBrands.map((b) => (
             <Link key={b._id} href={`/brands/${b.slug}`} className="luxury-card rounded-xl sm:rounded-2xl p-3 sm:p-5 text-center">
               <img
                 src={getHdImageUrl(b.logoUrl, '/images/brands/dada.svg')}
@@ -333,9 +389,20 @@ export function HomeClient({
             </Link>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
-            {bestSellers.map((p) => (
-              <ProductCard key={p._id} product={p} />
-            ))}
+            {liveBestSellers.length > 0
+              ? liveBestSellers.map((p) => <ProductCard key={p._id} product={p} />)
+              : loadingCatalogFallback
+              ? [0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl border border-[#E8E3DA] bg-[#FAF9F6] p-3 sm:p-4 animate-pulse space-y-3"
+                  >
+                    <div className="aspect-[3/4] rounded-xl bg-[#EDE7DC]" />
+                    <div className="h-3 w-2/3 rounded bg-[#EDE7DC]" />
+                    <div className="h-4 w-5/6 rounded bg-[#EDE7DC]" />
+                  </div>
+                ))
+              : null}
           </div>
         </div>
       </motion.section>
@@ -366,9 +433,20 @@ export function HomeClient({
           </Link>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
-          {newArrivals.map((p) => (
-            <ProductCard key={p._id} product={p} />
-          ))}
+          {liveNewArrivals.length > 0
+            ? liveNewArrivals.map((p) => <ProductCard key={p._id} product={p} />)
+            : loadingCatalogFallback
+            ? [0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-[#E8E3DA] bg-white p-3 sm:p-4 animate-pulse space-y-3"
+                >
+                  <div className="aspect-[3/4] rounded-xl bg-[#EDE7DC]" />
+                  <div className="h-3 w-2/3 rounded bg-[#EDE7DC]" />
+                  <div className="h-4 w-5/6 rounded bg-[#EDE7DC]" />
+                </div>
+              ))
+            : null}
         </div>
       </motion.section>
 
