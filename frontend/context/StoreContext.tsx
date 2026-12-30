@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { apiFetch, refreshCustomerSession, setAccessToken } from '@/lib/api';
 import { DEFAULT_WEBSITE_SETTINGS, normalizeWebsiteSettings, type WebsiteSettings } from '@/lib/websiteSettings';
-import type { CartState, Product, User } from '@/types';
+import type { CartState, Product, ProductVariant, User } from '@/types';
 
 interface ToastItem {
   id: string;
@@ -22,7 +22,12 @@ interface StoreContextValue {
   refreshCart: () => Promise<void>;
   loginWithTokens: (accessToken: string, user: User) => void;
   logout: () => Promise<void>;
-  addToCart: (productId: string, variantId: string, quantity?: number) => Promise<void>;
+  addToCart: (
+    productId: string,
+    variantId: string,
+    quantity?: number,
+    optimistic?: { product: Product; variant: ProductVariant }
+  ) => Promise<void>;
   updateCartQty: (variantId: string, quantity: number) => Promise<void>;
   removeFromCart: (variantId: string) => Promise<void>;
   applyCoupon: (code: string) => Promise<void>;
@@ -220,20 +225,89 @@ export function StoreProvider({
   }, [showToast]);
 
   const addToCart = useCallback(
-    async (productId: string, variantId: string, quantity = 1) => {
+    async (
+      productId: string,
+      variantId: string,
+      quantity = 1,
+      optimistic?: { product: Product; variant: ProductVariant }
+    ) => {
+      const seq = (qtySeqRef.current[variantId] || 0) + 1;
+      qtySeqRef.current[variantId] = seq;
+
+      if (optimistic) {
+        const availStock = Number(optimistic.variant.stockQuantity ?? 0);
+        let stockExceededMsg = '';
+        setCart((prev) => {
+          const existingIdx = prev.items.findIndex((i) => i.variant._id === variantId);
+          const currentQty = existingIdx >= 0 ? Number(prev.items[existingIdx].quantity || 0) : 0;
+          if (availStock < quantity || currentQty + quantity > availStock) {
+            stockExceededMsg =
+              currentQty > 0
+                ? `Maximum available stock is ${availStock} for ${optimistic.variant.sizeLabel}`
+                : `Only ${availStock} unit(s) available in ${optimistic.variant.sizeLabel}`;
+            return prev;
+          }
+          const nextQty = Math.min(20, currentQty + quantity);
+          const lineTotal = Number((optimistic.variant.sellingPrice * nextQty).toFixed(2));
+          const nextItems =
+            existingIdx >= 0
+              ? prev.items.map((item, i) =>
+                  i === existingIdx
+                    ? { ...item, quantity: nextQty, lineTotal, inStock: availStock >= nextQty }
+                    : item
+                )
+              : [
+                  ...prev.items,
+                  {
+                    product: optimistic.product,
+                    variant: optimistic.variant,
+                    quantity: nextQty,
+                    lineTotal,
+                    inStock: availStock >= nextQty
+                  }
+                ];
+          const nextSubtotal = Number(nextItems.reduce((sum, i) => sum + Number(i.lineTotal || 0), 0).toFixed(2));
+          return {
+            ...prev,
+            items: nextItems,
+            subtotal: nextSubtotal,
+            totalAmount: Math.max(
+              0,
+              Number((nextSubtotal - (prev.discountAmount || 0) + (prev.shippingCharge || 0)).toFixed(2))
+            )
+          };
+        });
+
+        if (stockExceededMsg) {
+          showToast(stockExceededMsg, 'error');
+          throw new Error(stockExceededMsg);
+        }
+
+        showToast('Added to your fragrance bag');
+      }
+
       try {
         const res = await apiFetch<{ data: CartState }>('/cart/items', {
           method: 'POST',
           body: JSON.stringify({ productId, variantId, quantity })
         });
-        setCart(res.data);
-        showToast('Added to your fragrance bag');
+        if (qtySeqRef.current[variantId] === seq && res?.data) {
+          setCart(res.data);
+        }
+        if (!optimistic) {
+          showToast('Added to your fragrance bag');
+        }
       } catch (err: any) {
-        showToast(err.message || 'Unable to add item', 'error');
+        if (qtySeqRef.current[variantId] === seq) {
+          showToast(err.message || 'Unable to add item', 'error');
+          if (optimistic) {
+            refreshCart().catch(() => {});
+          }
+        }
         throw err;
       }
     },
-    [showToast]
+    [refreshCart, showToast]
   );
 
   const updateCartQty = useCallback(

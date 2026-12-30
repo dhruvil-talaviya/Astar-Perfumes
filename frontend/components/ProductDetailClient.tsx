@@ -93,21 +93,20 @@ export function ProductDetailClient({
     recordRecentlyViewed({ ...product, variants });
   }, [product, variants, recordRecentlyViewed]);
 
-  const handleAddToCart = async () => {
+  const handleAddToCart = () => {
     if (!selected || selected.stockQuantity < qty) return;
-    try {
-      setAdding(true);
-      await addToCart(product._id, selected._id, qty);
-    } finally {
+    setAdding(true);
+    window.setTimeout(() => setAdding(false), 900);
+    addToCart(product._id, selected._id, qty, { product, variant: selected }).catch(() => {
       setAdding(false);
-    }
+    });
   };
 
   const handleBuyNow = async () => {
     if (!selected || selected.stockQuantity < qty) return;
     try {
       setBuyingNow(true);
-      await addToCart(product._id, selected._id, qty);
+      await addToCart(product._id, selected._id, qty, { product, variant: selected });
       if (!user) {
         router.push('/login?redirect=/checkout');
         return;
@@ -356,12 +355,19 @@ export function ProductDetailClient({
 
             <button
               type="button"
-              disabled={!selected || selected.stockQuantity <= 0 || adding || buyingNow}
+              disabled={!selected || selected.stockQuantity <= 0 || buyingNow}
               onClick={handleAddToCart}
-              className="flex-1 min-w-[120px] h-[42px] sm:h-[48px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 rounded-full bg-[#111111] text-[#F8F6F1] font-label text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.18em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-50 cursor-pointer"
+              className={`flex-1 min-w-[120px] h-[42px] sm:h-[48px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 rounded-full font-label text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.18em] active:scale-[0.98] transition-all duration-150 disabled:opacity-50 cursor-pointer ${
+                adding
+                  ? 'bg-[#C6A46A] text-[#111111]'
+                  : 'bg-[#111111] text-[#F8F6F1] hover:bg-[#C6A46A] hover:text-[#111111]'
+              }`}
             >
               {adding ? (
-                <ButtonSpinner />
+                <>
+                  <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  Added to Bag
+                </>
               ) : (
                 <>
                   <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -481,8 +487,8 @@ export function ProductDetailClient({
                     {v && v.stockQuantity > 0 && (
                       <button
                         type="button"
-                        onClick={() => addToCart(f._id, v._id, 1)}
-                        className="px-3 py-1.5 rounded-full bg-[#171717] text-[#FAF9F6] text-[11px] font-semibold shrink-0"
+                        onClick={() => addToCart(f._id, v._id, 1, { product: f, variant: v }).catch(() => {})}
+                        className="px-3 py-1.5 rounded-full bg-[#171717] text-[#FAF9F6] text-[11px] font-semibold hover:bg-[#C6A46A] hover:text-[#111111] active:scale-95 transition-all shrink-0 cursor-pointer"
                       >
                         + Add
                       </button>

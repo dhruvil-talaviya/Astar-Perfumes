@@ -16,7 +16,7 @@ function getRequestCustomerKeys(req, populated = null) {
   return [req?.user?._id, req?.user?.email, populated?.user].filter(Boolean).map((v) => String(v));
 }
 
-async function hydrateCart(cart, req = null, overrideCouponCode = undefined) {
+async function hydrateCart(cart, req = null, overrideCouponCode = undefined, preloaded = null) {
   if (!cart) {
     const taxSetting = await getActiveTaxSetting();
     return {
@@ -36,54 +36,73 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined) {
     };
   }
 
-  const [taxSetting, populated] = await Promise.all([
+  const rawItems = Array.isArray(cart.items) ? cart.items : [];
+  const productMap = new Map(preloaded?.products || []);
+  const variantMap = new Map(preloaded?.variants || []);
+  const inventoryMap = new Map(preloaded?.inventories || []);
+
+  const missingProductIds = [];
+  const missingVariantIds = [];
+  const missingInventoryIds = [];
+
+  for (const item of rawItems) {
+    const pid = String(item?.product?._id || item?.product || '');
+    const vid = String(item?.variant?._id || item?.variant || '');
+    if (pid && !productMap.has(pid)) missingProductIds.push(pid);
+    if (vid && !variantMap.has(vid)) missingVariantIds.push(vid);
+    if (vid && !inventoryMap.has(vid)) missingInventoryIds.push(vid);
+  }
+
+  const [taxSetting, fetchedProducts, fetchedVariants, fetchedInventories] = await Promise.all([
     getActiveTaxSetting(),
-    Cart.findById(cart._id)
-      .populate({
-        path: 'items.product',
-        select: 'name slug brand images isActive gender concentration',
-        populate: { path: 'brand', select: 'name slug' }
-      })
-      .populate('items.variant')
-      .lean()
+    missingProductIds.length
+      ? Product.find({ _id: { $in: missingProductIds } })
+          .select('name slug brand images isActive gender concentration')
+          .populate('brand', 'name slug')
+          .lean()
+      : Promise.resolve([]),
+    missingVariantIds.length ? ProductVariant.find({ _id: { $in: missingVariantIds } }).lean() : Promise.resolve([]),
+    missingInventoryIds.length
+      ? Inventory.find({ variant: { $in: missingInventoryIds } }).select('variant quantityOnHand').lean()
+      : Promise.resolve([])
   ]);
 
-  const variantIds = (populated?.items || []).map((i) => i?.variant?._id).filter(Boolean);
-  const inventories = variantIds.length
-    ? await Inventory.find({ variant: { $in: variantIds } }).select('variant quantityOnHand').lean()
-    : [];
-  const inventoryMap = new Map(inventories.map((inv) => [String(inv.variant), inv.quantityOnHand]));
+  for (const p of fetchedProducts) productMap.set(String(p._id), p);
+  for (const v of fetchedVariants) variantMap.set(String(v._id), v);
+  for (const inv of fetchedInventories) inventoryMap.set(String(inv.variant), inv.quantityOnHand);
 
   const validItems = [];
   let subtotal = 0;
   let totalWeightGrams = 0;
 
-  for (const item of populated?.items || []) {
-    if (!item.product || !item.variant || !item.product.isActive || !item.variant.isActive) continue;
-    const invQty = inventoryMap.get(String(item.variant._id));
-    const availableStock = invQty ?? item.variant.stockQuantity ?? 0;
-    const lineTotal = Number((item.variant.sellingPrice * item.quantity).toFixed(2));
+  for (const item of rawItems) {
+    const product = productMap.get(String(item?.product?._id || item?.product || ''));
+    const variant = variantMap.get(String(item?.variant?._id || item?.variant || ''));
+    if (!product || !variant || !product.isActive || !variant.isActive) continue;
+    const invQty = inventoryMap.get(String(variant._id));
+    const availableStock = invQty ?? variant.stockQuantity ?? 0;
+    const lineTotal = Number((variant.sellingPrice * item.quantity).toFixed(2));
     subtotal += lineTotal;
-    totalWeightGrams += (item.variant.weightGrams || 250) * item.quantity;
+    totalWeightGrams += (variant.weightGrams || 250) * item.quantity;
 
     validItems.push({
       product: {
-        _id: item.product._id,
-        name: item.product.name,
-        slug: item.product.slug,
-        brand: item.product.brand,
-        images: item.product.images,
-        concentration: item.product.concentration
+        _id: product._id,
+        name: product.name,
+        slug: product.slug,
+        brand: product.brand,
+        images: product.images,
+        concentration: product.concentration
       },
       variant: {
-        _id: item.variant._id,
-        sizeLabel: item.variant.sizeLabel,
-        sku: item.variant.sku,
-        sellingPrice: item.variant.sellingPrice,
-        mrp: item.variant.mrp,
-        discountPercent: item.variant.discountPercent,
+        _id: variant._id,
+        sizeLabel: variant.sizeLabel,
+        sku: variant.sku,
+        sellingPrice: variant.sellingPrice,
+        mrp: variant.mrp,
+        discountPercent: variant.discountPercent,
         stockQuantity: availableStock,
-        images: item.variant.images
+        images: variant.images
       },
       quantity: item.quantity,
       lineTotal,
@@ -93,7 +112,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined) {
 
   const baseShipping = await calculateShippingCharge({ subtotal, totalWeightGrams });
   const activeCouponCode =
-    overrideCouponCode !== undefined ? overrideCouponCode : populated.couponCode || cart.couponCode || '';
+    overrideCouponCode !== undefined ? overrideCouponCode : cart.couponCode || '';
   let discountAmount = 0;
   let shippingDiscount = 0;
   let shippingCharge = baseShipping;
@@ -107,7 +126,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined) {
         cartItems: validItems,
         subtotal,
         shippingCharge: baseShipping,
-        customerKeys: getRequestCustomerKeys(req, populated)
+        customerKeys: getRequestCustomerKeys(req, cart)
       });
       discountAmount = couponResult.discountAmount;
       shippingDiscount = couponResult.shippingDiscount;
@@ -164,10 +183,20 @@ export const getCart = asyncHandler(async (req, res) => {
 
 export const addToCart = asyncHandler(async (req, res) => {
   const { productId, variantId, quantity } = req.body;
-  const [product, variant, inv] = await Promise.all([
-    Product.findOne({ _id: productId, isActive: true }),
-    ProductVariant.findOne({ _id: variantId, product: productId, isActive: true }),
-    Inventory.findOne({ variant: variantId })
+  let query = getCartQuery(req);
+  if (!query) {
+    const newSession = req.headers['x-cart-session'] || `guest_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    query = { sessionId: newSession };
+  }
+
+  const [product, variant, inv, existingCart] = await Promise.all([
+    Product.findOne({ _id: productId, isActive: true })
+      .select('name slug brand images isActive gender concentration')
+      .populate('brand', 'name slug')
+      .lean(),
+    ProductVariant.findOne({ _id: variantId, product: productId, isActive: true }).lean(),
+    Inventory.findOne({ variant: variantId }).select('variant quantityOnHand').lean(),
+    Cart.findOne(query)
   ]);
   if (!product || !variant) throw new AppError('Selected perfume size is unavailable', 404, 'VARIANT_NOT_FOUND');
 
@@ -176,30 +205,28 @@ export const addToCart = asyncHandler(async (req, res) => {
     throw new AppError(`Only ${stock} unit(s) available in ${variant.sizeLabel}`, 409, 'INSUFFICIENT_STOCK');
   }
 
-  let query = getCartQuery(req);
-  if (!query) {
-    const newSession = req.headers['x-cart-session'] || `guest_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    query = { sessionId: newSession };
-  }
-
-  let cart = await Cart.findOne(query);
+  let cart = existingCart;
   if (!cart) {
-    cart = await Cart.create({ ...query, items: [] });
-  }
-
-  const idx = cart.items.findIndex((i) => String(i.variant) === String(variantId));
-  if (idx >= 0) {
-    const nextQty = cart.items[idx].quantity + quantity;
-    if (nextQty > stock) {
-      throw new AppError(`Maximum available stock is ${stock} for ${variant.sizeLabel}`, 409, 'INSUFFICIENT_STOCK');
-    }
-    cart.items[idx].quantity = Math.min(20, nextQty);
+    cart = new Cart({ ...query, items: [{ product: productId, variant: variantId, quantity }] });
   } else {
-    cart.items.push({ product: productId, variant: variantId, quantity });
+    const idx = cart.items.findIndex((i) => String(i.variant) === String(variantId));
+    if (idx >= 0) {
+      const nextQty = cart.items[idx].quantity + quantity;
+      if (nextQty > stock) {
+        throw new AppError(`Maximum available stock is ${stock} for ${variant.sizeLabel}`, 409, 'INSUFFICIENT_STOCK');
+      }
+      cart.items[idx].quantity = Math.min(20, nextQty);
+    } else {
+      cart.items.push({ product: productId, variant: variantId, quantity });
+    }
   }
   await cart.save();
 
-  const hydrated = await hydrateCart(cart, req);
+  const hydrated = await hydrateCart(cart, req, undefined, {
+    products: [[String(product._id), product]],
+    variants: [[String(variant._id), variant]],
+    inventories: [[String(variant._id), inv?.quantityOnHand]]
+  });
   res.json({ success: true, data: hydrated });
 });
 
@@ -209,14 +236,17 @@ export const updateCartItem = asyncHandler(async (req, res) => {
   const query = getCartQuery(req);
   if (!query) throw new AppError('Cart not found', 404, 'CART_NOT_FOUND');
 
-  const cart = await Cart.findOne(query);
+  const isRemoving = Number(quantity) <= 0;
+  const [cart, inv, variant] = await Promise.all([
+    Cart.findOne(query),
+    isRemoving ? Promise.resolve(null) : Inventory.findOne({ variant: variantId }).select('variant quantityOnHand').lean(),
+    isRemoving ? Promise.resolve(null) : ProductVariant.findById(variantId).lean()
+  ]);
   if (!cart) throw new AppError('Cart not found', 404, 'CART_NOT_FOUND');
 
-  if (Number(quantity) <= 0) {
+  if (isRemoving) {
     cart.items = cart.items.filter((i) => String(i.variant) !== String(variantId));
   } else {
-    const inv = await Inventory.findOne({ variant: variantId });
-    const variant = await ProductVariant.findById(variantId);
     const stock = inv?.quantityOnHand ?? variant?.stockQuantity ?? 0;
     if (Number(quantity) > stock) {
       throw new AppError(`Only ${stock} unit(s) available`, 409, 'INSUFFICIENT_STOCK');
@@ -231,7 +261,17 @@ export const updateCartItem = asyncHandler(async (req, res) => {
   }
 
   await cart.save();
-  const hydrated = await hydrateCart(cart, req);
+  const hydrated = await hydrateCart(
+    cart,
+    req,
+    undefined,
+    variant
+      ? {
+          variants: [[String(variant._id), variant]],
+          inventories: [[String(variant._id), inv?.quantityOnHand]]
+        }
+      : null
+  );
   res.json({ success: true, data: hydrated });
 });
 

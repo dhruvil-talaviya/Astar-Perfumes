@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { GitCompare, ShoppingBag } from 'lucide-react';
+import { Check, GitCompare, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types';
 import { formatINR } from '@/lib/format';
 import { useStore } from '@/context/StoreContext';
-import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import { getHdImageUrl } from '@/lib/imageUrl';
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
@@ -14,7 +13,14 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const variants = product.variants || [];
   const defaultIdx = Math.max(0, variants.findIndex((v) => v.stockQuantity > 0));
   const [selectedIdx, setSelectedIdx] = useState(defaultIdx);
-  const [adding, setAdding] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    };
+  }, []);
 
   const selected = variants[selectedIdx] || variants[0];
   const isCompared = compareList.some((p) => p._id === product._id);
@@ -27,15 +33,15 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     .filter(Boolean)
     .join(' • ');
 
-  const handleAdd = async (e: React.MouseEvent) => {
+  const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     if (!selected || selected.stockQuantity <= 0) return;
-    try {
-      setAdding(true);
-      await addToCart(product._id, selected._id, 1);
-    } finally {
-      setAdding(false);
-    }
+    setJustAdded(true);
+    if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    addedTimerRef.current = setTimeout(() => setJustAdded(false), 900);
+    addToCart(product._id, selected._id, 1, { product, variant: selected }).catch(() => {
+      setJustAdded(false);
+    });
   };
 
   return (
@@ -168,12 +174,19 @@ export function ProductCard({ product, priority = false }: { product: Product; p
 
         <button
           type="button"
-          disabled={!selected || selected.stockQuantity <= 0 || adding}
+          disabled={!selected || selected.stockQuantity <= 0}
           onClick={handleAdd}
-          className="w-full sm:w-auto min-w-[104px] h-[34px] inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 rounded-full bg-[#111111] text-white font-label text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          className={`w-full sm:w-auto min-w-[104px] h-[34px] inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 rounded-full font-label text-[9px] sm:text-[10px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0 ${
+            justAdded
+              ? 'bg-[#C6A46A] text-[#111111]'
+              : 'bg-[#111111] text-white hover:bg-[#C6A46A] hover:text-[#111111]'
+          }`}
         >
-          {adding ? (
-            <ButtonSpinner className="w-3.5 h-3.5" />
+          {justAdded ? (
+            <>
+              <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              Added
+            </>
           ) : (
             <>
               <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
