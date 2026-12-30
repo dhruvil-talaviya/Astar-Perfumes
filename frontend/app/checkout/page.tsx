@@ -65,7 +65,7 @@ type CheckoutForm = z.infer<typeof checkoutSchema>;
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { user, authLoading, cart, refreshCart, showToast } = useStore();
+  const { user, authLoading, cart, refreshCart, removeCoupon, showToast } = useStore();
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
   const [quote, setQuote] = useState<{
     subtotal: number;
@@ -243,13 +243,19 @@ export default function CheckoutPage() {
         .then((res) => {
           if (!cancelled) setQuote(res.data);
         })
-        .catch(() => {});
+        .catch((err: any) => {
+          if (cancelled) return;
+          if (cart.appliedCoupon?.code && err?.code && (err.code.startsWith('COUPON_') || err.code === 'INVALID_COUPON')) {
+            showToast(err.message || `Coupon ${cart.appliedCoupon.code} is no longer eligible`, 'info');
+            removeCoupon().catch(() => {});
+          }
+        });
     }, 150);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [cart.items, cart.appliedCoupon?.code, watchedState, watchedPincode]);
+  }, [cart.items, cart.appliedCoupon?.code, watchedState, watchedPincode, removeCoupon, showToast]);
 
   const launchRazorpayCheckout = (
     order: { _id: string; orderNumber: string; totalAmount: number; placedAt?: string },

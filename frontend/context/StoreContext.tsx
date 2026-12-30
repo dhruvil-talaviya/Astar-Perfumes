@@ -293,6 +293,9 @@ export function StoreProvider({
         });
         if (qtySeqRef.current[variantId] === seq && res?.data) {
           setCart(res.data);
+          if (res.data.couponError) {
+            showToast(res.data.couponError, 'info');
+          }
         }
         if (!optimistic) {
           showToast('Added to your fragrance bag');
@@ -335,11 +338,15 @@ export function StoreProvider({
                   : i
               );
         const nextSubtotal = Number(nextItems.reduce((sum, i) => sum + Number(i.lineTotal || 0), 0).toFixed(2));
+        const nextDiscount = nextItems.length ? prev.discountAmount || 0 : 0;
+        const nextShipping = nextItems.length ? prev.shippingCharge || 0 : 0;
         return {
           ...prev,
           items: nextItems,
+          ...(nextItems.length === 0 ? { couponCode: '', appliedCoupon: null } : {}),
+          discountAmount: nextDiscount,
           subtotal: nextSubtotal,
-          totalAmount: Math.max(0, Number((nextSubtotal - (prev.discountAmount || 0) + (prev.shippingCharge || 0)).toFixed(2)))
+          totalAmount: Math.max(0, Number((nextSubtotal - nextDiscount + nextShipping).toFixed(2)))
         };
       });
 
@@ -355,6 +362,9 @@ export function StoreProvider({
             });
             if (qtySeqRef.current[variantId] === seq && res?.data) {
               setCart(res.data);
+              if (res.data.couponError) {
+                showToast(res.data.couponError, 'info');
+              }
             }
           } catch (err: any) {
             if (qtySeqRef.current[variantId] === seq) {
@@ -379,7 +389,7 @@ export function StoreProvider({
       try {
         const res = await apiFetch<{ data: CartState }>(`/cart/items/${variantId}`, { method: 'DELETE' });
         setCart(res.data);
-        showToast('Removed from bag', 'info');
+        showToast(res.data?.couponError || 'Removed from bag', 'info');
       } catch (err: any) {
         showToast(err.message || 'Failed to remove item', 'error');
       }

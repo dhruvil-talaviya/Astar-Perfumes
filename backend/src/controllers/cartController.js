@@ -91,6 +91,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
         name: product.name,
         slug: product.slug,
         brand: product.brand,
+        gender: product.gender,
         images: product.images,
         concentration: product.concentration
       },
@@ -118,6 +119,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
   let shippingCharge = baseShipping;
   let appliedCoupon = null;
   let couponError = '';
+  let couponErrorCode = '';
 
   if (activeCouponCode && validItems.length) {
     try {
@@ -141,6 +143,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
       }
     } catch (err) {
       couponError = err.message;
+      couponErrorCode = err.code || 'INVALID_COUPON';
     }
   }
 
@@ -161,6 +164,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
     couponCode: appliedCoupon ? appliedCoupon.code : '',
     appliedCoupon,
     couponError,
+    couponErrorCode,
     subtotal: round2(subtotal),
     discountAmount: round2(discountAmount),
     shippingDiscount: round2(shippingDiscount),
@@ -300,7 +304,7 @@ export const applyCouponToCart = asyncHandler(async (req, res) => {
   const candidateCode = req.body.code.trim().toUpperCase();
   const hydrated = await hydrateCart(cart, req, candidateCode);
   if (hydrated.couponError) {
-    throw new AppError(hydrated.couponError, 400, 'INVALID_COUPON');
+    throw new AppError(hydrated.couponError, 400, hydrated.couponErrorCode || 'INVALID_COUPON');
   }
   cart.couponCode = candidateCode;
   await cart.save();
