@@ -61,6 +61,39 @@ function formatCountdown(ms: number) {
   return `${mins}m ${String(secs).padStart(2, '0')}s`;
 }
 
+function ensureRazorpayScript(timeoutMs = 8000): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src*="checkout.razorpay.com/v1/checkout.js"]'
+    );
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const timer = window.setTimeout(() => done(Boolean(window.Razorpay)), timeoutMs);
+
+    if (existing) {
+      if (window.Razorpay) {
+        done(true);
+        return;
+      }
+      existing.addEventListener('load', () => done(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => done(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => done(Boolean(window.Razorpay));
+    script.onerror = () => done(false);
+    document.body.appendChild(script);
+  });
+}
+
 type CheckoutForm = z.infer<typeof checkoutSchema>;
 
 export default function CheckoutPage() {
@@ -272,11 +305,18 @@ export default function CheckoutPage() {
       return;
     }
 
+    const checkoutKey = razorpayOrder.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '';
+    if (!checkoutKey) {
+      showToast('Payment gateway key is missing. Please contact support.', 'error');
+      setProcessing(false);
+      return;
+    }
+
     const orderPlacedAt = order.placedAt || new Date().toISOString();
     latestFailureRef.current = null;
 
     const rzp = new window.Razorpay({
-      key: razorpayOrder.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+      key: checkoutKey,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
       name: 'ASTAR PERFUME',
@@ -391,6 +431,12 @@ export default function CheckoutPage() {
     if (!failedOrder?.orderId) return;
     try {
       setProcessing(true);
+      const rzpReady = await ensureRazorpayScript();
+      if (!rzpReady) {
+        setProcessing(false);
+        showToast('Could not load Razorpay checkout. Please check your connection and try again.', 'error');
+        return;
+      }
       const res = await apiFetch<{
         data: {
           order: {
@@ -447,6 +493,12 @@ export default function CheckoutPage() {
       setProcessing(true);
       setFailedOrder(null);
       latestFailureRef.current = null;
+      const rzpReady = await ensureRazorpayScript();
+      if (!rzpReady) {
+        setProcessing(false);
+        showToast('Could not load Razorpay checkout. Please check your connection and try again.', 'error');
+        return;
+      }
       const idempotencyKey = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
       const orderRes = await apiFetch<{
@@ -920,7 +972,7 @@ export default function CheckoutPage() {
         </form>
 
         {/* Order Review */}
-        <aside className="bg-white border border-[#E8E3DA] rounded-2xl p-5 sm:p-6 h-fit space-y-4 lg:sticky lg:top-24">
+        <aside className="bg-white border border-[#E8E3DA] rounded-2xl p-5 sm:p-6 h-fit space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto overscroll-contain luxury-scroll">
           <h2 className="font-display text-xl sm:text-2xl font-normal">Order Summary</h2>
           <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
             {cart.items.map((item) => (

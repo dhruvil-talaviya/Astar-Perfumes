@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Copy, CreditCard, RefreshCw, ShieldCheck } from 'lucide-react';
+import { API_URL } from '@/lib/api';
 import { adminFetch } from '@/lib/adminApi';
 import { formatINR, formatISTDate } from '@/lib/format';
 import { useStore } from '@/context/StoreContext';
@@ -57,9 +58,10 @@ export default function AdminRazorpaySettingsPage() {
     }
   };
 
+  const webhookUrl = `${API_URL.replace(/\/$/, '')}/webhooks/razorpay`;
+
   const copyWebhook = async () => {
-    const url = `${window.location.origin.replace(':3000', ':5001')}/api/v1/webhooks/razorpay`;
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(webhookUrl);
     showToast('Razorpay webhook endpoint copied', 'info');
   };
 
@@ -148,7 +150,7 @@ export default function AdminRazorpaySettingsPage() {
             Configure this endpoint in your Razorpay Dashboard (<code className="text-[#C5A46D]">payment.captured</code>, <code className="text-[#C5A46D]">payment.failed</code>, <code className="text-[#C5A46D]">refund.processed</code>):
           </p>
           <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#111111] border border-[#332E27]">
-            <code className="text-[11px] text-[#E9DFD0] truncate">/api/v1/webhooks/razorpay</code>
+            <code className="text-[11px] text-[#E9DFD0] truncate">{webhookUrl}</code>
             <button type="button" onClick={copyWebhook} className="inline-flex items-center gap-1 px-3 py-1 rounded bg-[#C5A46D] text-[#171717] font-semibold shrink-0">
               <Copy className="w-3 h-3" /> Copy URL
             </button>

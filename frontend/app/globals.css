@@ -176,3 +176,50 @@ textarea:focus-visible {
     transform: none;
   }
 }
+
+/* Custom sleek scrollbars so sidebars never clip or look cut off while scrolling */
+.admin-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(197, 164, 109, 0.38) transparent;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(197, 164, 109, 0.35);
+  border-radius: 9999px;
+}
+
+.admin-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(197, 164, 109, 0.65);
+}
+
+.luxury-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(198, 164, 106, 0.42) transparent;
+}
+
+.luxury-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.luxury-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.luxury-scroll::-webkit-scrollbar-thumb {
+  background: rgba(198, 164, 106, 0.4);
+  border-radius: 9999px;
+}
+
+.luxury-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(158, 126, 73, 0.72);
+}

@@ -5,14 +5,17 @@ import { logger } from '../config/logger.js';
 import { AppError } from '../utils/AppError.js';
 
 let razorpayInstance = null;
+let razorpayInstanceSig = '';
 
 export function getRazorpayClient() {
   if (!env.isRazorpayConfigured) return null;
-  if (!razorpayInstance) {
+  const sig = `${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`;
+  if (!razorpayInstance || razorpayInstanceSig !== sig) {
     razorpayInstance = new Razorpay({
       key_id: env.RAZORPAY_KEY_ID,
       key_secret: env.RAZORPAY_KEY_SECRET
     });
+    razorpayInstanceSig = sig;
   }
   return razorpayInstance;
 }
@@ -165,6 +168,17 @@ export async function fetchRazorpayOrderPayments(razorpayOrderId) {
     'Unable to fetch order payments from gateway.'
   );
   return Array.isArray(res?.items) ? res.items : [];
+}
+
+export async function captureRazorpayPayment({ paymentId, amountPaise, currency = 'INR' }) {
+  const client = getRazorpayClient();
+  if (!client) {
+    throw new AppError('Razorpay not configured', 503, 'RAZORPAY_NOT_CONFIGURED');
+  }
+  return executeRazorpayRequest(
+    () => client.payments.capture(paymentId, Math.round(Number(amountPaise)), currency),
+    'Unable to capture authorized payment with gateway.'
+  );
 }
 
 export async function refundRazorpayPayment({ paymentId, amountInr, notes = {} }) {

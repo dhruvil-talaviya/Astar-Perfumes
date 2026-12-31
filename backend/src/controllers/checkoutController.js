@@ -8,6 +8,7 @@ import {
   Payment,
   Product,
   ProductVariant,
+  Setting,
   TaxSetting
 } from '../models/index.js';
 import { env } from '../config/env.js';
@@ -17,11 +18,21 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordCouponRedemption, validateAndCalculateCoupon } from '../services/couponService.js';
 import { calculateShippingCharge } from '../services/shippingRuleService.js';
 import {
+  captureRazorpayPayment,
   createRazorpayOrder,
   fetchRazorpayOrderPayments,
   fetchRazorpayPayment,
   verifyRazorpayPaymentSignature
 } from '../services/razorpayService.js';
+
+async function shouldAutoCapturePayment() {
+  try {
+    const setting = await Setting.findOne({ key: 'payment' }).select('value.autoCapture').lean();
+    return setting?.value?.autoCapture !== false;
+  } catch {
+    return true;
+  }
+}
 import { deductStockForOrder } from '../services/inventoryService.js';
 import { sendOrderConfirmationEmail } from '../services/emailService.js';
 import { notifyOrderConfirmedWhatsApp } from '../services/whatsappService.js';
@@ -509,13 +520,32 @@ export const verifyPayment = asyncHandler(async (req, res) => {
         }
         throw new AppError(`Payment status is "${rzpPayment.status}"`, 400, 'PAYMENT_NOT_CAPTURED');
       }
+      let effectivePayment = rzpPayment;
+      if (rzpPayment.status === 'authorized' && (await shouldAutoCapturePayment())) {
+        try {
+          const captured = await captureRazorpayPayment({
+            paymentId: razorpayPaymentId,
+            amountPaise: expectedPaise,
+            currency: rzpPayment.currency || 'INR'
+          });
+          if (captured && typeof captured === 'object') {
+            effectivePayment = captured;
+          }
+        } catch (captureErr) {
+          logger.warn('Auto-capture of authorized Razorpay payment failed; keeping authorized payment verified', {
+            orderNumber: order.orderNumber,
+            razorpayPaymentId,
+            error: captureErr?.message
+          });
+        }
+      }
       gatewayDetails = {
-        method: rzpPayment.method || '',
-        bank: rzpPayment.bank || '',
-        wallet: rzpPayment.wallet || '',
-        vpa: rzpPayment.vpa || '',
-        gatewayFee: rzpPayment.fee ? Number((rzpPayment.fee / 100).toFixed(2)) : 0,
-        gatewayTax: rzpPayment.tax ? Number((rzpPayment.tax / 100).toFixed(2)) : 0
+        method: effectivePayment.method || '',
+        bank: effectivePayment.bank || '',
+        wallet: effectivePayment.wallet || '',
+        vpa: effectivePayment.vpa || '',
+        gatewayFee: effectivePayment.fee ? Number((effectivePayment.fee / 100).toFixed(2)) : 0,
+        gatewayTax: effectivePayment.tax ? Number((effectivePayment.tax / 100).toFixed(2)) : 0
       };
     }
   } catch (gatewayErr) {
@@ -802,6 +832,60 @@ export const retryCheckoutOrder = asyncHandler(async (req, res) => {
     );
   }
 
+  // Guard against double-charging when live UPI/card payment already captured/authorized on gateway
+  if (order.razorpayOrderId) {
+    try {
+      const rzpPayments = await fetchRazorpayOrderPayments(order.razorpayOrderId);
+      const expectedPaise = Math.round(Number(order.totalAmount || 0) * 100);
+      const settledPayment = rzpPayments.find(
+        (p) =>
+          ['captured', 'authorized'].includes(p?.status) &&
+          (!p.currency || p.currency === 'INR') &&
+          (p.amount === undefined || Number(p.amount) === expectedPaise)
+      );
+      if (settledPayment) {
+        let effectiveSettled = settledPayment;
+        if (settledPayment.status === 'authorized' && (await shouldAutoCapturePayment())) {
+          try {
+            const captured = await captureRazorpayPayment({
+              paymentId: settledPayment.id,
+              amountPaise: expectedPaise,
+              currency: settledPayment.currency || 'INR'
+            });
+            if (captured && typeof captured === 'object') effectiveSettled = captured;
+          } catch {
+            // non-fatal; authorized payment already exists on Razorpay
+          }
+        }
+        const gatewayFee = effectiveSettled.fee ? Number((effectiveSettled.fee / 100).toFixed(2)) : 0;
+        const gatewayTax = effectiveSettled.tax ? Number((effectiveSettled.tax / 100).toFixed(2)) : 0;
+        await Payment.findOneAndUpdate(
+          { razorpayOrderId: order.razorpayOrderId },
+          {
+            razorpayPaymentId: effectiveSettled.id,
+            method: effectiveSettled.method || '',
+            bank: effectiveSettled.bank || '',
+            wallet: effectiveSettled.wallet || '',
+            vpa: effectiveSettled.vpa || '',
+            gatewayFee,
+            gatewayTax,
+            status: 'captured',
+            failureReason: '',
+            reconciled: true,
+            reconciledAt: new Date()
+          }
+        );
+        await finalizePaidOrder(order._id, {
+          razorpayPaymentId: effectiveSettled.id,
+          gatewayFee
+        });
+        throw new AppError('This order has already been paid and confirmed', 400, 'ORDER_ALREADY_PAID');
+      }
+    } catch (err) {
+      if (err instanceof AppError && err.code === 'ORDER_ALREADY_PAID') throw err;
+    }
+  }
+
   // Re-verify live inventory before creating a fresh Razorpay payment attempt
   for (const item of order.items || []) {
     const inv = await Inventory.findOne({ variant: item.variant }).lean();
@@ -869,7 +953,19 @@ export const reconcilePayment = asyncHandler(async (req, res) => {
     throw new AppError('No Razorpay payment ID linked yet', 400, 'NO_PAYMENT_ID');
   }
 
-  const rzpPayment = await fetchRazorpayPayment(payment.razorpayPaymentId);
+  let rzpPayment = await fetchRazorpayPayment(payment.razorpayPaymentId);
+  if (rzpPayment.status === 'authorized' && (await shouldAutoCapturePayment())) {
+    try {
+      const captured = await captureRazorpayPayment({
+        paymentId: payment.razorpayPaymentId,
+        amountPaise: payment.amountPaise || Math.round(Number(payment.amount || 0) * 100),
+        currency: rzpPayment.currency || 'INR'
+      });
+      if (captured && typeof captured === 'object') rzpPayment = captured;
+    } catch {
+      // non-fatal fallback to fetched status
+    }
+  }
   payment.method = rzpPayment.method || payment.method;
   payment.gatewayFee = rzpPayment.fee ? Number((rzpPayment.fee / 100).toFixed(2)) : payment.gatewayFee;
   payment.gatewayTax = rzpPayment.tax ? Number((rzpPayment.tax / 100).toFixed(2)) : payment.gatewayTax;

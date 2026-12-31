@@ -388,7 +388,7 @@ export function CatalogExplorer({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <aside className="hidden lg:block bg-white border border-[#E9DFD0] rounded-2xl p-5 h-fit sticky top-24">
+        <aside className="hidden lg:block bg-white border border-[#E9DFD0] rounded-2xl p-5 h-fit lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto overscroll-contain luxury-scroll sticky top-24">
           {FilterPanel}
         </aside>
 

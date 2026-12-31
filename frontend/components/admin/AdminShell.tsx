@@ -298,7 +298,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#F7F4EE] flex flex-col lg:flex-row">
       <aside
-        className={`relative z-30 w-full bg-[#171717] text-[#FAF9F6] shrink-0 lg:border-r border-b lg:border-b-0 border-[#2B2721] lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-30 w-full bg-[#171717] text-[#FAF9F6] shrink-0 lg:border-r border-b lg:border-b-0 border-[#2B2721] lg:sticky lg:top-0 lg:h-[100dvh] lg:overflow-hidden lg:flex lg:flex-col transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           sidebarCollapsed ? 'lg:w-[76px]' : 'lg:w-64'
         }`}
       >
@@ -461,8 +461,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           onMouseLeave={() => setHoveredNav(null)}
           className={`p-3 ${
             mobileMenuOpen ? 'grid' : 'hidden'
-          } grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-1 lg:flex-col gap-1.5 lg:gap-1 lg:overflow-y-auto max-h-[70vh] lg:max-h-none overflow-y-auto pb-5 ${
-            sidebarCollapsed ? 'lg:px-2 lg:pb-4' : 'lg:pb-16'
+          } grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-1 lg:min-h-0 lg:flex-col gap-1.5 lg:gap-1 lg:overflow-y-auto max-h-[70vh] lg:max-h-none overflow-y-auto overscroll-contain admin-sidebar-scroll pb-5 ${
+            sidebarCollapsed ? 'lg:px-2 lg:py-3 lg:pb-6' : 'lg:py-3 lg:pb-14'
           }`}
         >
           {ADMIN_NAV.map((item) => {
@@ -493,7 +493,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     badge: badgeCount
                   });
                 }}
-                className={`group relative flex items-center rounded-xl lg:rounded-lg text-xs whitespace-nowrap transition-all duration-200 active:scale-[0.97] ${
+                className={`group relative shrink-0 flex items-center rounded-xl lg:rounded-lg text-xs whitespace-nowrap transition-all duration-200 active:scale-[0.97] ${
                   sidebarCollapsed
                     ? 'lg:justify-center lg:w-11 lg:h-10 lg:mx-auto lg:px-0 px-3 py-2.5 gap-2'
                     : 'justify-between gap-2 px-3 py-2.5 lg:py-2'
