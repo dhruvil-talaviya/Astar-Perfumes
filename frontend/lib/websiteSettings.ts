@@ -65,7 +65,7 @@ export const DEFAULT_WEBSITE_SETTINGS: WebsiteSettings = {
   brandStoryBody1:
     'Great perfume begins with genuine quality. At ASTAR PERFUME, we work directly with trusted fragrance brands and authorized distributors—never decanting, diluting, or opening any bottle.',
   brandStoryBody2:
-    'Whether you choose a 30ml travel size or a 200ml bottle, every fragrance ships factory-sealed with tracked delivery across India.',
+    'Whether you choose a sleek 60ml everyday spray or a full 100ml signature bottle, every fragrance ships factory-sealed with tracked delivery across India.',
   brandStoryImageUrl: '/brand/brand-story-bottle.jpg',
   brandStoryVideoUrl: '',
   newsletterEyebrow: 'Stay Updated',

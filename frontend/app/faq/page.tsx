@@ -11,12 +11,12 @@ const FAQS: FaqItem[] = [
   {
     category: 'Authenticity & Sizing',
     q: 'Are all perfumes on ASTAR PERFUME 100% genuine?',
-    a: 'Yes. We procure exclusively from authorized brand houses and verified Indian and international distributors (including DADA Perfumes, Maison Lumiere, Al Haramain Oud, and Vento Milano). Every bottle ships factory-sealed.'
+    a: 'Yes. We procure exclusively from authorized brand houses and verified Indian manufacturers including DADA Perfumes. Every bottle ships factory-sealed.'
   },
   {
     category: 'Authenticity & Sizing',
-    q: 'Why does each size (30ml, 50ml, 100ml, 200ml) have its own price and stock?',
-    a: 'Each bottle size is stocked and priced separately from original sealed units, so you always see the exact MRP, price, and availability for the size you choose.'
+    q: 'Why does each size (60ml and 100ml) have its own price and stock?',
+    a: 'Each bottle size is stocked and priced separately from original sealed units, so you always see the exact MRP, price, and availability for the 60ml or 100ml edition you choose.'
   },
   {
     category: 'Orders & Shipping',

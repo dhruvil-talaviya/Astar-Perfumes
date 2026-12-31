@@ -92,7 +92,7 @@ const TESTIMONIALS: Array<{
       name: 'Rohan Malhotra',
       city: 'Mumbai',
       quote:
-        'Ordered DADA Noir Reserve in both 100ml and 30ml travel size. Sealed packaging, timely delivery updates, and great lasting power.',
+        'Ordered DADA Royal Purple Oud and Cool Mind in both 100ml and 60ml sizes. Sealed packaging, timely delivery updates, and great lasting power.',
       rating: 5,
       verified: true
     },

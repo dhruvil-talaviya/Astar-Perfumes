@@ -23,9 +23,8 @@ interface DraftVariant {
 }
 
 const DEFAULT_VARIANT_PRESET: DraftVariant[] = [
-  { sizeLabel: '30ml', sizeMl: 30, sku: '', purchasePrice: 150, sellingPrice: 299, mrp: 399, stockQuantity: 25, weightGrams: 180 },
-  { sizeLabel: '50ml', sizeMl: 50, sku: '', purchasePrice: 220, sellingPrice: 449, mrp: 599, stockQuantity: 20, weightGrams: 260 },
-  { sizeLabel: '100ml', sizeMl: 100, sku: '', purchasePrice: 350, sellingPrice: 699, mrp: 999, stockQuantity: 15, weightGrams: 420 }
+  { sizeLabel: '60ml', sizeMl: 60, sku: '', purchasePrice: 489, sellingPrice: 699, mrp: 769, stockQuantity: 100, weightGrams: 260 },
+  { sizeLabel: '100ml', sizeMl: 100, sku: '', purchasePrice: 699, sellingPrice: 999, mrp: 1099, stockQuantity: 100, weightGrams: 420 }
 ];
 
 const EMPTY_FORM = {
@@ -556,7 +555,7 @@ export default function AdminProductsPage() {
                       onClick={() =>
                         setVariants((prev) => [
                           ...prev,
-                          { sizeLabel: '200ml', sizeMl: 200, sku: '', purchasePrice: 590, sellingPrice: 1199, mrp: 1599, stockQuantity: 10, weightGrams: 680 }
+                          { sizeLabel: '100ml', sizeMl: 100, sku: '', purchasePrice: 699, sellingPrice: 999, mrp: 1099, stockQuantity: 100, weightGrams: 420 }
                         ])
                       }
                       className="text-xs font-semibold text-[#9E7E49] hover:underline"
@@ -568,7 +567,7 @@ export default function AdminProductsPage() {
                   <div className="space-y-2.5">
                     {variants.map((v, idx) => (
                       <div key={idx} className="grid grid-cols-2 sm:grid-cols-8 gap-2 p-3 rounded-xl bg-[#FAF9F6] border border-[#E9DFD0] items-center">
-                        <input placeholder="Size (30ml)" value={v.sizeLabel} onChange={(e) => { const n = [...variants]; n[idx].sizeLabel = e.target.value; setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white" />
+                        <input placeholder="Size (60ml)" value={v.sizeLabel} onChange={(e) => { const n = [...variants]; n[idx].sizeLabel = e.target.value; setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white" />
                         <input type="number" placeholder="ml" value={v.sizeMl} onChange={(e) => { const n = [...variants]; n[idx].sizeMl = Number(e.target.value); setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white" />
                         <input required placeholder="SKU *" value={v.sku} onChange={(e) => { const n = [...variants]; n[idx].sku = e.target.value.toUpperCase(); setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white uppercase sm:col-span-2" />
                         <input type="number" placeholder="Cost ₹" value={v.purchasePrice} onChange={(e) => { const n = [...variants]; n[idx].purchasePrice = Number(e.target.value); setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white" />

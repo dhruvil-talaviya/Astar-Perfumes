@@ -86,7 +86,7 @@ export default function CartPage() {
         </div>
         <h1 className="font-display text-xl sm:text-4xl font-semibold mb-1.5 sm:mb-2">Your Shopping Bag Is Empty</h1>
         <p className="text-[11px] sm:text-sm text-[#6F675C] mb-5 sm:mb-7 max-w-sm mx-auto leading-relaxed">
-          Browse our collection of authentic perfumes across 30ml, 50ml, 100ml, and 200ml bottle sizes.
+          Browse our collection of authentic perfumes across 60ml and 100ml bottle sizes.
         </p>
         <Link
           href="/shop"
