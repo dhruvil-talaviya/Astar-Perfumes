@@ -16,7 +16,7 @@ interface HeroCarouselProps {
 }
 
 export function HeroCarousel({ slides }: HeroCarouselProps) {
-  const safeSlides = slides.slice(0, 4);
+  const safeSlides = slides.slice(0, 5);
   const [activeIndex, setActiveIndex] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -113,20 +113,20 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         } = getImageProps({
           src: desktopSrc,
           alt: slide.title,
-          width: 1920,
-          height: 1080,
+          width: 3840,
+          height: 2160,
           sizes: '100vw',
-          quality: 95,
-          unoptimized: !desktopCanOptimize
+          quality: 100,
+          unoptimized: !desktopCanOptimize || desktopSrc.startsWith('/brand/hero-')
         });
         const { props: mobileImgProps } = getImageProps({
           src: mobileSrc,
           alt: slide.title,
-          width: 1080,
-          height: 1440,
+          width: 2160,
+          height: 2880,
           sizes: '100vw',
-          quality: 95,
-          unoptimized: !mobileCanOptimize
+          quality: 100,
+          unoptimized: !mobileCanOptimize || mobileSrc.startsWith('/brand/hero-')
         });
 
         return (
@@ -166,9 +166,9 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         );
       })}
 
-      {/* Subtle Bottom-Left Scrim only for readable headline typography without touching the header or top edge */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-56 sm:h-68 bg-gradient-to-t from-[#111111]/60 via-[#111111]/20 to-transparent" />
-      <div className="pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[2] w-1/2 bg-gradient-to-r from-[#111111]/30 via-[#111111]/8 to-transparent" />
+      {/* Readable Bottom-Left Scrim for crisp white headline & CTA legibility without darkening the bottles on the right */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-60 sm:h-72 bg-gradient-to-t from-[#0E0D0B]/75 via-[#0E0D0B]/32 to-transparent" />
+      <div className="pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[2] w-3/5 bg-gradient-to-r from-[#0E0D0B]/48 via-[#0E0D0B]/16 to-transparent" />
 
       {/* Elegant Animated Copy + Compact Square Button Inside Banner */}
       <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 pb-12 sm:pb-14">
