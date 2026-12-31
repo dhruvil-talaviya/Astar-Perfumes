@@ -70,8 +70,8 @@ export function ProductDetailClient({
       const hd = getHdImageUrl(raw);
       if (hd && !urls.includes(hd)) urls.push(hd);
     };
-    for (const img of selected?.images || []) pushUrl(img?.url);
     for (const img of product.images || []) pushUrl(img?.url);
+    for (const img of selected?.images || []) pushUrl(img?.url);
     for (const v of variants) {
       for (const img of v?.images || []) pushUrl(img?.url);
     }
@@ -80,7 +80,7 @@ export function ProductDetailClient({
   }, [product.images, selected, variants]);
 
   const primaryVariantImg = getHdImageUrl(
-    selected?.images?.[0]?.url || product.images?.[0]?.url,
+    product.images?.[0]?.url || selected?.images?.[0]?.url,
     '/images/perfumes/dada-noir.svg'
   );
   const [activeImage, setActiveImage] = useState(primaryVariantImg);

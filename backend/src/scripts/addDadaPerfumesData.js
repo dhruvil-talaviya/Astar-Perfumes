@@ -378,6 +378,14 @@ export async function applyDadaPerfumesCatalog({ cleanHistory = false, stock100B
 
   for (const item of DADA_PRODUCTS) {
     const { variants, image, ...productFields } = item;
+    const existingProd = await Product.findOne({ slug: productFields.slug }).select('images').lean();
+    const keepUploadedImages =
+      existingProd?.images?.length &&
+      existingProd.images.some((img) => img?.url && !String(img.url).startsWith('/images/perfumes/'));
+    const nextImages = keepUploadedImages
+      ? existingProd.images
+      : [{ url: image, alt: `${productFields.name} by Dada Perfumes` }];
+
     const product = await Product.findOneAndUpdate(
       { slug: productFields.slug },
       {
@@ -385,7 +393,7 @@ export async function applyDadaPerfumesCatalog({ cleanHistory = false, stock100B
         brand: brand._id,
         supplier: supplier._id,
         category: defaultCategory?._id || null,
-        images: [{ url: image, alt: `${productFields.name} by Dada Perfumes` }],
+        images: nextImages,
         countryOfOrigin: 'India',
         manufacturerDetails: 'Dada Perfumes, Surat, Gujarat, India',
         longevity: '10-12 Hours',
@@ -405,7 +413,7 @@ export async function applyDadaPerfumesCatalog({ cleanHistory = false, stock100B
         variant.sellingPrice = v.sellingPrice;
         variant.mrp = v.mrp;
         variant.weightGrams = v.weightGrams;
-        variant.images = [{ url: image, alt: `${productFields.name} ${v.sizeLabel}` }];
+        variant.images = nextImages;
         variant.isActive = true;
         await variant.save();
       } else {
@@ -419,7 +427,7 @@ export async function applyDadaPerfumesCatalog({ cleanHistory = false, stock100B
           mrp: v.mrp,
           stockQuantity: v.stockQuantity,
           weightGrams: v.weightGrams,
-          images: [{ url: image, alt: `${productFields.name} ${v.sizeLabel}` }],
+          images: nextImages,
           isActive: true
         });
       }

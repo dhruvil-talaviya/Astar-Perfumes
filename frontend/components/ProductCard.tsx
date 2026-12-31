@@ -25,7 +25,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const selected = variants[selectedIdx] || variants[0];
   const isCompared = compareList.some((p) => p._id === product._id);
   const imageUrl = getHdImageUrl(
-    selected?.images?.[0]?.url || product.images?.[0]?.url,
+    product.images?.[0]?.url || selected?.images?.[0]?.url,
     '/images/perfumes/dada-noir.svg'
   );
 

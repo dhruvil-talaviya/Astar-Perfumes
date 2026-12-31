@@ -713,6 +713,9 @@ export const updateProduct = asyncHandler(async (req, res) => {
     .populate('brand', 'name slug')
     .populate('supplier', 'name companyName location supplierType status');
   if (!product) throw new AppError('Product not found', 404, 'PRODUCT_NOT_FOUND');
+  if (Array.isArray(updates.images)) {
+    await ProductVariant.updateMany({ product: product._id }, { $set: { images: updates.images } });
+  }
   invalidateCachePrefix('catalog:');
 
   await recordAuditLog({

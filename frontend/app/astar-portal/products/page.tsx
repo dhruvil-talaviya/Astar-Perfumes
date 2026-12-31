@@ -136,9 +136,9 @@ export default function AdminProductsPage() {
       isNewArrival: Boolean(p.isNewArrival),
       isFeatured: Boolean(p.isFeatured),
       isActive: Boolean(p.isActive),
-      imageUrl: p.images?.[0]?.url || '/images/perfumes/dada-noir.svg'
+      imageUrl: ''
     });
-    setImages(p.images?.length ? p.images : [{ url: '/images/perfumes/dada-noir.svg', alt: p.name }]);
+    setImages(Array.isArray(p.images) ? p.images : []);
     setDrawerOpen(true);
   };
 
@@ -173,7 +173,7 @@ export default function AdminProductsPage() {
         isNewArrival: form.isNewArrival,
         isFeatured: form.isFeatured,
         isActive: form.isActive,
-        images: images.length ? images : [{ url: form.imageUrl || '/images/perfumes/dada-noir.svg', alt: form.name }]
+        images
       };
 
       if (editingId) {
@@ -512,11 +512,23 @@ export default function AdminProductsPage() {
                 </div>
                 <div className="flex flex-wrap gap-3">
                   {images.map((img, i) => (
-                    <div key={i} className="relative w-20 h-24 rounded-xl overflow-hidden border border-[#E9DFD0] bg-[#F5F0E8] group">
+                    <div key={i} className="relative w-24 h-28 rounded-xl overflow-hidden border border-[#E9DFD0] bg-[#F5F0E8] group">
                       <img src={img.url} alt={img.alt} className="w-full h-full object-contain" />
                       <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px]">
                         {i === 0 ? 'Main' : `Sub ${i}`}
                       </span>
+                      {i > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setImages((prev) => [prev[i], ...prev.filter((_, idx) => idx !== i)])
+                          }
+                          className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#171717]/85 hover:bg-[#C5A46D] hover:text-[#171717] text-white text-[9px] font-semibold cursor-pointer"
+                          title="Make Main Photo"
+                        >
+                          Main
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
