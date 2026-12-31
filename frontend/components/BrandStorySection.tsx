@@ -114,20 +114,13 @@ export function BrandStorySection({ site }: BrandStorySectionProps) {
             </div>
           </div>
 
-          <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-5">
+          <div className="pt-2 flex justify-center lg:justify-start">
             <Link
               href="/about"
               className="inline-flex w-fit items-center justify-center gap-2 px-6 py-3 rounded-none bg-white text-[#111111] font-label text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-[#C6A46A] transition-colors whitespace-nowrap"
             >
               Our Story
               <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-            <Link
-              href="/shop"
-              className="group inline-flex items-center gap-1 font-label text-[11px] uppercase tracking-[0.18em] text-[#D8D2C8] hover:text-[#C6A46A] transition-colors whitespace-nowrap"
-            >
-              View Collection
-              <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </div>
         </div>
