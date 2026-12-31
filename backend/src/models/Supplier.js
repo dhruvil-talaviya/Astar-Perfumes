@@ -4,8 +4,10 @@ const supplierSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     companyName: { type: String, required: true, trim: true },
+    supplierType: { type: String, trim: true, default: 'Perfume Manufacturer / Supplier' },
+    location: { type: String, trim: true, default: '' },
     contactPerson: { type: String, trim: true, default: '' },
-    phone: { type: String, required: true, trim: true },
+    phone: { type: String, trim: true, default: '' },
     email: { type: String, lowercase: true, trim: true, default: '' },
     gstin: { type: String, uppercase: true, trim: true, default: '' },
     address: {

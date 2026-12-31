@@ -634,7 +634,14 @@ async function buildSupplierProcurementReport(query = {}, { defaultPaidActiveOnl
 
   const [variants, recentPurchases, allSuppliers] = await Promise.all([
     variantIds.length
-      ? ProductVariant.find({ _id: { $in: variantIds } }).select('stockQuantity purchasePrice sku').lean()
+      ? ProductVariant.find({ _id: { $in: variantIds } })
+          .select('stockQuantity purchasePrice sku product')
+          .populate({
+            path: 'product',
+            select: 'supplier',
+            populate: { path: 'supplier', select: 'name companyName contactPerson phone email' }
+          })
+          .lean()
       : [],
     variantIds.length
       ? PurchaseItem.find({ variant: { $in: variantIds } })
@@ -651,6 +658,12 @@ async function buildSupplierProcurementReport(query = {}, { defaultPaidActiveOnl
     const vKey = String(pi.variant);
     if (!variantSupplierMap.has(vKey) && pi.supplier) {
       variantSupplierMap.set(vKey, pi.supplier);
+    }
+  }
+  for (const v of variants) {
+    const vKey = String(v._id);
+    if (!variantSupplierMap.has(vKey) && v.product?.supplier) {
+      variantSupplierMap.set(vKey, v.product.supplier);
     }
   }
 

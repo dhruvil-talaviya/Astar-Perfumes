@@ -31,6 +31,7 @@ const DEFAULT_VARIANT_PRESET: DraftVariant[] = [
 const EMPTY_FORM = {
   name: '',
   brand: '',
+  supplier: '',
   category: '',
   gender: 'unisex',
   fragranceFamily: 'Woody',
@@ -56,6 +57,7 @@ export default function AdminProductsPage() {
   const { showToast } = useStore();
   const [products, setProducts] = useState<any[]>([]);
   const [brands, setBrands] = useState<any[]>([]);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [cloudinaryOk, setCloudinaryOk] = useState(false);
   const [page, setPage] = useState(1);
@@ -77,9 +79,10 @@ export default function AdminProductsPage() {
   const load = async (targetPage = page, targetLimit = limit, targetSearch = appliedSearch) => {
     const q = new URLSearchParams({ includeInactive: 'true', page: String(targetPage), limit: String(targetLimit) });
     if (targetSearch) q.set('search', targetSearch);
-    const [pRes, bRes, cRes, hRes] = await Promise.all([
+    const [pRes, bRes, sRes, cRes, hRes] = await Promise.all([
       adminFetch<{ data: { items: any[]; pagination?: { total: number; totalPages: number } } }>(`/products?${q.toString()}`),
       adminFetch<{ data: any[] }>('/brands?includeInactive=true'),
+      adminFetch<{ data: any[] }>('/suppliers'),
       adminFetch<{ data: any[] }>('/categories'),
       adminFetch<{ integrations: { cloudinaryConfigured: boolean } }>('/health')
     ]);
@@ -87,6 +90,7 @@ export default function AdminProductsPage() {
     setTotal(pRes.data?.pagination?.total ?? (pRes.data?.items?.length || 0));
     setTotalPages(pRes.data?.pagination?.totalPages ?? 1);
     setBrands(bRes.data || []);
+    setSuppliers(sRes.data || []);
     setCategories(cRes.data || []);
     setCloudinaryOk(Boolean(hRes?.integrations?.cloudinaryConfigured));
   };
@@ -100,6 +104,7 @@ export default function AdminProductsPage() {
     setForm({
       ...EMPTY_FORM,
       brand: brands[0]?._id || '',
+      supplier: suppliers[0]?._id || '',
       category: categories[0]?._id || ''
     });
     setImages([{ url: '/images/perfumes/dada-noir.svg', alt: 'Perfume bottle' }]);
@@ -112,6 +117,7 @@ export default function AdminProductsPage() {
     setForm({
       name: p.name || '',
       brand: p.brand?._id || p.brand || '',
+      supplier: p.supplier?._id || p.supplier || '',
       category: p.category?._id || p.category || '',
       gender: p.gender || 'unisex',
       fragranceFamily: p.fragranceFamily || 'Woody',
@@ -148,6 +154,7 @@ export default function AdminProductsPage() {
       const payload: any = {
         name: form.name,
         brand: form.brand,
+        supplier: form.supplier || null,
         category: form.category || null,
         gender: form.gender,
         fragranceFamily: form.fragranceFamily,
@@ -303,7 +310,14 @@ export default function AdminProductsPage() {
                     </div>
                   </div>
                 </td>
-                <td className="p-3.5 font-medium">{p.brand?.name}</td>
+                <td className="p-3.5 font-medium">
+                  <div>{p.brand?.name}</div>
+                  {p.supplier && (
+                    <span className="text-[11px] text-[#8B7D6B] block">
+                      Supplier: {p.supplier.companyName || p.supplier.name}
+                    </span>
+                  )}
+                </td>
                 <td className="p-3.5 capitalize">{p.gender} • {p.fragranceFamily}</td>
                 <td className="p-3.5">
                   <div className="flex flex-wrap gap-1">
@@ -396,6 +410,18 @@ export default function AdminProductsPage() {
                     onChange={(val) => setForm({ ...form, brand: val })}
                     className="w-full"
                     options={brands.map((b) => ({ value: b._id, label: b.name }))}
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Supplier</label>
+                  <LuxurySelect
+                    value={form.supplier}
+                    onChange={(val) => setForm({ ...form, supplier: val })}
+                    className="w-full"
+                    options={[
+                      { value: '', label: 'Unassigned' },
+                      ...suppliers.map((s) => ({ value: s._id, label: s.companyName || s.name }))
+                    ]}
                   />
                 </div>
                 <div>
@@ -534,10 +560,24 @@ export default function AdminProductsPage() {
                         <input type="number" placeholder="ml" value={v.sizeMl} onChange={(e) => { const n = [...variants]; n[idx].sizeMl = Number(e.target.value); setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white" />
                         <input required placeholder="SKU *" value={v.sku} onChange={(e) => { const n = [...variants]; n[idx].sku = e.target.value.toUpperCase(); setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white uppercase sm:col-span-2" />
                         <input type="number" placeholder="Cost ₹" value={v.purchasePrice} onChange={(e) => { const n = [...variants]; n[idx].purchasePrice = Number(e.target.value); setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white" />
-                        <input type="number" placeholder="Sell ₹" value={v.sellingPrice} onChange={(e) => { const n = [...variants]; n[idx].sellingPrice = Number(e.target.value); setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white" />
+                        <input
+                          type="number"
+                          placeholder="Sell ₹"
+                          value={v.sellingPrice}
+                          onChange={(e) => {
+                            const n = [...variants];
+                            const sell = Number(e.target.value);
+                            n[idx].sellingPrice = sell;
+                            n[idx].mrp = Math.round(sell * 1.1);
+                            setVariants(n);
+                          }}
+                          className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white"
+                        />
                         <input type="number" placeholder="Stock" value={v.stockQuantity} onChange={(e) => { const n = [...variants]; n[idx].stockQuantity = Number(e.target.value); setVariants(n); }} className="px-2.5 py-1.5 border border-[#E9DFD0] rounded-lg bg-white" />
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-semibold text-emerald-700">+{formatINR(v.sellingPrice - v.purchasePrice)}</span>
+                          <span className="text-[11px] font-semibold text-emerald-700" title="Gross Profit & Margin">
+                            +{formatINR(v.sellingPrice - v.purchasePrice)} ({v.sellingPrice > 0 ? (((v.sellingPrice - v.purchasePrice) / v.sellingPrice) * 100).toFixed(0) : 0}%)
+                          </span>
                           {variants.length > 1 && (
                             <button type="button" onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))} className="text-red-500">
                               <Trash2 className="w-3.5 h-3.5" />

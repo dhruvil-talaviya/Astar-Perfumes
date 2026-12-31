@@ -30,6 +30,15 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '');
 }
 
+function computeVariantProfit(v) {
+  const purchasePrice = Number(v?.purchasePrice || 0);
+  const sellingPrice = Number(v?.sellingPrice || 0);
+  const grossProfit = Number((sellingPrice - purchasePrice).toFixed(2));
+  const grossMarginPercent = sellingPrice > 0 ? Number(((grossProfit / sellingPrice) * 100).toFixed(2)) : 0;
+  const suggestedActualPrice = Math.round(sellingPrice * 1.1);
+  return { grossProfit, grossMarginPercent, suggestedActualPrice };
+}
+
 // --- BRANDS ---
 export const listBrands = asyncHandler(async (req, res) => {
   const includeInactive = req.query.includeInactive === 'true' && Boolean(req.admin);
@@ -86,6 +95,7 @@ export const getBrandBySlug = asyncHandler(async (req, res) => {
   if (!brand) throw new AppError('Brand not found', 404, 'BRAND_NOT_FOUND');
 
   const products = await Product.find({ brand: brand._id, isActive: true })
+    .select('-supplier')
     .populate('brand', 'name slug logoUrl')
     .sort({ isBestSeller: -1, createdAt: -1 })
     .lean();
@@ -385,16 +395,20 @@ export const listProducts = asyncHandler(async (req, res) => {
   const limitNum = Math.min(60, Math.max(1, Number(limit) || 16));
   const skip = (pageNum - 1) * limitNum;
 
-  const [products, total] = await Promise.all([
-    Product.find(filter)
-      .populate('brand', 'name slug logoUrl countryOfOrigin')
-      .populate('category', 'name slug')
-      .sort(sortObj)
-      .skip(skip)
-      .limit(limitNum)
-      .lean(),
-    Product.countDocuments(filter)
-  ]);
+  let productQuery = Product.find(filter)
+    .populate('brand', 'name slug logoUrl countryOfOrigin')
+    .populate('category', 'name slug')
+    .sort(sortObj)
+    .skip(skip)
+    .limit(limitNum);
+
+  if (isAdmin) {
+    productQuery = productQuery.populate('supplier', 'name companyName location supplierType status');
+  } else {
+    productQuery = productQuery.select('-supplier');
+  }
+
+  const [products, total] = await Promise.all([productQuery.lean(), Product.countDocuments(filter)]);
 
   const productIds = products.map((p) => p._id);
   const variants = await ProductVariant.find({
@@ -422,7 +436,13 @@ export const listProducts = asyncHandler(async (req, res) => {
       dimensionsCm: v.dimensionsCm,
       images: v.images,
       isActive: v.isActive,
-      ...(isAdmin ? { purchasePrice: v.purchasePrice, lowStockThreshold: v.lowStockThreshold } : {})
+      ...(isAdmin
+        ? {
+            purchasePrice: v.purchasePrice,
+            lowStockThreshold: v.lowStockThreshold,
+            ...computeVariantProfit(v)
+          }
+        : {})
     };
     variantsByProduct.get(key).push(publicVariant);
   }
@@ -522,10 +542,15 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
     : { slug: req.params.slug };
   if (!isAdmin) filter.isActive = true;
 
-  const product = await Product.findOne(filter)
+  let slugProductQuery = Product.findOne(filter)
     .populate('brand', 'name slug tagline logoUrl countryOfOrigin')
-    .populate('category', 'name slug')
-    .lean();
+    .populate('category', 'name slug');
+  if (isAdmin) {
+    slugProductQuery = slugProductQuery.populate('supplier', 'name companyName location supplierType status');
+  } else {
+    slugProductQuery = slugProductQuery.select('-supplier');
+  }
+  const product = await slugProductQuery.lean();
 
   if (!product) throw new AppError('Perfume not found', 404, 'PRODUCT_NOT_FOUND');
 
@@ -585,7 +610,13 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
     dimensionsCm: v.dimensionsCm,
     images: v.images,
     isActive: v.isActive,
-    ...(isAdmin ? { purchasePrice: v.purchasePrice, lowStockThreshold: v.lowStockThreshold } : {})
+    ...(isAdmin
+      ? {
+          purchasePrice: v.purchasePrice,
+          lowStockThreshold: v.lowStockThreshold,
+          ...computeVariantProfit(v)
+        }
+      : {})
   }));
 
   const payload = {
@@ -612,14 +643,25 @@ export const createProduct = asyncHandler(async (req, res) => {
   const brand = await Brand.findById(productData.brand);
   if (!brand) throw new AppError('Referenced brand not found', 404, 'BRAND_NOT_FOUND');
 
-  const product = await Product.create({ ...productData, slug });
+  const product = await Product.create({
+    ...productData,
+    supplier: productData.supplier || null,
+    category: productData.category || null,
+    slug
+  });
 
   const createdVariants = [];
   for (const v of variants) {
+    const vCopy = { ...v };
+    const autoActualPrice = Boolean(vCopy.autoActualPrice);
+    delete vCopy.autoActualPrice;
+    if (autoActualPrice || vCopy.mrp === undefined || vCopy.mrp === null || vCopy.mrp === 0) {
+      vCopy.mrp = Math.round(Number(vCopy.sellingPrice || 0) * 1.1);
+    }
     const variant = await ProductVariant.create({
-      ...v,
+      ...vCopy,
       product: product._id,
-      sku: v.sku.toUpperCase()
+      sku: vCopy.sku.toUpperCase()
     });
     const inv = await ensureInventoryForVariant(variant);
     if (v.stockQuantity > 0) {
@@ -642,7 +684,10 @@ export const createProduct = asyncHandler(async (req, res) => {
   }
 
   await syncProductPriceRange(product._id);
-  const updatedProduct = await Product.findById(product._id).populate('brand', 'name slug');
+  invalidateCachePrefix('catalog:');
+  const updatedProduct = await Product.findById(product._id)
+    .populate('brand', 'name slug')
+    .populate('supplier', 'name companyName location supplierType status');
 
   await recordAuditLog({
     req,
@@ -658,7 +703,11 @@ export const createProduct = asyncHandler(async (req, res) => {
 export const updateProduct = asyncHandler(async (req, res) => {
   const { variants, ...updates } = req.body;
   if (updates.slug) updates.slug = slugify(updates.slug);
-  const product = await Product.findByIdAndUpdate(req.params.id, updates, { new: true });
+  if ('supplier' in updates && !updates.supplier) updates.supplier = null;
+  if ('category' in updates && !updates.category) updates.category = null;
+  const product = await Product.findByIdAndUpdate(req.params.id, updates, { returnDocument: 'after' })
+    .populate('brand', 'name slug')
+    .populate('supplier', 'name companyName location supplierType status');
   if (!product) throw new AppError('Product not found', 404, 'PRODUCT_NOT_FOUND');
   invalidateCachePrefix('catalog:');
 
@@ -717,38 +766,108 @@ export const listVariants = asyncHandler(async (req, res) => {
     filter.$or = [{ sku: regex }, { sizeLabel: regex }, { product: { $in: matchingProducts } }];
   }
 
+  const allMatching = await ProductVariant.find(filter)
+    .select('purchasePrice sellingPrice mrp stockQuantity isActive sku sizeLabel product')
+    .populate({ path: 'product', select: 'name' })
+    .lean();
+
+  let totalCost = 0;
+  let totalSell = 0;
+  let totalProfit = 0;
+  let totalMarginSum = 0;
+  let totalInvCost = 0;
+  let totalInvRetail = 0;
+  let activeCount = 0;
+  let highestMargin = null;
+  let lowestMargin = null;
+
+  for (const v of allMatching) {
+    const buy = Number(v.purchasePrice || 0);
+    const sell = Number(v.sellingPrice || 0);
+    const qty = Number(v.stockQuantity || 0);
+    const { grossProfit, grossMarginPercent } = computeVariantProfit(v);
+    totalCost += buy;
+    totalSell += sell;
+    totalProfit += grossProfit;
+    totalMarginSum += grossMarginPercent;
+    totalInvCost += buy * qty;
+    totalInvRetail += sell * qty;
+    if (v.isActive) activeCount += 1;
+
+    const label = `${v.product?.name || v.sku} (${v.sizeLabel})`;
+    if (!highestMargin || grossMarginPercent > highestMargin.grossMarginPercent) {
+      highestMargin = { label, sku: v.sku, grossMarginPercent, grossProfit };
+    }
+    if (!lowestMargin || grossMarginPercent < lowestMargin.grossMarginPercent) {
+      lowestMargin = { label, sku: v.sku, grossMarginPercent, grossProfit };
+    }
+  }
+
+  const count = allMatching.length;
+  const profitSummary = {
+    totalVariants: count,
+    activeVariants: activeCount,
+    avgPurchasePrice: count ? Number((totalCost / count).toFixed(2)) : 0,
+    avgSellingPrice: count ? Number((totalSell / count).toFixed(2)) : 0,
+    avgGrossProfit: count ? Number((totalProfit / count).toFixed(2)) : 0,
+    avgGrossMarginPercent: count ? Number((totalMarginSum / count).toFixed(2)) : 0,
+    totalInventoryCost: Number(totalInvCost.toFixed(2)),
+    totalInventoryRetailValue: Number(totalInvRetail.toFixed(2)),
+    totalPotentialGrossProfit: Number((totalInvRetail - totalInvCost).toFixed(2)),
+    highestMarginVariant: highestMargin,
+    lowestMarginVariant: lowestMargin
+  };
+
+  const populateProduct = {
+    path: 'product',
+    select: 'name slug brand supplier',
+    populate: [
+      { path: 'brand', select: 'name slug' },
+      { path: 'supplier', select: 'name companyName location supplierType status' }
+    ]
+  };
+
   const { hasPagination, page, limit, skip } = parsePaginationParams(req.query, 20, 100);
   if (hasPagination) {
     const [variants, total] = await Promise.all([
       ProductVariant.find(filter)
-        .populate({ path: 'product', select: 'name slug brand', populate: { path: 'brand', select: 'name slug' } })
+        .populate(populateProduct)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       ProductVariant.countDocuments(filter)
     ]);
+    const items = variants.map((v) => ({ ...v, ...computeVariantProfit(v) }));
     return res.json({
       success: true,
-      data: { items: variants, pagination: buildPaginationMeta(page, limit, total) }
+      data: { items, pagination: buildPaginationMeta(page, limit, total), profitSummary }
     });
   }
 
-  const variants = await ProductVariant.find(filter)
-    .populate({ path: 'product', select: 'name slug brand', populate: { path: 'brand', select: 'name slug' } })
-    .sort({ createdAt: -1 })
-    .lean();
-  res.json({ success: true, data: variants });
+  const variants = await ProductVariant.find(filter).populate(populateProduct).sort({ createdAt: -1 }).lean();
+  res.json({
+    success: true,
+    data: variants.map((v) => ({ ...v, ...computeVariantProfit(v) })),
+    profitSummary
+  });
 });
 
 export const createVariant = asyncHandler(async (req, res) => {
   const product = await Product.findById(req.params.productId);
   if (!product) throw new AppError('Product not found', 404, 'PRODUCT_NOT_FOUND');
 
+  const payload = { ...req.body };
+  const autoActualPrice = Boolean(payload.autoActualPrice);
+  delete payload.autoActualPrice;
+  if (autoActualPrice || payload.mrp === undefined || payload.mrp === null || payload.mrp === 0) {
+    payload.mrp = Math.round(Number(payload.sellingPrice || 0) * 1.1);
+  }
+
   const variant = await ProductVariant.create({
-    ...req.body,
+    ...payload,
     product: product._id,
-    sku: req.body.sku.toUpperCase()
+    sku: payload.sku.toUpperCase()
   });
   const inv = await ensureInventoryForVariant(variant);
   if (variant.stockQuantity > 0) {
@@ -768,6 +887,7 @@ export const createVariant = asyncHandler(async (req, res) => {
     });
   }
   await syncProductPriceRange(product._id);
+  invalidateCachePrefix('catalog:');
 
   await recordAuditLog({
     req,
@@ -777,7 +897,7 @@ export const createVariant = asyncHandler(async (req, res) => {
     summary: `Added ${variant.sizeLabel} (${variant.sku}) to ${product.name}`
   });
 
-  res.status(201).json({ success: true, data: variant });
+  res.status(201).json({ success: true, data: { ...variant.toObject(), ...computeVariantProfit(variant) } });
 });
 
 export const updateVariant = asyncHandler(async (req, res) => {
@@ -785,11 +905,21 @@ export const updateVariant = asyncHandler(async (req, res) => {
   if (!existing) throw new AppError('Variant not found', 404, 'VARIANT_NOT_FOUND');
 
   const allowedUpdates = { ...req.body };
+  const autoActualPrice = Boolean(allowedUpdates.autoActualPrice);
+  delete allowedUpdates.autoActualPrice;
   delete allowedUpdates.stockQuantity; // Stock must be modified via inventory movements to preserve audit trail
+
+  if (
+    allowedUpdates.sellingPrice !== undefined &&
+    (autoActualPrice || allowedUpdates.mrp === undefined)
+  ) {
+    allowedUpdates.mrp = Math.round(Number(allowedUpdates.sellingPrice) * 1.1);
+  }
 
   Object.assign(existing, allowedUpdates);
   await existing.save();
   await syncProductPriceRange(existing.product);
+  invalidateCachePrefix('catalog:');
 
   await recordAuditLog({
     req,
@@ -799,7 +929,7 @@ export const updateVariant = asyncHandler(async (req, res) => {
     summary: `Updated variant ${existing.sku} (${existing.sizeLabel})`
   });
 
-  res.json({ success: true, data: existing });
+  res.json({ success: true, data: { ...existing.toObject(), ...computeVariantProfit(existing) } });
 });
 
 export const deleteVariant = asyncHandler(async (req, res) => {
@@ -819,6 +949,7 @@ export const deleteVariant = asyncHandler(async (req, res) => {
   }
 
   await syncProductPriceRange(variant.product);
+  invalidateCachePrefix('catalog:');
   await recordAuditLog({
     req,
     action: orderRefs === 0 ? 'DELETE_VARIANT' : 'DEACTIVATE_VARIANT',

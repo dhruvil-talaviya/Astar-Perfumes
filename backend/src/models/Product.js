@@ -38,6 +38,7 @@ const productSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     brand: { type: mongoose.Schema.Types.ObjectId, ref: 'Brand', required: true, index: true },
+    supplier: { type: mongoose.Schema.Types.ObjectId, ref: 'Supplier', index: true, default: null },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', index: true },
     gender: { type: String, enum: ['men', 'women', 'unisex'], required: true, index: true },
     fragranceFamily: { type: String, enum: FRAGRANCE_FAMILIES, required: true, index: true },

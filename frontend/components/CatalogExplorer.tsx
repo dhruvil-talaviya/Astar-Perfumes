@@ -22,7 +22,7 @@ interface CatalogExplorerProps {
   initialTotalPages?: number;
 }
 
-const SIZES = ['30ml', '50ml', '100ml', '200ml'];
+const SIZES = ['30ml', '50ml', '60ml', '100ml', '200ml'];
 const FAMILIES = ['Woody', 'Floral', 'Oriental', 'Aquatic', 'Citrus', 'Oud', 'Gourmand', 'Spicy', 'Amber'];
 
 export function CatalogExplorer({
