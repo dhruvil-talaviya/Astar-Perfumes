@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import {
   Brand,
   Category,
+  Coupon,
   Inventory,
   MediaAsset,
   Order,
@@ -176,6 +177,7 @@ export const deleteBrand = asyncHandler(async (req, res) => {
     brand.isActive = false;
     await brand.save();
   }
+  await Coupon.updateMany({}, { $pull: { applicableBrands: brand._id } });
   invalidateCachePrefix('catalog:');
 
   await recordAuditLog({
@@ -748,6 +750,7 @@ export const deleteProduct = asyncHandler(async (req, res) => {
     await product.save();
     await ProductVariant.updateMany({ product: product._id }, { $set: { isActive: false } });
   }
+  await Coupon.updateMany({}, { $pull: { applicableProducts: product._id } });
 
   await recordAuditLog({
     req,

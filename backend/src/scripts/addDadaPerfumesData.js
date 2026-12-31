@@ -196,7 +196,7 @@ export async function clearMockHistory() {
     Customer.deleteMany({}),
     Cart.updateMany({}, { $set: { items: [], couponCode: '' } }),
     Wishlist.updateMany({}, { $set: { products: [] } }),
-    Coupon.updateMany({}, { $set: { usedCount: 0, redeemedBy: [] } }),
+    Coupon.deleteMany({}),
     User.deleteMany({ email: 'customer@astarperfumes.com' }),
     Supplier.deleteMany({ companyName: { $ne: 'Dada Perfumes' } }),
     ...(demoVariants.length ? [Inventory.deleteMany({ variant: { $in: demoVariants } }), ProductVariant.deleteMany({ _id: { $in: demoVariants } })] : []),

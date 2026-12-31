@@ -3,6 +3,7 @@ import {
   AdminPushSubscription,
   AdminUser,
   AuditLog,
+  Brand,
   Complaint,
   ContactMessage,
   Coupon,
@@ -12,6 +13,7 @@ import {
   NewsletterSubscriber,
   Notification,
   Order,
+  Product,
   Setting,
   TaxSetting,
   User
@@ -52,14 +54,47 @@ function buildCouponFilter(query = {}) {
   return filter;
 }
 
+async function sanitizeCouponScopeRefs(payload = {}, effectiveType = payload.type) {
+  const result = {};
+  if ('applicableBrands' in payload) {
+    const rawIds = Array.isArray(payload.applicableBrands) ? payload.applicableBrands.filter(Boolean) : [];
+    const activeBrandIds = rawIds.length
+      ? await Brand.find({ _id: { $in: rawIds }, isActive: true }).distinct('_id')
+      : [];
+    result.applicableBrands = activeBrandIds;
+  }
+  if ('applicableProducts' in payload) {
+    const rawIds = Array.isArray(payload.applicableProducts) ? payload.applicableProducts.filter(Boolean) : [];
+    const activeProductIds = rawIds.length
+      ? await Product.find({ _id: { $in: rawIds }, isActive: true }).distinct('_id')
+      : [];
+    result.applicableProducts = activeProductIds;
+  }
+  if (effectiveType === 'brand' && (!result.applicableBrands || result.applicableBrands.length === 0)) {
+    throw new AppError('Select at least one active brand for a brand coupon', 400, 'COUPON_BRAND_REQUIRED');
+  }
+  if (effectiveType === 'product' && (!result.applicableProducts || result.applicableProducts.length === 0)) {
+    throw new AppError('Select at least one active perfume for a product coupon', 400, 'COUPON_PRODUCT_REQUIRED');
+  }
+  return result;
+}
+
+function cleanPopulatedCouponRefs(c) {
+  return {
+    ...c,
+    applicableBrands: (c.applicableBrands || []).filter((b) => Boolean(b?._id && b?.isActive !== false)),
+    applicableProducts: (c.applicableProducts || []).filter((p) => Boolean(p?._id && p?.isActive !== false))
+  };
+}
+
 export const listCoupons = asyncHandler(async (req, res) => {
   const filter = buildCouponFilter(req.query);
   const { hasPagination, page, limit, skip } = parsePaginationParams(req.query, 20, 100);
   if (hasPagination) {
     const [coupons, total] = await Promise.all([
       Coupon.find(filter)
-        .populate('applicableBrands', 'name')
-        .populate('applicableProducts', 'name')
+        .populate('applicableBrands', 'name isActive')
+        .populate('applicableProducts', 'name isActive')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -68,15 +103,18 @@ export const listCoupons = asyncHandler(async (req, res) => {
     ]);
     return res.json({
       success: true,
-      data: { items: coupons, pagination: buildPaginationMeta(page, limit, total) }
+      data: {
+        items: coupons.map(cleanPopulatedCouponRefs),
+        pagination: buildPaginationMeta(page, limit, total)
+      }
     });
   }
   const coupons = await Coupon.find(filter)
-    .populate('applicableBrands', 'name')
-    .populate('applicableProducts', 'name')
+    .populate('applicableBrands', 'name isActive')
+    .populate('applicableProducts', 'name isActive')
     .sort({ createdAt: -1 })
     .lean();
-  res.json({ success: true, data: coupons });
+  res.json({ success: true, data: coupons.map(cleanPopulatedCouponRefs) });
 });
 
 export const createCoupon = asyncHandler(async (req, res) => {
@@ -85,8 +123,10 @@ export const createCoupon = asyncHandler(async (req, res) => {
   if (exists) {
     throw new AppError(`Coupon code "${normalizedCode}" already exists`, 409, 'COUPON_EXISTS');
   }
+  const cleanScope = await sanitizeCouponScopeRefs(req.body, req.body.type);
   const coupon = await Coupon.create({
     ...req.body,
+    ...cleanScope,
     code: normalizedCode,
     value: req.body.type === 'free_shipping' ? 0 : req.body.value
   });
@@ -101,6 +141,9 @@ export const createCoupon = asyncHandler(async (req, res) => {
 });
 
 export const updateCoupon = asyncHandler(async (req, res) => {
+  const current = await Coupon.findById(req.params.id);
+  if (!current) throw new AppError('Coupon not found', 404, 'COUPON_NOT_FOUND');
+
   const updates = { ...req.body };
   if (updates.code) {
     updates.code = updates.code.trim().toUpperCase();
@@ -109,9 +152,18 @@ export const updateCoupon = asyncHandler(async (req, res) => {
       throw new AppError(`Coupon code "${updates.code}" already exists`, 409, 'COUPON_EXISTS');
     }
   }
+  const effectiveType = updates.type || current.type;
+  if ('applicableBrands' in updates || 'applicableProducts' in updates || updates.type) {
+    const scopeInput = {
+      applicableBrands: 'applicableBrands' in updates ? updates.applicableBrands : current.applicableBrands,
+      applicableProducts: 'applicableProducts' in updates ? updates.applicableProducts : current.applicableProducts
+    };
+    const cleanScope = await sanitizeCouponScopeRefs(scopeInput, effectiveType);
+    Object.assign(updates, cleanScope);
+  }
   if (updates.type === 'free_shipping') updates.value = 0;
 
-  const coupon = await Coupon.findByIdAndUpdate(req.params.id, updates, { new: true });
+  const coupon = await Coupon.findByIdAndUpdate(req.params.id, updates, { returnDocument: 'after' });
   if (!coupon) throw new AppError('Coupon not found', 404, 'COUPON_NOT_FOUND');
 
   await recordAuditLog({

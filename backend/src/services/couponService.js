@@ -81,8 +81,12 @@ export function evaluateCouponAgainstCart({
     }
   }
 
-  const brandIds = (coupon.applicableBrands || []).map((b) => String(b?._id || b));
-  const productIds = (coupon.applicableProducts || []).map((p) => String(p?._id || p));
+  const brandIds = (coupon.applicableBrands || [])
+    .filter((b) => Boolean(b && b?.isActive !== false))
+    .map((b) => String(b?._id || b));
+  const productIds = (coupon.applicableProducts || [])
+    .filter((p) => Boolean(p && p?.isActive !== false))
+    .map((p) => String(p?._id || p));
   const genders = (coupon.applicableGenders || []).map((g) => String(g).toLowerCase()).filter(Boolean);
 
   if (coupon.type === 'brand' && !brandIds.length) {
@@ -211,8 +215,8 @@ export async function listAvailableCouponsForCart({
     startDate: { $lte: now },
     expiryDate: { $gte: now }
   })
-    .populate('applicableBrands', 'name')
-    .populate('applicableProducts', 'name')
+    .populate('applicableBrands', 'name isActive')
+    .populate('applicableProducts', 'name isActive')
     .sort({ minOrderValue: 1, minQuantity: 1, value: -1 })
     .lean();
 
@@ -223,6 +227,8 @@ export async function listAvailableCouponsForCart({
   for (const c of coupons) {
     if (c.usageLimit && c.usedCount >= c.usageLimit) continue;
     if (c.firstOrderOnly && hasPriorPaidOrder) continue;
+    if (c.type === 'brand' && !(c.applicableBrands || []).some((b) => Boolean(b?._id && b?.isActive !== false))) continue;
+    if (c.type === 'product' && !(c.applicableProducts || []).some((p) => Boolean(p?._id && p?.isActive !== false))) continue;
 
     if (keys.length && c.perCustomerLimit) {
       const usedByUser = (c.usageByCustomer || [])
