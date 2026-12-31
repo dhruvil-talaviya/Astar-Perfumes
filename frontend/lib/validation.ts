@@ -2,15 +2,68 @@ export const STRICT_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2
 export const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
 export const INDIAN_PINCODE_REGEX = /^[1-9][0-9]{5}$/;
 
+export const TRUSTED_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'yahoo.in',
+  'yahoo.co.in',
+  'ymail.com',
+  'outlook.com',
+  'outlook.in',
+  'hotmail.com',
+  'live.com',
+  'msn.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'proton.me',
+  'protonmail.com',
+  'zoho.com',
+  'zohomail.in',
+  'rediffmail.com',
+  'aol.com'
+]);
+
+const EMAIL_TYPO_SUGGESTIONS: Record<string, string> = {
+  'gmial.com': 'gmail.com',
+  'gamil.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gmai.com': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'gmail.om': 'gmail.com',
+  'gmail.con': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'yaho.com': 'yahoo.com',
+  'yhoo.com': 'yahoo.com',
+  'yahoo.co': 'yahoo.com',
+  'hotmal.com': 'hotmail.com',
+  'hotmai.com': 'hotmail.com',
+  'outlok.com': 'outlook.com',
+  'outloo.com': 'outlook.com',
+  'icloud.co': 'icloud.com'
+};
+
 export function isValidStrictEmail(value: string): boolean {
-  const clean = String(value || '').trim();
-  return STRICT_EMAIL_REGEX.test(clean) && !clean.includes('..');
+  const clean = String(value || '').trim().toLowerCase();
+  if (!STRICT_EMAIL_REGEX.test(clean) || clean.includes('..')) return false;
+  const domain = clean.split('@')[1] || '';
+  return TRUSTED_EMAIL_DOMAINS.has(domain);
 }
 
 export function getEmailError(value: string): string {
-  const clean = String(value || '').trim();
+  const clean = String(value || '').trim().toLowerCase();
   if (!clean) return 'Email address is required';
-  if (!isValidStrictEmail(clean)) return 'Enter a valid email ID (e.g. name@domain.com)';
+  if (!STRICT_EMAIL_REGEX.test(clean) || clean.includes('..')) {
+    return 'Enter a valid email ID (e.g. name@gmail.com)';
+  }
+  const domain = clean.split('@')[1] || '';
+  if (EMAIL_TYPO_SUGGESTIONS[domain]) {
+    return `Invalid domain "@${domain}". Did you mean @${EMAIL_TYPO_SUGGESTIONS[domain]}?`;
+  }
+  if (!TRUSTED_EMAIL_DOMAINS.has(domain)) {
+    return 'Please enter a valid email address (like @gmail.com, @yahoo.com, or @outlook.com).';
+  }
   return '';
 }
 

@@ -4,6 +4,7 @@ import { User, Customer, Address, Cart } from '../models/index.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { assertDeliverableEmail } from '../utils/emailDeliverability.js';
 import {
   generateRandomToken,
   getRefreshCookieOptions,
@@ -113,7 +114,7 @@ async function ensureCustomerProfileForUser(user) {
 
 export const register = asyncHandler(async (req, res) => {
   const { name, email, phone, password } = req.body;
-  const normalizedEmail = email.toLowerCase();
+  const normalizedEmail = await assertDeliverableEmail(email);
   const displayName = (name && name.trim()) || normalizedEmail.split('@')[0];
   const existing = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
   if (existing) {
