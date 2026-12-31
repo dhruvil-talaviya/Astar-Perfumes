@@ -275,6 +275,14 @@ export async function listAvailableCouponsForCart({
       conditionTags.push(c.applicableGenders.map((g) => g.charAt(0).toUpperCase() + g.slice(1)).join(' / '));
     }
 
+    const activeBrandIds = (c.applicableBrands || [])
+      .filter((b) => Boolean(b && b?.isActive !== false))
+      .map((b) => String(b._id || b));
+    const activeProductIds = (c.applicableProducts || [])
+      .filter((p) => Boolean(p && p?.isActive !== false))
+      .map((p) => String(p._id || p));
+    const activeGenders = (c.applicableGenders || []).map((g) => String(g).toLowerCase()).filter(Boolean);
+
     results.push({
       _id: c._id,
       code: c.code,
@@ -286,6 +294,9 @@ export async function listAvailableCouponsForCart({
       minQuantity: c.minQuantity || 0,
       applyPerSet: Boolean(c.applyPerSet),
       firstOrderOnly: Boolean(c.firstOrderOnly),
+      applicableGenders: activeGenders,
+      applicableBrandIds: activeBrandIds,
+      applicableProductIds: activeProductIds,
       conditionSummary: conditionTags.join(' • '),
       expiryDate: c.expiryDate,
       scopeLabel: scopeNames.length ? scopeNames.join(', ') : '',

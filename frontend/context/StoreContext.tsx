@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { apiFetch, refreshCustomerSession, setAccessToken } from '@/lib/api';
+import { recomputeCartOptimistic } from '@/lib/couponCalculator';
 import { DEFAULT_WEBSITE_SETTINGS, normalizeWebsiteSettings, type WebsiteSettings } from '@/lib/websiteSettings';
 import type { CartState, Product, ProductVariant, User } from '@/types';
 
@@ -164,15 +165,33 @@ export function StoreProvider({
 
   useEffect(() => {
     refreshWebsiteSettings();
-    const handleFocus = () => refreshWebsiteSettings();
+    const handleFocus = () => {
+      refreshWebsiteSettings();
+      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/astar-portal')) {
+        refreshCart();
+      }
+    };
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        refreshWebsiteSettings();
+        if (!window.location.pathname.startsWith('/astar-portal')) {
+          refreshCart();
+        }
+      }
+    };
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'astar_website_updated') {
         refreshWebsiteSettings();
+      } else if (e.key === 'astar_coupons_updated') {
+        if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/astar-portal')) {
+          refreshCart();
+        }
       }
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('focus', handleFocus);
       window.addEventListener('storage', handleStorage);
+      document.addEventListener('visibilitychange', handleVisibility);
     }
     const isAdminRoute = typeof window !== 'undefined' && window.location.pathname.startsWith('/astar-portal');
     if (isAdminRoute) {
@@ -181,6 +200,7 @@ export function StoreProvider({
         if (typeof window !== 'undefined') {
           window.removeEventListener('focus', handleFocus);
           window.removeEventListener('storage', handleStorage);
+          document.removeEventListener('visibilitychange', handleVisibility);
         }
       };
     }
@@ -210,6 +230,7 @@ export function StoreProvider({
       if (typeof window !== 'undefined') {
         window.removeEventListener('focus', handleFocus);
         window.removeEventListener('storage', handleStorage);
+        document.removeEventListener('visibilitychange', handleVisibility);
       }
     };
   }, [refreshAuth, refreshCart, refreshWebsiteSettings]);
@@ -281,16 +302,7 @@ export function StoreProvider({
                     inStock: availStock >= nextQty
                   }
                 ];
-          const nextSubtotal = Number(nextItems.reduce((sum, i) => sum + Number(i.lineTotal || 0), 0).toFixed(2));
-          return {
-            ...prev,
-            items: nextItems,
-            subtotal: nextSubtotal,
-            totalAmount: Math.max(
-              0,
-              Number((nextSubtotal - (prev.discountAmount || 0) + (prev.shippingCharge || 0)).toFixed(2))
-            )
-          };
+          return recomputeCartOptimistic(prev, nextItems);
         });
 
         if (stockExceededMsg) {
@@ -337,7 +349,7 @@ export function StoreProvider({
         clearTimeout(qtyDebounceRef.current[variantId]);
       }
 
-      // Immediate optimistic UI update so the counter never freezes or flashes '...'
+      // Immediate optimistic UI update so the counter, coupon discount & eligible offers update instantly
       setCart((prev) => {
         const nextItems =
           nextQty <= 0
@@ -352,17 +364,7 @@ export function StoreProvider({
                     }
                   : i
               );
-        const nextSubtotal = Number(nextItems.reduce((sum, i) => sum + Number(i.lineTotal || 0), 0).toFixed(2));
-        const nextDiscount = nextItems.length ? prev.discountAmount || 0 : 0;
-        const nextShipping = nextItems.length ? prev.shippingCharge || 0 : 0;
-        return {
-          ...prev,
-          items: nextItems,
-          ...(nextItems.length === 0 ? { couponCode: '', appliedCoupon: null } : {}),
-          discountAmount: nextDiscount,
-          subtotal: nextSubtotal,
-          totalAmount: Math.max(0, Number((nextSubtotal - nextDiscount + nextShipping).toFixed(2)))
-        };
+        return recomputeCartOptimistic(prev, nextItems);
       });
 
       const seq = (qtySeqRef.current[variantId] || 0) + 1;
@@ -389,7 +391,7 @@ export function StoreProvider({
           } finally {
             resolve();
           }
-        }, 180);
+        }, 100);
       });
     },
     [refreshCart, showToast]
@@ -401,15 +403,17 @@ export function StoreProvider({
         clearTimeout(qtyDebounceRef.current[variantId]);
       }
       qtySeqRef.current[variantId] = (qtySeqRef.current[variantId] || 0) + 1;
+      setCart((prev) => recomputeCartOptimistic(prev, prev.items.filter((i) => i.variant._id !== variantId)));
       try {
         const res = await apiFetch<{ data: CartState }>(`/cart/items/${variantId}`, { method: 'DELETE' });
         setCart(res.data);
         showToast(res.data?.couponError || 'Removed from bag', 'info');
       } catch (err: any) {
         showToast(err.message || 'Failed to remove item', 'error');
+        refreshCart().catch(() => {});
       }
     },
-    [showToast]
+    [refreshCart, showToast]
   );
 
   const applyCoupon = useCallback(

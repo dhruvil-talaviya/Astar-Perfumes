@@ -17,7 +17,8 @@ export default function CartPage() {
   const [couponInput, setCouponInput] = useState('');
   const [applying, setApplying] = useState(false);
   const [removingVariantId, setRemovingVariantId] = useState<string | null>(null);
-  const [availableCoupons, setAvailableCoupons] = useState<AvailableCoupon[]>([]);
+  const [fallbackCoupons, setFallbackCoupons] = useState<AvailableCoupon[]>([]);
+  const availableCoupons = Array.isArray(cart.availableCoupons) ? cart.availableCoupons : fallbackCoupons;
 
   const handleQtyChange = (variantId: string, nextQty: number) => {
     void updateCartQty(variantId, nextQty);
@@ -34,17 +35,13 @@ export default function CartPage() {
   };
 
   useEffect(() => {
-    if (!cart.items.length) {
-      setAvailableCoupons([]);
+    if (!cart.items.length || Array.isArray(cart.availableCoupons)) {
       return;
     }
-    const timer = setTimeout(() => {
-      apiFetch<{ data: AvailableCoupon[] }>('/cart/coupons', { skipAuthRefresh: true })
-        .then((res) => setAvailableCoupons(res.data || []))
-        .catch(() => setAvailableCoupons([]));
-    }, 220);
-    return () => clearTimeout(timer);
-  }, [cart.items.length, cart.subtotal, cart.appliedCoupon?.code, user]);
+    apiFetch<{ data: AvailableCoupon[] }>('/cart/coupons', { skipAuthRefresh: true })
+      .then((res) => setFallbackCoupons(res.data || []))
+      .catch(() => setFallbackCoupons([]));
+  }, [cart.items.length, cart.availableCoupons, user]);
 
   const handleProceedCheckout = () => {
     if (authLoading) return;

@@ -74,6 +74,7 @@ export interface CartItem {
     name: string;
     slug: string;
     brand: { _id: string; name: string; slug: string };
+    gender?: 'men' | 'women' | 'unisex';
     images: ImageAsset[];
     concentration: string;
   };
@@ -94,6 +95,9 @@ export interface AvailableCoupon {
   minQuantity?: number;
   applyPerSet?: boolean;
   firstOrderOnly?: boolean;
+  applicableGenders?: string[];
+  applicableBrandIds?: string[];
+  applicableProductIds?: string[];
   conditionSummary?: string;
   expiryDate: string;
   scopeLabel?: string;
@@ -109,9 +113,18 @@ export interface CartState {
     code: string;
     type: string;
     value: number;
+    maxDiscount?: number | null;
+    minOrderValue?: number;
+    minQuantity?: number;
+    applyPerSet?: boolean;
+    firstOrderOnly?: boolean;
+    applicableGenders?: string[];
+    applicableBrandIds?: string[];
+    applicableProductIds?: string[];
     description?: string;
   } | null;
   couponError?: string;
+  availableCoupons?: AvailableCoupon[];
   subtotal: number;
   discountAmount: number;
   shippingDiscount?: number;

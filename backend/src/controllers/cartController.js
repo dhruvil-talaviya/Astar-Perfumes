@@ -23,6 +23,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
       items: [],
       couponCode: '',
       appliedCoupon: null,
+      availableCoupons: [],
       subtotal: 0,
       discountAmount: 0,
       shippingDiscount: 0,
@@ -112,6 +113,7 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
   }
 
   const baseShipping = await calculateShippingCharge({ subtotal, totalWeightGrams });
+  const customerKeys = getRequestCustomerKeys(req, cart);
   const activeCouponCode =
     overrideCouponCode !== undefined ? overrideCouponCode : cart.couponCode || '';
   let discountAmount = 0;
@@ -121,6 +123,15 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
   let couponError = '';
   let couponErrorCode = '';
 
+  const availableCouponsPromise = validItems.length
+    ? listAvailableCouponsForCart({
+        cartItems: validItems,
+        subtotal,
+        shippingCharge: baseShipping,
+        customerKeys
+      }).catch(() => [])
+    : Promise.resolve([]);
+
   if (activeCouponCode && validItems.length) {
     try {
       const couponResult = await validateAndCalculateCoupon({
@@ -128,17 +139,26 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
         cartItems: validItems,
         subtotal,
         shippingCharge: baseShipping,
-        customerKeys: getRequestCustomerKeys(req, cart)
+        customerKeys
       });
       discountAmount = couponResult.discountAmount;
       shippingDiscount = couponResult.shippingDiscount;
       shippingCharge = Math.max(0, round2(baseShipping - shippingDiscount));
       if (couponResult.coupon) {
+        const c = couponResult.coupon;
         appliedCoupon = {
-          code: couponResult.coupon.code,
-          type: couponResult.coupon.type,
-          value: couponResult.coupon.value,
-          description: couponResult.coupon.description || ''
+          code: c.code,
+          type: c.type,
+          value: c.value,
+          maxDiscount: c.maxDiscount ?? null,
+          minOrderValue: c.minOrderValue || 0,
+          minQuantity: c.minQuantity || 0,
+          applyPerSet: Boolean(c.applyPerSet),
+          firstOrderOnly: Boolean(c.firstOrderOnly),
+          applicableGenders: (c.applicableGenders || []).map((g) => String(g).toLowerCase()).filter(Boolean),
+          applicableBrandIds: (c.applicableBrands || []).map((b) => String(b?._id || b)).filter(Boolean),
+          applicableProductIds: (c.applicableProducts || []).map((p) => String(p?._id || p)).filter(Boolean),
+          description: c.description || ''
         };
       }
     } catch (err) {
@@ -152,17 +172,21 @@ async function hydrateCart(cart, req = null, overrideCouponCode = undefined, pre
     await cart.save();
   }
 
-  const gst = calculateGstBreakdown({
-    subtotal,
-    discountAmount,
-    shippingCharge,
-    taxSetting
-  });
+  const [gst, availableCoupons] = [
+    calculateGstBreakdown({
+      subtotal,
+      discountAmount,
+      shippingCharge,
+      taxSetting
+    }),
+    await availableCouponsPromise
+  ];
 
   return {
     items: validItems,
     couponCode: appliedCoupon ? appliedCoupon.code : '',
     appliedCoupon,
+    availableCoupons,
     couponError,
     couponErrorCode,
     subtotal: round2(subtotal),
@@ -326,17 +350,7 @@ export const listAvailableCoupons = asyncHandler(async (req, res) => {
   const query = getCartQuery(req);
   const cart = query ? await Cart.findOne(query) : null;
   const hydrated = await hydrateCart(cart, req);
-  const baseShipping = await calculateShippingCharge({
-    subtotal: hydrated.subtotal,
-    totalWeightGrams: hydrated.totalWeightGrams
-  });
-  const coupons = await listAvailableCouponsForCart({
-    cartItems: hydrated.items,
-    subtotal: hydrated.subtotal,
-    shippingCharge: baseShipping,
-    customerKeys: getRequestCustomerKeys(req, cart)
-  });
-  res.json({ success: true, data: coupons });
+  res.json({ success: true, data: hydrated.availableCoupons || [] });
 });
 
 // --- WISHLIST ---

@@ -361,6 +361,11 @@ export default function AdminCouponsPage() {
 
       resetForm();
       setPage(1);
+      try {
+        localStorage.setItem('astar_coupons_updated', String(Date.now()));
+      } catch {
+        // ignore storage errors
+      }
       await load(1, limit);
     } catch (err: any) {
       showToast(err.message || 'Could not save coupon', 'error');
@@ -375,6 +380,11 @@ export default function AdminCouponsPage() {
         method: 'PATCH',
         body: JSON.stringify({ isActive: !c.isActive })
       });
+      try {
+        localStorage.setItem('astar_coupons_updated', String(Date.now()));
+      } catch {
+        // ignore storage errors
+      }
       showToast(`${c.code} ${c.isActive ? 'paused' : 'activated'}`);
       load(page, limit);
     } catch (err: any) {
@@ -391,6 +401,11 @@ export default function AdminCouponsPage() {
     try {
       setDeleting(true);
       await adminFetch(`/ops/coupons/${deleteTarget._id}`, { method: 'DELETE' });
+      try {
+        localStorage.setItem('astar_coupons_updated', String(Date.now()));
+      } catch {
+        // ignore storage errors
+      }
       showToast(`Deleted coupon ${deleteTarget.code}`, 'info');
       if (editingId === deleteTarget._id) resetForm();
       setDeleteTarget(null);

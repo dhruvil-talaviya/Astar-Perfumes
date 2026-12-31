@@ -283,12 +283,12 @@ export default function CheckoutPage() {
             removeCoupon().catch(() => {});
           }
         });
-    }, 150);
+    }, 100);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [cart.items, cart.appliedCoupon?.code, watchedState, watchedPincode, removeCoupon, showToast]);
+  }, [cart.items, cart.appliedCoupon?.code, cart.discountAmount, cart.subtotal, watchedState, watchedPincode, removeCoupon, showToast]);
 
   const launchRazorpayCheckout = (
     order: { _id: string; orderNumber: string; totalAmount: number; placedAt?: string },
