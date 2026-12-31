@@ -166,7 +166,7 @@ export function ProductDetailClient({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         {/* Left: Editorial Gallery with Sub-Photos */}
         <div className="space-y-3 sm:space-y-4 lg:sticky lg:top-24 h-fit">
-          <div className="aspect-[4/5] bg-[#F5F0E8] border border-[#E9DFD0] rounded-3xl overflow-hidden flex items-center justify-center p-4">
+          <div className="aspect-[4/5] bg-white border border-[#E9DFD0] rounded-3xl overflow-hidden flex items-center justify-center p-5 sm:p-8">
             <img
               src={activeImage}
               alt={product.name}
@@ -192,7 +192,7 @@ export function ProductDetailClient({
                     type="button"
                     onClick={() => setActiveImage(imgUrl)}
                     aria-label={`View photo ${idx + 1} of ${product.name}`}
-                    className={`aspect-[4/5] rounded-xl overflow-hidden bg-[#F5F0E8] border p-1.5 transition-all cursor-pointer ${
+                    className={`aspect-[4/5] rounded-xl overflow-hidden bg-white border p-1.5 transition-all cursor-pointer ${
                       isSelected
                         ? 'border-[#111111] ring-1 ring-[#C6A46A]'
                         : 'border-[#E8E3DA] opacity-80 hover:opacity-100 hover:border-[#C6A46A]'

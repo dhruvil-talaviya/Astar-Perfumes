@@ -111,7 +111,7 @@ export default function CartPage() {
               className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
             >
               <div className="flex items-start sm:items-center gap-3 sm:gap-4 w-full sm:w-auto min-w-0">
-                <Link href={`/product/${item.product.slug}`} className="w-20 h-24 rounded-xl overflow-hidden bg-[#F5F0E8] shrink-0">
+                <Link href={`/product/${item.product.slug}`} className="w-20 h-24 rounded-xl overflow-hidden bg-white border border-[#EAE5DC] shrink-0">
                   <img
                     src={getHdImageUrl(item.product.images?.[0]?.url || item.variant.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
                     alt={item.product.name}

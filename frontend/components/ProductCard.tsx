@@ -48,8 +48,41 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     <article className="luxury-card rounded-xl sm:rounded-2xl overflow-hidden flex flex-col justify-between group">
       <div>
         {/* Perfume Image Canvas */}
-        <div className="relative aspect-[4/5] bg-[#F8F6F1] overflow-hidden">
-          <Link href={`/product/${product.slug}`} className="block w-full h-full p-2.5 sm:p-4">
+        <div className="aspect-[4/5] bg-white border-b border-[#F0ECE4] flex flex-col overflow-hidden">
+          {/* Non-overlapping Top Action & Badge Strip */}
+          <div className="px-2.5 pt-2 sm:px-3.5 sm:pt-3 flex items-center justify-between gap-1.5 shrink-0 z-10">
+            <div className="flex flex-wrap items-center gap-1 min-w-0">
+              {product.isBestSeller && (
+                <span className="px-2 py-0.5 rounded-full bg-[#111111] text-white font-label text-[8px] sm:text-[9px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.16em]">
+                  Signature
+                </span>
+              )}
+              {product.isNewArrival && (
+                <span className="px-2 py-0.5 rounded-full bg-[#C6A46A] text-[#111111] font-label text-[8px] sm:text-[9px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.16em]">
+                  New
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => toggleCompare(product)}
+              aria-label="Compare fragrance"
+              title="Compare fragrance"
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                isCompared
+                  ? 'bg-[#C6A46A] text-[#111111] border-[#C6A46A]'
+                  : 'bg-[#FAF9F6] text-[#111111] border-[#E8E3DA] hover:border-[#C6A46A]'
+              }`}
+            >
+              <GitCompare className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            </button>
+          </div>
+
+          <Link
+            href={`/product/${product.slug}`}
+            className="flex-1 min-h-0 w-full flex items-center justify-center px-3 pt-1 pb-2.5 sm:px-5 sm:pt-1.5 sm:pb-4 overflow-hidden"
+          >
             <img
               src={imageUrl}
               alt={product.name}
@@ -61,45 +94,9 @@ export function ProductCard({ product, priority = false }: { product: Product; p
               onError={(e) => {
                 e.currentTarget.src = '/images/perfumes/dada-noir.svg';
               }}
-              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+              className="max-w-full max-h-full w-auto h-full object-contain group-hover:scale-105 transition-transform duration-500"
             />
           </Link>
-
-          {/* Subtle Editorial Badges */}
-          <div className="absolute top-2 left-2 sm:top-3.5 sm:left-3.5 flex flex-col gap-1">
-            {product.isBestSeller && (
-              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-[#111111] text-white font-label text-[8px] sm:text-[9px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.18em]">
-                Signature
-              </span>
-            )}
-            {product.isNewArrival && (
-              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-[#C6A46A] text-[#111111] font-label text-[8px] sm:text-[9px] font-semibold uppercase tracking-[0.14em] sm:tracking-[0.18em]">
-                New
-              </span>
-            )}
-            {selected?.discountPercent > 0 && (
-              <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-white text-[#111111] border border-[#E8E3DA] font-label text-[8px] sm:text-[9px] font-medium tracking-wider">
-                {selected.discountPercent}% OFF
-              </span>
-            )}
-          </div>
-
-          {/* Compare */}
-          <div className="absolute top-2 right-2 sm:top-3.5 sm:right-3.5 flex flex-col gap-1">
-            <button
-              type="button"
-              onClick={() => toggleCompare(product)}
-              aria-label="Compare fragrance"
-              title="Compare fragrance"
-              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-                isCompared
-                  ? 'bg-[#C6A46A] text-[#111111] border-[#C6A46A]'
-                  : 'bg-white/95 text-[#111111] border-[#E8E3DA] hover:border-[#C6A46A]'
-              }`}
-            >
-              <GitCompare className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            </button>
-          </div>
         </div>
 
         {/* Editorial Card Copy */}
@@ -162,6 +159,11 @@ export function ProductCard({ product, priority = false }: { product: Product; p
               <span className="text-sm sm:text-base font-medium text-[#111111]">{formatINR(selected.sellingPrice)}</span>
               {selected.mrp > selected.sellingPrice && (
                 <span className="text-[10px] sm:text-xs text-[#5E5E5E] line-through">{formatINR(selected.mrp)}</span>
+              )}
+              {selected.discountPercent > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-[#FAF3E6] border border-[#E6D6B8] font-label text-[8px] sm:text-[9px] font-semibold text-[#8A6A34] tracking-wider">
+                  {selected.discountPercent}% OFF
+                </span>
               )}
             </div>
           ) : (
