@@ -60,8 +60,8 @@ export const DADA_PRODUCTS = [
     isNewArrival: true,
     isFeatured: true,
     variants: [
-      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-ADSPEC-60', purchasePrice: 489, sellingPrice: 639, mrp: 703, weightGrams: 300, stockQuantity: 25 },
-      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-ADSPEC-100', purchasePrice: 699, sellingPrice: 909, mrp: 1000, weightGrams: 430, stockQuantity: 25 }
+      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-ADSPEC-60', purchasePrice: 489, sellingPrice: 699, mrp: 769, weightGrams: 300, stockQuantity: 25 },
+      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-ADSPEC-100', purchasePrice: 699, sellingPrice: 999, mrp: 1099, weightGrams: 430, stockQuantity: 25 }
     ]
   },
   {
@@ -81,8 +81,8 @@ export const DADA_PRODUCTS = [
     isNewArrival: true,
     isFeatured: true,
     variants: [
-      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-DUBAINIGHT-60', purchasePrice: 559, sellingPrice: 729, mrp: 802, weightGrams: 300, stockQuantity: 25 },
-      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-DUBAINIGHT-100', purchasePrice: 839, sellingPrice: 1099, mrp: 1209, weightGrams: 430, stockQuantity: 25 }
+      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-DUBAINIGHT-60', purchasePrice: 559, sellingPrice: 799, mrp: 879, weightGrams: 300, stockQuantity: 25 },
+      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-DUBAINIGHT-100', purchasePrice: 839, sellingPrice: 1199, mrp: 1319, weightGrams: 430, stockQuantity: 25 }
     ]
   },
   {
@@ -102,8 +102,8 @@ export const DADA_PRODUCTS = [
     isNewArrival: true,
     isFeatured: false,
     variants: [
-      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-COOLMIND-60', purchasePrice: 559, sellingPrice: 729, mrp: 802, weightGrams: 300, stockQuantity: 25 },
-      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-COOLMIND-100', purchasePrice: 839, sellingPrice: 1099, mrp: 1209, weightGrams: 430, stockQuantity: 25 }
+      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-COOLMIND-60', purchasePrice: 559, sellingPrice: 799, mrp: 879, weightGrams: 300, stockQuantity: 25 },
+      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-COOLMIND-100', purchasePrice: 839, sellingPrice: 1199, mrp: 1319, weightGrams: 430, stockQuantity: 25 }
     ]
   },
   {
@@ -123,8 +123,8 @@ export const DADA_PRODUCTS = [
     isNewArrival: true,
     isFeatured: true,
     variants: [
-      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-ALOUD-60', purchasePrice: 559, sellingPrice: 729, mrp: 802, weightGrams: 300, stockQuantity: 25 },
-      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-ALOUD-100', purchasePrice: 839, sellingPrice: 1099, mrp: 1209, weightGrams: 430, stockQuantity: 25 }
+      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-ALOUD-60', purchasePrice: 559, sellingPrice: 799, mrp: 879, weightGrams: 300, stockQuantity: 25 },
+      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-ALOUD-100', purchasePrice: 839, sellingPrice: 1199, mrp: 1319, weightGrams: 430, stockQuantity: 25 }
     ]
   },
   {
@@ -144,8 +144,8 @@ export const DADA_PRODUCTS = [
     isNewArrival: true,
     isFeatured: false,
     variants: [
-      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-ARABIC-60', purchasePrice: 559, sellingPrice: 729, mrp: 802, weightGrams: 300, stockQuantity: 25 },
-      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-ARABIC-100', purchasePrice: 839, sellingPrice: 1099, mrp: 1209, weightGrams: 430, stockQuantity: 25 }
+      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-ARABIC-60', purchasePrice: 559, sellingPrice: 799, mrp: 879, weightGrams: 300, stockQuantity: 25 },
+      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-ARABIC-100', purchasePrice: 839, sellingPrice: 1199, mrp: 1319, weightGrams: 430, stockQuantity: 25 }
     ]
   },
   {
@@ -165,8 +165,8 @@ export const DADA_PRODUCTS = [
     isNewArrival: true,
     isFeatured: true,
     variants: [
-      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-ROYALPURPLEOUD-60', purchasePrice: 489, sellingPrice: 639, mrp: 703, weightGrams: 300, stockQuantity: 25 },
-      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-ROYALPURPLEOUD-100', purchasePrice: 699, sellingPrice: 909, mrp: 1000, weightGrams: 430, stockQuantity: 25 }
+      { sizeLabel: '60ml', sizeMl: 60, sku: 'DADA-ROYALPURPLEOUD-60', purchasePrice: 489, sellingPrice: 699, mrp: 769, weightGrams: 300, stockQuantity: 25 },
+      { sizeLabel: '100ml', sizeMl: 100, sku: 'DADA-ROYALPURPLEOUD-100', purchasePrice: 699, sellingPrice: 999, mrp: 1099, weightGrams: 430, stockQuantity: 25 }
     ]
   }
 ];
