@@ -227,44 +227,26 @@ export function HomeClient({
       : [...formattedReal, ...TESTIMONIALS.slice(0, Math.max(0, 5 - formattedReal.length))];
   }, [liveReviews]);
 
-  const featuredCollectionCards = useMemo(() => {
-    const poolMap = new Map<string, Product>();
-    for (const p of [...liveBestSellers, ...liveNewArrivals]) {
-      if (p?._id && !poolMap.has(p._id)) poolMap.set(p._id, p);
+  const featuredCollectionCards = [
+    {
+      title: "Men's Perfumes",
+      sub: 'Cedarwood, leather & aged oud',
+      href: '/men',
+      img: '/brand/collection-men.jpg'
+    },
+    {
+      title: "Women's Perfumes",
+      sub: 'Fresh rose, soft iris & musk',
+      href: '/women',
+      img: '/brand/collection-women.jpg'
+    },
+    {
+      title: 'Unisex Editions',
+      sub: 'Saffron, amber & crisp bergamot',
+      href: '/unisex',
+      img: '/brand/collection-unisex.jpg'
     }
-    const pool = [...poolMap.values()].filter((p) => {
-      const url = p.images?.[0]?.url || '';
-      return Boolean(url) && !url.startsWith('/images/perfumes/');
-    });
-    const used = new Set<string>();
-    const pickImage = (matchRegex: RegExp, fallbackImg: string) => {
-      const preferred = pool.find((p) => !used.has(p._id) && matchRegex.test(`${p.slug} ${p.name}`));
-      const any = preferred || pool.find((p) => !used.has(p._id)) || pool[0];
-      if (any?._id) used.add(any._id);
-      return getHdImageUrl(any?.images?.[0]?.url, fallbackImg);
-    };
-
-    return [
-      {
-        title: "Men's Perfumes",
-        sub: 'Cedarwood, leather & aged oud',
-        href: '/men',
-        img: pickImage(/dubai|al-oud|oud/i, '/brand/hero-mobile-2.jpg')
-      },
-      {
-        title: "Women's Perfumes",
-        sub: 'Fresh rose, soft iris & musk',
-        href: '/women',
-        img: pickImage(/royal-purple|rose|iris/i, '/brand/hero-mobile-3.jpg')
-      },
-      {
-        title: 'Unisex Editions',
-        sub: 'Saffron, amber & crisp bergamot',
-        href: '/unisex',
-        img: pickImage(/ad-special|arabic|cool-mind/i, '/brand/hero-mobile-1.jpg')
-      }
-    ];
-  }, [liveBestSellers, liveNewArrivals]);
+  ];
 
   const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
