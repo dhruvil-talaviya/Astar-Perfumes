@@ -308,7 +308,7 @@ export async function applyDadaPerfumesCatalog({ cleanHistory = false, stock100B
       tagline: 'Signature Artisanal Perfumery from Surat',
       description:
         'Dada Perfumes crafts long lasting oriental, oud, and fresh fine fragrances formulated for the Indian climate.',
-      logoUrl: '/images/brands/dada.svg',
+      logoUrl: '/images/brands/dada-perfumes-logo.jpg',
       countryOfOrigin: 'India',
       isFeatured: true,
       isActive: true,

@@ -349,13 +349,13 @@ export function HomeClient({
           {liveBrands.map((b) => (
             <Link key={b._id} href={`/brands/${b.slug}`} className="luxury-card rounded-xl sm:rounded-2xl p-3 sm:p-5 text-center">
               <img
-                src={getHdImageUrl(b.logoUrl, '/images/brands/dada.svg')}
+                src={getHdImageUrl(b.logoUrl, '/images/brands/dada-perfumes-logo.jpg')}
                 alt={b.name}
                 width={400}
-                height={160}
+                height={180}
                 loading="lazy"
                 decoding="async"
-                className="w-full h-12 sm:h-20 object-contain rounded-xl mb-2.5 sm:mb-4 bg-[#F8F6F1] p-2"
+                className="w-full h-16 sm:h-24 object-contain rounded-xl mb-2.5 sm:mb-4 bg-white p-1.5"
               />
               <h3 className="font-display text-sm sm:text-xl font-medium truncate">{b.name}</h3>
               <p className="text-[10px] sm:text-xs text-[#666666] mt-0.5 sm:mt-1 line-clamp-1">{b.tagline}</p>

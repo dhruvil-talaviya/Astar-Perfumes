@@ -50,13 +50,13 @@ export default async function BrandsPage() {
         {brands.map((b) => (
           <Link key={b._id} href={`/brands/${b.slug}`} className="luxury-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 flex flex-col sm:flex-row gap-4 sm:gap-6 items-center text-center sm:text-left">
             <img
-              src={getHdImageUrl(b.logoUrl, '/images/brands/dada.svg')}
+              src={getHdImageUrl(b.logoUrl, '/images/brands/dada-perfumes-logo.jpg')}
               alt={b.name}
               width={352}
               height={224}
               loading="lazy"
               decoding="async"
-              className="w-36 sm:w-44 h-24 sm:h-28 object-contain rounded-2xl shrink-0 bg-[#FAF9F6] p-2"
+              className="w-36 sm:w-44 h-24 sm:h-28 object-contain rounded-2xl shrink-0 bg-white border border-[#F0ECE4] p-2"
             />
             <div>
               <p className="text-[10px] sm:text-[11px] uppercase tracking-widest text-[#9E7E49] font-semibold">
