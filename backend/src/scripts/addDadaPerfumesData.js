@@ -28,7 +28,7 @@ import {
   User,
   Wishlist
 } from '../models/index.js';
-import { ensureInventoryForVariant, syncProductPriceRange } from '../services/inventoryService.js';
+import { adjustVariantStock, ensureInventoryForVariant, syncProductPriceRange } from '../services/inventoryService.js';
 
 const DEMO_PRODUCT_SLUGS = [
   'al-haramain-royal-oud-sultan',
@@ -206,7 +206,90 @@ export async function clearMockHistory() {
   ]);
 }
 
-export async function applyDadaPerfumesCatalog({ cleanHistory = false } = {}) {
+export async function recordInitialStockAndSupplierBill({
+  supplier,
+  variants,
+  quantityPerVariant = 100,
+  poNumber = 'PO-2026-DADA-0001',
+  invoiceNumber = 'DADA-BILL-001'
+} = {}) {
+  const existingPo = await PurchaseOrder.findOne({ poNumber }).lean();
+  if (existingPo) {
+    return { purchaseOrder: existingPo, created: false };
+  }
+
+  const targetVariants = Array.isArray(variants) && variants.length
+    ? variants
+    : await ProductVariant.find({ isActive: true }).sort({ product: 1, sizeMl: 1 }).exec();
+
+  if (!supplier || !targetVariants.length) {
+    throw new Error('Supplier and active variants are required to record supplier bill');
+  }
+
+  const variantIds = targetVariants.map((v) => v._id);
+  await Promise.all([
+    ProductVariant.updateMany({ _id: { $in: variantIds } }, { $set: { stockQuantity: 0 } }),
+    Inventory.updateMany({ variant: { $in: variantIds } }, { $set: { quantityOnHand: 0 } }),
+    StockMovement.deleteMany({ variant: { $in: variantIds } })
+  ]);
+
+  let subtotal = 0;
+  const preparedItems = [];
+  for (const v of targetVariants) {
+    const unitCost = Number(v.purchasePrice || 0);
+    const lineTotal = Number((unitCost * quantityPerVariant).toFixed(2));
+    subtotal += lineTotal;
+    preparedItems.push({
+      supplier: supplier._id,
+      product: v.product,
+      variant: v._id,
+      quantity: quantityPerVariant,
+      unitCost,
+      gstPercent: 0,
+      gstAmount: 0,
+      lineTotal
+    });
+  }
+
+  const totalAmount = Number(subtotal.toFixed(2));
+  const po = await PurchaseOrder.create({
+    poNumber,
+    invoiceNumber,
+    purchaseDate: new Date(),
+    supplier: supplier._id,
+    subtotal: totalAmount,
+    gstAmount: 0,
+    additionalCosts: 0,
+    totalAmount,
+    paidAmount: 0,
+    status: 'received',
+    receivedAt: new Date(),
+    notes: `Initial stock of ${quantityPerVariant} bottles each across all ${targetVariants.length} Dada Perfumes SKUs`
+  });
+
+  const createdItems = await PurchaseItem.insertMany(
+    preparedItems.map((item) => ({ ...item, purchaseOrder: po._id }))
+  );
+  po.items = createdItems.map((i) => i._id);
+  await po.save();
+
+  for (const item of createdItems) {
+    await adjustVariantStock({
+      variantId: item.variant,
+      quantityDelta: item.quantity,
+      movementType: 'purchase_in',
+      referenceType: 'PurchaseOrder',
+      referenceNumber: po.poNumber,
+      referenceId: po._id,
+      reason: `Supplier bill ${invoiceNumber} received from ${supplier.companyName} (${item.quantity} bottles)`,
+      unitCost: item.unitCost
+    });
+  }
+
+  return { purchaseOrder: po, created: true };
+}
+
+export async function applyDadaPerfumesCatalog({ cleanHistory = false, stock100Bill = false } = {}) {
   const shouldDisconnect = mongoose.connection.readyState === 0;
   if (shouldDisconnect) {
     await mongoose.connect(env.MONGODB_URI);
@@ -347,6 +430,15 @@ export async function applyDadaPerfumesCatalog({ cleanHistory = false } = {}) {
     await syncProductPriceRange(product._id);
   }
 
+  let supplierBillResult = null;
+  if (stock100Bill) {
+    supplierBillResult = await recordInitialStockAndSupplierBill({
+      supplier,
+      variants: upsertedVariants,
+      quantityPerVariant: 100
+    });
+  }
+
   if (shouldDisconnect) {
     await mongoose.disconnect();
   }
@@ -355,16 +447,18 @@ export async function applyDadaPerfumesCatalog({ cleanHistory = false } = {}) {
     brand,
     supplier,
     products: upsertedProducts,
-    variants: upsertedVariants
+    variants: upsertedVariants,
+    supplierBill: supplierBillResult
   };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('addDadaPerfumesData.js')) {
   const cleanHistory = process.argv.includes('--clean-history');
-  applyDadaPerfumesCatalog({ cleanHistory })
+  const stock100Bill = process.argv.includes('--stock-100-bill');
+  applyDadaPerfumesCatalog({ cleanHistory, stock100Bill })
     .then((res) => {
       console.log(
-        `Dada Perfumes catalog sync complete (${res.products.length} products, ${res.variants.length} variants, supplier="${res.supplier.companyName}", cleanHistory=${cleanHistory}).`
+        `Dada Perfumes catalog sync complete (${res.products.length} products, ${res.variants.length} variants, supplier="${res.supplier.companyName}", cleanHistory=${cleanHistory}, stock100Bill=${stock100Bill}).`
       );
     })
     .catch((err) => {
