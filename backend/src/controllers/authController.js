@@ -90,6 +90,27 @@ async function issueAuthSession(user, req, res) {
   };
 }
 
+async function ensureCustomerProfileForUser(user) {
+  if (!user?._id || !user?.email || user.role === 'admin') return;
+  const emailLower = String(user.email).toLowerCase();
+  await Customer.findOneAndUpdate(
+    { email: emailLower },
+    {
+      $set: {
+        user: user._id,
+        isGuest: false,
+        ...(user.phone ? { phone: user.phone } : {})
+      },
+      $setOnInsert: {
+        name: user.name || emailLower.split('@')[0],
+        email: emailLower,
+        ...(user.phone ? {} : { phone: '' })
+      }
+    },
+    { upsert: true, new: true }
+  );
+}
+
 export const register = asyncHandler(async (req, res) => {
   const { name, email, phone, password } = req.body;
   const normalizedEmail = email.toLowerCase();
@@ -120,14 +141,7 @@ export const register = asyncHandler(async (req, res) => {
     emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000)
   });
 
-  await Customer.findOneAndUpdate(
-    { email: user.email },
-    {
-      $set: { user: user._id, isGuest: false },
-      $setOnInsert: { name: user.name, email: user.email, phone: user.phone }
-    },
-    { upsert: true, new: true }
-  );
+  await ensureCustomerProfileForUser(user);
 
   const verifyUrl = `${env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
   await sendEmail({
@@ -170,6 +184,7 @@ export const login = asyncHandler(async (req, res) => {
     throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
   }
 
+  await ensureCustomerProfileForUser(user);
   const session = await issueAuthSession(user, req, res);
   res.json({ success: true, data: { ...session, isNewUser: false } });
 });
@@ -230,6 +245,7 @@ export const googleLogin = asyncHandler(async (req, res) => {
     throw new AppError('Account inactive', 403, 'ACCOUNT_INACTIVE');
   }
 
+  await ensureCustomerProfileForUser(user);
   const session = await issueAuthSession(user, req, res);
   res.json({ success: true, data: { ...session, isNewUser } });
 });

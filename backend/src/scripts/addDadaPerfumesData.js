@@ -193,7 +193,11 @@ export async function clearMockHistory() {
     EmailJob.deleteMany({}),
     EmailQuota.deleteMany({}),
     AuditLog.deleteMany({}),
-    Customer.deleteMany({}),
+    Customer.deleteMany({ $or: [{ email: 'customer@astarperfumes.com' }, { user: null }, { isGuest: true }] }),
+    Customer.updateMany(
+      { user: { $ne: null }, email: { $ne: 'customer@astarperfumes.com' } },
+      { $set: { totalOrders: 0, totalSpent: 0, lastOrderAt: null } }
+    ),
     Cart.updateMany({}, { $set: { items: [], couponCode: '' } }),
     Wishlist.updateMany({}, { $set: { products: [] } }),
     Coupon.deleteMany({}),

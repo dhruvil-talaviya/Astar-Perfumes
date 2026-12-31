@@ -468,8 +468,46 @@ async function enrichCustomersWithLiveOrderStats(customers) {
   });
 }
 
+async function syncRegisteredUsersToCustomers() {
+  const linkedUserIds = await Customer.distinct('user', { user: { $ne: null } });
+  const missingUsers = await User.find({
+    role: 'customer',
+    _id: { $nin: linkedUserIds }
+  })
+    .select('_id name email phone createdAt')
+    .lean();
+
+  if (!missingUsers.length) return;
+
+  const ops = missingUsers
+    .filter((u) => u.email)
+    .map((u) => {
+      const emailLower = String(u.email).toLowerCase();
+      return {
+        updateOne: {
+          filter: { email: emailLower },
+          update: {
+            $set: { user: u._id, isGuest: false },
+            $setOnInsert: {
+              name: u.name || emailLower.split('@')[0],
+              email: emailLower,
+              phone: u.phone || ''
+            }
+          },
+          upsert: true
+        }
+      };
+    });
+
+  if (ops.length) {
+    await Customer.bulkWrite(ops, { ordered: false });
+  }
+}
+
 // --- CUSTOMERS, USERS, AUDIT LOGS, NOTIFICATIONS ---
 export const listCustomersAdmin = asyncHandler(async (req, res) => {
+  await syncRegisteredUsersToCustomers();
+
   const filter = {};
   if (req.query.search) {
     const regex = new RegExp(String(req.query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
