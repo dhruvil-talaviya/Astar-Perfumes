@@ -564,6 +564,7 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
       isActive: true,
       $or: [{ fragranceFamily: product.fragranceFamily }, { brand: product.brand._id }]
     })
+      .select('-supplier')
       .populate('brand', 'name slug')
       .limit(4)
       .lean(),
@@ -572,6 +573,7 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
       isActive: true,
       gender: product.gender
     })
+      .select('-supplier')
       .populate('brand', 'name slug')
       .sort({ totalSold: -1 })
       .limit(2)
