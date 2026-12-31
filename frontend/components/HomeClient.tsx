@@ -108,7 +108,7 @@ const TESTIMONIALS: Array<{
       name: 'Kabir Singhania',
       city: 'New Delhi',
       quote:
-        'Maison Lumière Rose d’Or arrived sealed in two days. Neat packaging and smooth checkout.',
+        'DADA Dubai Night arrived factory-sealed in two days. Neat packaging and smooth checkout.',
       rating: 5,
       verified: true
     },
@@ -116,7 +116,7 @@ const TESTIMONIALS: Array<{
       name: 'Ananya Patel',
       city: 'Ahmedabad',
       quote:
-        'Genuine Al Haramain Oud with batch code intact and careful protective wrapping. Very happy with my order.',
+        'Genuine DADA Al Oud with intact seal and careful protective wrapping. Very happy with my order.',
       rating: 5,
       verified: true
     },
@@ -124,7 +124,7 @@ const TESTIMONIALS: Array<{
       name: 'Zaid Qureshi',
       city: 'Hyderabad',
       quote:
-        'Bought Vento Milano & DADA Saffron Elixir for gifting. Helpful tracking updates right to doorstep delivery.',
+        'Bought DADA Arabic and Ad Special for gifting. Helpful tracking updates right to doorstep delivery.',
       rating: 5,
       verified: true
     }

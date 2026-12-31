@@ -3,15 +3,15 @@ import type { Metadata } from 'next';
 import { CatalogExplorer } from '@/components/CatalogExplorer';
 import { fetchInitialCatalog } from '@/lib/serverCatalog';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 export const metadata: Metadata = {
   title: "Women's Long Lasting Floral & Amber Perfumes India",
   description:
-    "Shop authentic long lasting women's perfumes featuring rose, iris, vanilla & oud-amber blends from Maison Lumière & DADA Perfumes at Astar Perfume.",
-  keywords: ['women long lasting perfume', 'floral Eau de Parfum India', 'Astar Perfume', 'Maison Lumière', 'DADA Perfumes'],
+    "Shop authentic long lasting women's perfumes featuring rose, iris, vanilla & oud-amber blends from DADA Perfumes at Astar Perfume.",
+  keywords: ['women long lasting perfume', 'floral Eau de Parfum India', 'Astar Perfume', 'DADA Perfumes'],
   alternates: { canonical: `${SITE_URL}/women` }
 };
 

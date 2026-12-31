@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     const partnerNames = (json.data || []).map((b: Brand) => b.name).filter(Boolean);
     const partnerText = partnerNames.length
       ? partnerNames.join(', ')
-      : 'DADA Perfumes, Maison Lumière, Al Haramain Oud, Vento Milano';
+      : 'DADA Perfumes';
 
     return {
       title: { absolute: 'Astar Perfume' },

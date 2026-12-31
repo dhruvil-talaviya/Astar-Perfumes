@@ -10,7 +10,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 async function fetchBrandDetail(slug: string): Promise<{ brand: Brand; products: Product[] } | null> {
   try {
-    const res = await fetch(`${API_URL}/brands/${slug}`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_URL}/brands/${slug}`, { cache: 'no-store' });
     if (!res.ok) return null;
     const json = await res.json();
     return json.data || null;
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       `buy ${b.name} online`,
       'Astar Perfume',
       'long lasting perfume',
-      ...(isOud ? ['oud perfume', 'Al Haramain Oud'] : [])
+      ...(isOud ? ['oud perfume'] : [])
     ],
     alternates: { canonical: `${SITE_URL}/brands/${b.slug}` },
     openGraph: {

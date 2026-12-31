@@ -5,6 +5,8 @@ import { fetchInitialCatalog } from '@/lib/serverCatalog';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Shop Long Lasting & Oud Perfumes Online India',
   description:

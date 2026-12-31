@@ -3,15 +3,15 @@ import type { Metadata } from 'next';
 import { CatalogExplorer } from '@/components/CatalogExplorer';
 import { fetchInitialCatalog } from '@/lib/serverCatalog';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 export const metadata: Metadata = {
   title: "Men's Long Lasting & Oud Perfumes India",
   description:
-    "Shop long lasting men's perfumes including woody, aged oud, spiced leather & fresh Eau de Parfum from DADA Perfumes, Al Haramain Oud & Vento Milano at Astar Perfume.",
-  keywords: ['men long lasting perfume', 'oud perfume for men', 'Astar Perfume', 'DADA Perfumes', 'Al Haramain Oud', 'Vento Milano'],
+    "Shop long lasting men's perfumes including woody, aged oud, spiced amber & fresh Eau de Parfum from DADA Perfumes at Astar Perfume.",
+  keywords: ['men long lasting perfume', 'oud perfume for men', 'Astar Perfume', 'DADA Perfumes'],
   alternates: { canonical: `${SITE_URL}/men` }
 };
 

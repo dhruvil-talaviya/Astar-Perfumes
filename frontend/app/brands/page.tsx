@@ -8,16 +8,15 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
-  title: 'Partner Perfume Brands — DADA Perfumes, Maison Lumière, Al Haramain Oud & Vento Milano',
+  title: 'Partner Perfume Brands — DADA Perfumes & Signature Houses',
   description:
-    'Explore authorized partner perfume houses at Astar Perfume: DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano — long lasting Eau de Parfum, Oud, and Extraits delivered sealed in India.',
+    'Explore authorized partner perfume houses at Astar Perfume featuring DADA Perfumes — long lasting Extrait de Parfum and Oud editions delivered sealed in India.',
   keywords: [
     'Astar Perfume partner brands',
     'DADA Perfumes India',
-    'Maison Lumière India',
-    'Al Haramain Oud India',
-    'Vento Milano India',
     'long lasting perfumes',
     'oud perfumes'
   ],
@@ -27,7 +26,7 @@ export const metadata: Metadata = {
 export default async function BrandsPage() {
   let brands: Brand[] = [];
   try {
-    const res = await fetch(`${API_URL}/brands`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_URL}/brands`, { cache: 'no-store' });
     if (res.ok) {
       const json = await res.json();
       brands = json.data || [];

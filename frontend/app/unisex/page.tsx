@@ -3,15 +3,15 @@ import type { Metadata } from 'next';
 import { CatalogExplorer } from '@/components/CatalogExplorer';
 import { fetchInitialCatalog } from '@/lib/serverCatalog';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 export const metadata: Metadata = {
   title: 'Unisex Long Lasting Oud & Saffron Perfumes India',
   description:
-    'Discover balanced long lasting unisex perfumes crafted with saffron, bergamot, amber, and aged oud from Al Haramain Oud, DADA Perfumes & Maison Lumière at Astar Perfume.',
-  keywords: ['unisex long lasting perfume', 'unisex oud perfume India', 'Astar Perfume', 'Al Haramain Oud', 'saffron oud perfume'],
+    'Discover balanced long lasting unisex perfumes crafted with saffron, bergamot, amber, and aged oud from DADA Perfumes at Astar Perfume.',
+  keywords: ['unisex long lasting perfume', 'unisex oud perfume India', 'Astar Perfume', 'DADA Perfumes', 'saffron oud perfume'],
   alternates: { canonical: `${SITE_URL}/unisex` }
 };
 

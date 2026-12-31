@@ -24,6 +24,7 @@ export interface ServerCatalogResult {
   brands: Brand[];
   total: number;
   totalPages: number;
+  unavailable?: boolean;
 }
 
 export async function fetchInitialCatalog(params: ServerCatalogParams = {}): Promise<ServerCatalogResult> {
@@ -44,43 +45,44 @@ export async function fetchInitialCatalog(params: ServerCatalogParams = {}): Pro
     if (params.brand) query.set('brand', params.brand);
     if (params.search) query.set('search', params.search);
 
-    const hasFilteredQuery = Boolean(
-      params.fragranceFamily ||
-        params.size ||
-        params.minPrice ||
-        params.maxPrice ||
-        params.inStock ||
-        params.hasDiscount ||
-        params.search ||
-        (params.sort && params.sort !== 'popular')
-    );
-
     const [prodRes, brandRes] = await Promise.all([
       fetch(`${API_URL}/products?${query.toString()}`, {
-        ...(hasFilteredQuery ? { cache: 'no-store' as const } : { next: { revalidate: 30 } }),
-        signal: AbortSignal.timeout(3500)
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4500)
       }),
       fetch(`${API_URL}/brands`, {
-        next: { revalidate: 60 },
-        signal: AbortSignal.timeout(3500)
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4500)
       })
     ]);
 
-    const prodJson = prodRes.ok ? await prodRes.json() : { data: null };
+    if (!prodRes.ok) {
+      return {
+        products: [],
+        brands: [],
+        total: 0,
+        totalPages: 1,
+        unavailable: true
+      };
+    }
+
+    const prodJson = await prodRes.json();
     const brandJson = brandRes.ok ? await brandRes.json() : { data: [] };
 
     return {
       products: (prodJson?.data?.items || []) as Product[],
       brands: (brandJson?.data || []) as Brand[],
       total: Number(prodJson?.data?.pagination?.total ?? prodJson?.data?.items?.length ?? 0),
-      totalPages: Number(prodJson?.data?.pagination?.totalPages || 1)
+      totalPages: Number(prodJson?.data?.pagination?.totalPages || 1),
+      unavailable: false
     };
   } catch {
     return {
       products: [],
       brands: [],
       total: 0,
-      totalPages: 1
+      totalPages: 1,
+      unavailable: true
     };
   }
 }

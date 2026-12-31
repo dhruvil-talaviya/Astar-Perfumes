@@ -187,7 +187,7 @@ export default function NoReturnPolicyPage() {
                   Affected Perfume / Size (Optional)
                 </label>
                 <input
-                  placeholder="e.g. DADA Noir Reserve — 100ml"
+                  placeholder="e.g. Royal Purple Oud — 100ml"
                   value={form.affectedItemSku}
                   onChange={(e) => setForm({ ...form, affectedItemSku: e.target.value })}
                   className="w-full px-4 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"

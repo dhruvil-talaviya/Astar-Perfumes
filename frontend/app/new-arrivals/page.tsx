@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { CatalogExplorer } from '@/components/CatalogExplorer';
 import { fetchInitialCatalog } from '@/lib/serverCatalog';
 
-export const revalidate = 30;
+export const dynamic = 'force-dynamic';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 

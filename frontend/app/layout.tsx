@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     template: '%s | Astar Perfume'
   },
   description:
-    'Shop authentic long lasting perfumes, oud fragrances, Eau de Parfum, and Extraits online at Astar Perfume. Authorized partner for DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano with sealed Pan-India delivery.',
+    'Shop authentic long lasting perfumes, oud fragrances, Eau de Parfum, and Extraits online at Astar Perfume. Authorized partner for DADA Perfumes with sealed 60ml & 100ml Pan-India delivery.',
   keywords: [
     'Astar Perfume',
     'Astar Perfumes',
@@ -63,9 +63,6 @@ export const metadata: Metadata = {
     'oud perfume',
     'authentic oud fragrance',
     'DADA Perfumes',
-    'Maison Lumière',
-    'Al Haramain Oud',
-    'Vento Milano',
     'Eau de Parfum India',
     'Extrait de Parfum',
     'unisex oud perfume',
@@ -91,14 +88,14 @@ export const metadata: Metadata = {
     siteName: 'Astar Perfume',
     title: 'Astar Perfume — Long Lasting Perfumes, Oud & Artisanal Eau de Parfum',
     description:
-      'Authentic long lasting perfumes and oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano delivered sealed across India.',
+      'Authentic long lasting perfumes and oud editions from DADA Perfumes delivered factory-sealed in 60ml and 100ml bottles across India.',
     images: [{ url: `${siteUrl}/brand/hero-mobile-1.jpg`, alt: 'Astar Perfume — Long Lasting & Oud Perfumes' }]
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Astar Perfume — Long Lasting & Oud Perfumes India',
     description:
-      'Discover long lasting perfumes and oud editions from DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano at Astar Perfume.',
+      'Discover long lasting perfumes and oud editions from DADA Perfumes in 60ml and 100ml sealed bottles at Astar Perfume.',
     images: [`${siteUrl}/brand/hero-mobile-1.jpg`]
   },
   robots: { index: true, follow: true }
@@ -135,7 +132,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     image: `${siteUrl}/brand/favicon-512x512.png`,
     slogan: 'Discover Your Signature Scent.',
     description:
-      'Multi-brand fragrance boutique offering authentic long lasting Eau de Parfums, Extraits, and Oud perfumes from partner houses DADA Perfumes, Maison Lumière, Al Haramain Oud, and Vento Milano.'
+      'Multi-brand fragrance boutique offering authentic long lasting Extrait de Parfums and Oud perfumes from DADA Perfumes in factory-sealed 60ml & 100ml editions.'
   };
   const websiteSchema = {
     '@context': 'https://schema.org',
