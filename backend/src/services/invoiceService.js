@@ -320,11 +320,30 @@ export async function buildOrderInvoicePdfBuffer(order, orderItems = []) {
   });
 }
 
+function drawVectorBarcode(doc, value, x, y, width, height) {
+  const codeStr = String(value || 'AST-000000').toUpperCase();
+  const bars = [];
+  for (let i = 0; i < codeStr.length; i++) {
+    const ch = codeStr.charCodeAt(i);
+    bars.push(1.4, 0.9, ch % 2 === 0 ? 2.1 : 1.1, 0.9, ch % 3 === 0 ? 1.8 : 1.0, 1.1);
+  }
+  const totalUnits = bars.reduce((a, b) => a + b, 0) || 1;
+  const scale = width / totalUnits;
+  let cx = x;
+  for (let i = 0; i < bars.length; i++) {
+    const bw = bars[i] * scale;
+    if (i % 2 === 0) {
+      doc.rect(cx, y, Math.max(0.6, bw), height).fill('#111111');
+    }
+    cx += bw;
+  }
+}
+
 export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shipment = null) {
   const taxSetting = await getActiveTaxSetting();
 
   return new Promise((resolve, reject) => {
-    // Standard 4x6 inch (100x150 mm) compact courier thermal parcel sticker size: 288 x 432 pt
+    // Standard 4x6 inch (100x150 mm) printable thermal parcel label size: 288 x 432 pt (100% pure white background)
     const LABEL_W = 288;
     const LABEL_H = 432;
     const PAD = 8;
@@ -337,62 +356,114 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
     doc.on('error', reject);
 
     const drawFrame = () => {
-      doc.rect(PAD, PAD, INNER_W, LABEL_H - PAD * 2).lineWidth(1).stroke('#111111');
+      doc.rect(PAD, PAD, INNER_W, LABEL_H - PAD * 2).lineWidth(0.9).fillAndStroke('#FFFFFF', '#111111');
     };
 
     drawFrame();
 
-    const shipPartner = String(shipment?.provider || 'ilogistics').toUpperCase();
+    const rawProvider = String(shipment?.provider || 'ithink_logistics').toLowerCase();
+    const shipPartner = rawProvider.includes('ilogistic') || rawProvider.includes('ithink')
+      ? 'ITHINK LOGISTICS'
+      : rawProvider.toUpperCase();
     const warehouseId = shipment?.ilogisticsWarehouseId || shipment?.shipmozoWarehouseId || '';
+    const awbValue = shipment?.awbCode || order.orderNumber || 'PENDING';
+    const paymentLabel = order.paymentStatus === 'cod' ? 'COD' : 'PREPAID';
 
-    // 1. Compact Header Bar (y = 8 .. 46)
-    doc.rect(PAD, PAD, INNER_W, 38).fillAndStroke('#111111', '#111111');
-    drawAstarBrandLogo(doc, PAD + 6, PAD + 6, 26, { borderColor: '#C6A46A' });
+    // 1. Clean White Header Box (y = 8 .. 46) — zero dark ink fill
+    doc.rect(PAD, PAD, INNER_W, 38).lineWidth(0.8).fillAndStroke('#FFFFFF', '#111111');
+    drawAstarBrandLogo(doc, PAD + 6, PAD + 6, 26, { borderColor: '#111111' });
     doc
       .font('Helvetica-Bold')
       .fontSize(9.5)
-      .fillColor('#FFFFFF')
-      .text('ASTAR PERFUMES', PAD + 37, PAD + 7, { width: 148, lineBreak: false });
-    doc
-      .font('Helvetica')
-      .fontSize(6.5)
-      .fillColor('#E8E3DA')
-      .text(
-        `${shipPartner} PARCEL SLIP${warehouseId ? ` • WH ${warehouseId}` : ''}`,
-        PAD + 37,
-        PAD + 19,
-        { width: 152, lineBreak: false }
-      );
+      .fillColor('#111111')
+      .text('ASTAR PERFUME', PAD + 37, PAD + 7, { width: 152, lineBreak: false });
     doc
       .font('Helvetica-Bold')
-      .fontSize(6.5)
-      .fillColor('#C6A46A')
-      .text(order.orderNumber, PAD + 37, PAD + 28, { width: 152, lineBreak: false });
+      .fontSize(6.3)
+      .fillColor('#222222')
+      .text(
+        `${shipPartner} • PARCEL SLIP${warehouseId ? ` (WH ${warehouseId})` : ''}`,
+        PAD + 37,
+        PAD + 18.5,
+        { width: 156, lineBreak: false, ellipsis: true }
+      );
+    doc
+      .font('Helvetica')
+      .fontSize(6.1)
+      .fillColor('#333333')
+      .text(`Order: ${order.orderNumber}  |  ${formatISTDateTime(order.placedAt || order.createdAt)}`, PAD + 37, PAD + 28, {
+        width: 156,
+        lineBreak: false
+      });
 
-    // Prepaid / Value Badge on Top Right
-    doc.roundedRect(PAD + INNER_W - 76, PAD + 7, 70, 24, 3).fillAndStroke('#FFFFFF', '#C6A46A');
+    // Clean Outlined Payment Badge on Top Right
+    doc.roundedRect(PAD + INNER_W - 76, PAD + 7, 70, 24, 3).lineWidth(0.9).fillAndStroke('#FFFFFF', '#111111');
     doc
       .font('Helvetica-Bold')
       .fontSize(7.5)
       .fillColor('#111111')
-      .text('PREPAID', PAD + INNER_W - 74, PAD + 10, { width: 66, align: 'center' });
+      .text(paymentLabel, PAD + INNER_W - 74, PAD + 10, { width: 66, align: 'center' });
     doc
       .font('Helvetica-Bold')
       .fontSize(7)
-      .fillColor('#333333')
+      .fillColor('#111111')
       .text(formatRs(order.totalAmount), PAD + INNER_W - 74, PAD + 20, { width: 66, align: 'center' });
 
-    // 2. Deliver To (Customer) Block (y = 46 .. 142)
+    // 2. Courier, Barcode & Parcel Spec Row (y = 46 .. 94)
     let y = PAD + 38;
-    const shipBoxH = 92;
-    doc.rect(PAD, y, INNER_W, shipBoxH).stroke('#111111');
-    const addr = order.shippingAddress || {};
-    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#555555').text('DELIVER TO:', PAD + 7, y + 5);
+    const metaH = 48;
+    doc.rect(PAD, y, 174, metaH).lineWidth(0.8).fillAndStroke('#FFFFFF', '#111111');
+    doc.rect(PAD + 174, y, INNER_W - 174, metaH).lineWidth(0.8).fillAndStroke('#FFFFFF', '#111111');
+
     doc
       .font('Helvetica-Bold')
-      .fontSize(9)
+      .fontSize(7.2)
       .fillColor('#111111')
-      .text(addr.fullName || 'Customer', PAD + 52, y + 4, { width: INNER_W - 60, ellipsis: true, lineBreak: false });
+      .text(`AWB: ${shipment?.awbCode || 'Pending AWB'}`, PAD + 6, y + 4.5, { width: 162, lineBreak: false, ellipsis: true });
+    drawVectorBarcode(doc, awbValue, PAD + 6, y + 15, 160, 19);
+    doc
+      .font('Helvetica')
+      .fontSize(6.4)
+      .fillColor('#222222')
+      .text(`Courier: ${shipment?.courierName || 'Auto Surface / Lowest Cost'}`, PAD + 6, y + 37.5, {
+        width: 162,
+        lineBreak: false,
+        ellipsis: true
+      });
+
+    const dim = shipment?.dimensionsCm || {};
+    doc.font('Helvetica-Bold').fontSize(6.2).fillColor('#444444').text('PARCEL SPEC', PAD + 180, y + 5, { width: 86 });
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(7.8)
+      .fillColor('#111111')
+      .text(`Wt: ${shipment?.weightKg || 0.4} kg`, PAD + 180, y + 15, { width: 86 });
+    doc
+      .font('Helvetica')
+      .fontSize(6.7)
+      .fillColor('#222222')
+      .text(`${dim.length || 14}x${dim.breadth || 10}x${dim.height || 18} cm`, PAD + 180, y + 26, { width: 86 });
+    doc
+      .font('Helvetica')
+      .fontSize(5.9)
+      .fillColor('#444444')
+      .text(formatISTDateTime(order.placedAt || order.createdAt), PAD + 180, y + 37, {
+        width: 86,
+        lineBreak: false,
+        ellipsis: true
+      });
+
+    // 3. Deliver To (Customer) Block (y = 94 .. 176)
+    y += metaH;
+    const shipBoxH = 80;
+    doc.rect(PAD, y, INNER_W, shipBoxH).lineWidth(0.8).fillAndStroke('#FFFFFF', '#111111');
+    const addr = order.shippingAddress || {};
+    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#444444').text('DELIVER TO:', PAD + 6, y + 5);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(9.5)
+      .fillColor('#111111')
+      .text(addr.fullName || 'Customer', PAD + 52, y + 4, { width: INNER_W - 58, ellipsis: true, lineBreak: false });
 
     const streetLine = [addr.line1, addr.line2, addr.landmark ? `Near ${addr.landmark}` : '']
       .filter(Boolean)
@@ -400,80 +471,44 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
     doc
       .font('Helvetica')
       .fontSize(7.2)
-      .fillColor('#222222')
-      .text(streetLine || '-', PAD + 7, y + 17, { width: INNER_W - 14, height: 34, ellipsis: true });
+      .fillColor('#111111')
+      .text(streetLine || '-', PAD + 6, y + 17, { width: INNER_W - 12, height: 28, ellipsis: true });
 
     doc
       .font('Helvetica-Bold')
-      .fontSize(8.5)
+      .fontSize(8.8)
       .fillColor('#111111')
       .text(
-        `${addr.city || ''}${addr.state ? `, ${addr.state}` : ''} - ${addr.pincode || ''}`,
-        PAD + 7,
-        y + 55,
-        { width: INNER_W - 14, lineBreak: false, ellipsis: true }
+        `${addr.city || ''}${addr.state ? `, ${addr.state}` : ''}  —  PIN: ${addr.pincode || ''}`,
+        PAD + 6,
+        y + 49,
+        { width: INNER_W - 12, lineBreak: false, ellipsis: true }
       );
 
     doc
       .font('Helvetica-Bold')
-      .fontSize(7.2)
+      .fontSize(7.4)
       .fillColor('#111111')
-      .text(`Ph: ${order.customerPhone || addr.phone || '-'}`, PAD + 7, y + 69, { width: 112, lineBreak: false })
+      .text(`Mobile: ${order.customerPhone || addr.phone || '-'}`, PAD + 6, y + 64, { width: 120, lineBreak: false })
       .font('Helvetica')
-      .fontSize(6.7)
-      .fillColor('#444444')
-      .text(order.customerEmail || '', PAD + 116, y + 69, { width: INNER_W - 123, align: 'right', ellipsis: true, lineBreak: false });
+      .fontSize(6.5)
+      .fillColor('#333333')
+      .text(order.customerEmail || '', PAD + 126, y + 64.5, { width: INNER_W - 132, align: 'right', ellipsis: true, lineBreak: false });
 
-    doc
-      .font('Helvetica')
-      .fontSize(6.3)
-      .fillColor('#666666')
-      .text(`Order Date: ${formatISTDateTime(order.placedAt || order.createdAt)}`, PAD + 7, y + 80, { width: INNER_W - 14 });
-
-    // 3. Courier / AWB / Weight & Box Dimensions Strip (y = 138 .. 176)
+    // 4. Clean White Packing Checklist Table (zero dark fills)
     y += shipBoxH;
-    const metaH = 38;
-    doc.rect(PAD, y, 166, metaH).fillAndStroke('#F8F6F1', '#111111');
-    doc.rect(PAD + 166, y, INNER_W - 166, metaH).fillAndStroke('#FFFFFF', '#111111');
-
-    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#555555').text('COURIER & AWB:', PAD + 7, y + 5);
-    doc
-      .font('Helvetica-Bold')
-      .fontSize(8)
-      .fillColor('#111111')
-      .text(shipment?.courierName || 'Auto Lowest Cost', PAD + 7, y + 14, { width: 152, lineBreak: false, ellipsis: true });
-    doc
-      .font('Helvetica-Bold')
-      .fontSize(7.5)
-      .fillColor('#111111')
-      .text(`AWB: ${shipment?.awbCode || 'Pending AWB'}`, PAD + 7, y + 25, { width: 152, lineBreak: false, ellipsis: true });
-
-    const dim = shipment?.dimensionsCm || {};
-    doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#555555').text('PARCEL SPEC:', PAD + 172, y + 5);
-    doc
-      .font('Helvetica-Bold')
-      .fontSize(8)
-      .fillColor('#111111')
-      .text(`Wt: ${shipment?.weightKg || 0.4} kg`, PAD + 172, y + 14, { width: 92 });
-    doc
-      .font('Helvetica')
-      .fontSize(7)
-      .fillColor('#222222')
-      .text(`${dim.length || 14}x${dim.breadth || 10}x${dim.height || 18} cm`, PAD + 172, y + 25, { width: 92 });
-
-    // 4. Compact SKU & Packing Checklist Table (y = 176 .. 354)
-    y += metaH;
     const drawTableHeader = (topY) => {
-      doc.rect(PAD, topY, INNER_W, 15).fill('#111111');
-      doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#FFFFFF');
-      doc.text('SKU', PAD + 6, topY + 4, { width: 64 });
-      doc.text('PRODUCT / SIZE', PAD + 72, topY + 4, { width: 162 });
-      doc.text('QTY', PAD + 236, topY + 4, { width: 28, align: 'right' });
+      doc.rect(PAD, topY, INNER_W, 15).lineWidth(0.8).fillAndStroke('#FFFFFF', '#111111');
+      doc.font('Helvetica-Bold').fontSize(6.5).fillColor('#111111');
+      doc.text('PACK', PAD + 5, topY + 4.5, { width: 20 });
+      doc.text('SKU', PAD + 26, topY + 4.5, { width: 52 });
+      doc.text('PERFUME / SIZE', PAD + 80, topY + 4.5, { width: 154 });
+      doc.text('QTY', PAD + 236, topY + 4.5, { width: 28, align: 'right' });
       return topY + 15;
     };
 
     y = drawTableHeader(y);
-    const FOOTER_H = 66;
+    const FOOTER_H = 58;
     const MAX_TABLE_BOTTOM = LABEL_H - PAD - FOOTER_H;
     let totalUnits = 0;
 
@@ -491,19 +526,19 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
         y = drawTableHeader(PAD + 20);
       }
 
-      doc.rect(PAD, y, INNER_W, 18).fillAndStroke(i % 2 === 0 ? '#FFFFFF' : '#FAF9F6', '#DDD6CA');
-      doc.rect(PAD + 5, y + 5, 7, 7).lineWidth(0.7).stroke('#111111');
+      doc.rect(PAD, y, INNER_W, 18).lineWidth(0.5).fillAndStroke('#FFFFFF', '#CCCCCC');
+      doc.rect(PAD + 7, y + 5.5, 7, 7).lineWidth(0.7).stroke('#111111');
       doc
         .font('Helvetica')
-        .fontSize(6.2)
-        .fillColor('#333333')
-        .text(item.sku || '-', PAD + 15, y + 5.5, { width: 54, lineBreak: false, ellipsis: true });
+        .fontSize(6.1)
+        .fillColor('#222222')
+        .text(item.sku || '-', PAD + 26, y + 5.5, { width: 52, lineBreak: false, ellipsis: true });
       doc
         .font('Helvetica-Bold')
         .fontSize(7)
         .fillColor('#111111')
-        .text(`${item.productName || ''} (${item.sizeLabel || '-'})`, PAD + 72, y + 5, {
-          width: 164,
+        .text(`${item.productName || ''} (${item.sizeLabel || '-'})`, PAD + 80, y + 5, {
+          width: 154,
           lineBreak: false,
           ellipsis: true
         });
@@ -515,41 +550,41 @@ export async function buildOrderPackingSlipPdfBuffer(order, orderItems = [], shi
       y += 18;
     }
 
-    // 5. Compact Return Address & Fragile Footer Box (Bottom of sticker)
+    // 5. Clean White Return Address & Fragile Footer Box
     const footerY = LABEL_H - PAD - FOOTER_H;
-    doc.rect(PAD, footerY, INNER_W, 20).fillAndStroke('#F8F6F1', '#111111');
+    doc.rect(PAD, footerY, INNER_W, 16).lineWidth(0.8).fillAndStroke('#FFFFFF', '#111111');
     doc
       .font('Helvetica-Bold')
-      .fontSize(7.2)
+      .fontSize(7)
       .fillColor('#111111')
-      .text(`TOTAL UNITS: ${totalUnits}`, PAD + 7, footerY + 6, { width: 88 });
+      .text(`TOTAL UNITS: ${totalUnits}`, PAD + 6, footerY + 4.5, { width: 92 });
     doc
       .font('Helvetica-Bold')
       .fontSize(6.5)
-      .fillColor('#8A6A34')
-      .text('FRAGILE • GLASS BOTTLE', PAD + 95, footerY + 6.5, { width: 170, align: 'right' });
+      .fillColor('#111111')
+      .text('HANDLE WITH CARE • FRAGILE GLASS', PAD + 98, footerY + 4.5, { width: 168, align: 'right' });
 
-    const returnY = footerY + 20;
-    doc.rect(PAD, returnY, INNER_W, 46).stroke('#111111');
+    const returnY = footerY + 16;
+    doc.rect(PAD, returnY, INNER_W, 42).lineWidth(0.8).fillAndStroke('#FFFFFF', '#111111');
     const storeName = taxSetting.legalName || 'Astar Perfumes';
     const storeAddr =
       taxSetting.registeredAddress || 'Surat, Gujarat - 395006, India';
     const storePhone = taxSetting.supportPhone || '8200198926';
     doc
       .font('Helvetica-Bold')
-      .fontSize(6.3)
-      .fillColor('#555555')
-      .text('IF UNDELIVERED, RETURN TO:', PAD + 7, returnY + 5);
+      .fontSize(6.1)
+      .fillColor('#444444')
+      .text('SHIPPED BY / IF UNDELIVERED, RETURN TO:', PAD + 6, returnY + 4.5);
     doc
       .font('Helvetica-Bold')
       .fontSize(7.2)
       .fillColor('#111111')
-      .text(`${storeName}  •  Ph: ${storePhone}`, PAD + 7, returnY + 14, { width: INNER_W - 14, lineBreak: false, ellipsis: true });
+      .text(`${storeName}  |  Ph: ${storePhone}`, PAD + 6, returnY + 13.5, { width: INNER_W - 12, lineBreak: false, ellipsis: true });
     doc
       .font('Helvetica')
-      .fontSize(6.5)
-      .fillColor('#333333')
-      .text(storeAddr, PAD + 7, returnY + 24, { width: INNER_W - 14, height: 18, ellipsis: true });
+      .fontSize(6.4)
+      .fillColor('#222222')
+      .text(storeAddr, PAD + 6, returnY + 23.5, { width: INNER_W - 12, height: 16, ellipsis: true });
 
     doc.end();
   });

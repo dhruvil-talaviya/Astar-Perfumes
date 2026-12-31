@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, BarChart3, IndianRupee, Package, ShoppingCart, Truck } from 'lucide-react';
+import { AlertTriangle, BarChart3, ChevronRight, IndianRupee, Package, ShoppingCart, Truck } from 'lucide-react';
 import { adminFetch } from '@/lib/adminApi';
 import { formatINR, formatISTDate } from '@/lib/format';
 import { useClientPagination } from '@/hooks/useClientPagination';
@@ -207,7 +207,9 @@ export default function AdminDashboardPage() {
           <div className="bg-white border border-[#E9DFD0] rounded-2xl p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-2xl font-semibold">Recent Orders</h2>
-              <Link href="/astar-portal/orders" className="text-xs underline">View All</Link>
+              <Link href="/astar-portal/orders" className="group inline-flex items-center gap-0.5 text-xs font-medium text-[#111111] hover:text-[#8A6A34] transition-colors">
+                View All <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
             </div>
             {(summary?.recentOrders || []).length === 0 ? (
               <p className="text-xs text-[#6F675C]">No customer orders yet.</p>

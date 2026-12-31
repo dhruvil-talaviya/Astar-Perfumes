@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowRight, Award, Layers, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Award, ChevronRight, Layers, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import type { Brand } from '@/types';
 import type { WebsiteSettings } from '@/lib/websiteSettings';
 import { AmbientMistCanvas } from '@/components/ui/AmbientMistCanvas';
@@ -167,9 +167,10 @@ export function AboutShowcase({ site, brands }: AboutShowcaseProps) {
               </div>
               <Link
                 href="/brands"
-                className="font-label text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:text-[#9E7E49] underline"
+                className="group inline-flex items-center gap-1 font-label text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:text-[#8A6A34] transition-colors"
               >
                 Explore All Houses
+                <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">

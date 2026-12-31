@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ArrowUpRight, CheckCircle2, Star } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ChevronRight, Star } from 'lucide-react';
 import type { Brand, Product } from '@/types';
 import { ProductCard } from '@/components/ProductCard';
 import { HeroCarousel } from '@/components/HeroCarousel';
@@ -328,8 +328,8 @@ export function HomeClient({
                   {cat.title}
                 </h3>
                 <p className="text-[11px] sm:text-xs text-[#5E5E5E] mt-0.5 sm:mt-1 line-clamp-2">{cat.sub}</p>
-                <span className="inline-block font-label text-[9px] sm:text-[10px] uppercase tracking-[0.18em] font-medium text-[#111111] mt-2 sm:mt-4">
-                  Shop Now
+                <span className="inline-flex items-center gap-1 font-label text-[9px] sm:text-[10px] uppercase tracking-[0.18em] font-medium text-[#111111] group-hover:text-[#8A6A34] mt-2 sm:mt-4 transition-colors">
+                  Shop Now <ChevronRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </span>
               </div>
             </Link>
@@ -341,8 +341,12 @@ export function HomeClient({
           <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.22em] text-[#666666] font-medium">
             Featured Perfume Brands
           </p>
-          <Link href="/brands" className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:text-[#8A6A34] underline shrink-0">
+          <Link
+            href="/brands"
+            className="group inline-flex items-center gap-1 font-label text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#111111] hover:text-[#8A6A34] transition-colors shrink-0"
+          >
             View All Brands
+            <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-5">
@@ -385,9 +389,10 @@ export function HomeClient({
             </div>
             <Link
               href="/best-sellers"
-              className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#111111] hover:text-[#C6A46A] underline"
+              className="group inline-flex items-center gap-1 font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#111111] hover:text-[#8A6A34] transition-colors w-fit"
             >
               View All Best Sellers
+              <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
@@ -429,9 +434,10 @@ export function HomeClient({
           </div>
           <Link
             href="/new-arrivals"
-            className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#111111] hover:text-[#C6A46A] underline"
+            className="group inline-flex items-center gap-1 font-label text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#111111] hover:text-[#8A6A34] transition-colors w-fit"
           >
             View All New Arrivals
+            <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </Link>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6">
