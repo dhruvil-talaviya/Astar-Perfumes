@@ -116,7 +116,7 @@ export default function CartPage() {
               <div className="flex items-start sm:items-center gap-3 sm:gap-4 w-full sm:w-auto min-w-0">
                 <Link href={`/product/${item.product.slug}`} className="w-20 h-24 rounded-xl overflow-hidden bg-[#F5F0E8] shrink-0">
                   <img
-                    src={getHdImageUrl(item.variant.images?.[0]?.url || item.product.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
+                    src={getHdImageUrl(item.product.images?.[0]?.url || item.variant.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
                     alt={item.product.name}
                     width={160}
                     height={192}

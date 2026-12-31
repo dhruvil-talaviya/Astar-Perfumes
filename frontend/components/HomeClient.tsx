@@ -227,6 +227,45 @@ export function HomeClient({
       : [...formattedReal, ...TESTIMONIALS.slice(0, Math.max(0, 5 - formattedReal.length))];
   }, [liveReviews]);
 
+  const featuredCollectionCards = useMemo(() => {
+    const poolMap = new Map<string, Product>();
+    for (const p of [...liveBestSellers, ...liveNewArrivals]) {
+      if (p?._id && !poolMap.has(p._id)) poolMap.set(p._id, p);
+    }
+    const pool = [...poolMap.values()].filter((p) => {
+      const url = p.images?.[0]?.url || '';
+      return Boolean(url) && !url.startsWith('/images/perfumes/');
+    });
+    const used = new Set<string>();
+    const pickImage = (matchRegex: RegExp, fallbackImg: string) => {
+      const preferred = pool.find((p) => !used.has(p._id) && matchRegex.test(`${p.slug} ${p.name}`));
+      const any = preferred || pool.find((p) => !used.has(p._id)) || pool[0];
+      if (any?._id) used.add(any._id);
+      return getHdImageUrl(any?.images?.[0]?.url, fallbackImg);
+    };
+
+    return [
+      {
+        title: "Men's Perfumes",
+        sub: 'Cedarwood, leather & aged oud',
+        href: '/men',
+        img: pickImage(/dubai|al-oud|oud/i, '/brand/hero-mobile-2.jpg')
+      },
+      {
+        title: "Women's Perfumes",
+        sub: 'Fresh rose, soft iris & musk',
+        href: '/women',
+        img: pickImage(/royal-purple|rose|iris/i, '/brand/hero-mobile-3.jpg')
+      },
+      {
+        title: 'Unisex Editions',
+        sub: 'Saffron, amber & crisp bergamot',
+        href: '/unisex',
+        img: pickImage(/ad-special|arabic|cool-mind/i, '/brand/hero-mobile-1.jpg')
+      }
+    ];
+  }, [liveBestSellers, liveNewArrivals]);
+
   const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newsletterEmail.trim()) return;
@@ -297,29 +336,10 @@ export function HomeClient({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-6 mb-8 sm:mb-14">
-          {[
-            {
-              title: "Men's Perfumes",
-              sub: 'Cedarwood, leather & aged oud',
-              href: '/men',
-              img: '/images/perfumes/dada-noir.svg'
-            },
-            {
-              title: "Women's Perfumes",
-              sub: 'Fresh rose, soft iris & musk',
-              href: '/women',
-              img: '/images/perfumes/rose-dor.svg'
-            },
-            {
-              title: 'Unisex Editions',
-              sub: 'Saffron, amber & crisp bergamot',
-              href: '/unisex',
-              img: '/images/perfumes/dada-saffron.svg'
-            }
-          ].map((cat) => (
+          {featuredCollectionCards.map((cat) => (
             <Link key={cat.href} href={cat.href} className="luxury-card rounded-2xl p-3.5 sm:p-5 flex items-center gap-4 sm:gap-5 group">
-              <div className="w-16 h-20 sm:w-24 sm:h-28 rounded-xl bg-[#F8F6F1] p-1.5 sm:p-2 shrink-0 overflow-hidden">
-                <img src={cat.img} alt={cat.title} width={96} height={112} decoding="async" className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
+              <div className="w-16 h-20 sm:w-24 sm:h-28 rounded-xl bg-[#F8F6F1] overflow-hidden shrink-0">
+                <img src={cat.img} alt={cat.title} width={96} height={112} decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
               </div>
               <div className="min-w-0">
                 <h3 className="font-display text-lg sm:text-2xl font-medium text-[#111111] group-hover:text-[#9E7E49] transition-colors">
