@@ -210,28 +210,158 @@ export const getShipmozoStatusAdmin = asyncHandler(async (_req, res) => {
 });
 
 export const listShipmentsAdmin = asyncHandler(async (req, res) => {
-  const { hasPagination, page, limit, skip } = parsePaginationParams(req.query, 20, 100);
+  const {
+    status = '',
+    provider = '',
+    courier = '',
+    search = '',
+    fromDate = '',
+    toDate = '',
+    pickupPending = ''
+  } = req.query;
+
+  const baseFilter = {};
+  if (provider) {
+    baseFilter.provider = String(provider).trim().toLowerCase();
+  }
+  if (courier) {
+    const cleanCourier = String(courier).trim();
+    if (cleanCourier === '__pending__') {
+      baseFilter.courierName = { $in: ['', null] };
+    } else {
+      baseFilter.courierName = new RegExp(cleanCourier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    }
+  }
+  if (fromDate || toDate) {
+    baseFilter.createdAt = {};
+    if (fromDate) {
+      baseFilter.createdAt.$gte = new Date(`${fromDate}T00:00:00.000+05:30`);
+    }
+    if (toDate) {
+      baseFilter.createdAt.$lte = new Date(`${toDate}T23:59:59.999+05:30`);
+    }
+  }
+  if (pickupPending === 'true') {
+    baseFilter.isCancelled = { $ne: true };
+    baseFilter.pickupScheduledDate = null;
+    baseFilter.$and = [
+      ...(baseFilter.$and || []),
+      {
+        $or: [
+          { awbCode: { $ne: '' } },
+          { ilogisticsRefNo: { $ne: '' } },
+          { shipmozoOrderId: { $ne: '' } }
+        ]
+      }
+    ];
+  }
+  if (search && String(search).trim()) {
+    const regex = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const matchingOrders = await Order.find({
+      $or: [
+        { orderNumber: regex },
+        { customerEmail: regex },
+        { customerPhone: regex },
+        { 'shippingAddress.fullName': regex },
+        { 'shippingAddress.city': regex },
+        { 'shippingAddress.pincode': regex }
+      ]
+    }).distinct('_id');
+
+    baseFilter.$and = [
+      ...(baseFilter.$and || []),
+      {
+        $or: [
+          { orderNumber: regex },
+          { awbCode: regex },
+          { ilogisticsRefNo: regex },
+          { shipmozoOrderId: regex },
+          { shiprocketOrderId: regex },
+          { courierName: regex },
+          ...(matchingOrders.length ? [{ order: { $in: matchingOrders } }] : [])
+        ]
+      }
+    ];
+  }
+
+  const filter = { ...baseFilter };
+  if (status) {
+    const s = String(status).trim();
+    if (/^cancel/i.test(s)) {
+      filter.$and = [
+        ...(filter.$and || []),
+        { $or: [{ isCancelled: true }, { currentStatus: /cancel/i }] }
+      ];
+    } else if (/^rto$/i.test(s)) {
+      filter.currentStatus = /rto|return/i;
+    } else {
+      filter.currentStatus = new RegExp(`^${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+    }
+  }
+
+  const [statusAgg, courierNames, cancelledCount, pickupPendingCount] = await Promise.all([
+    Shipment.aggregate([
+      { $match: baseFilter },
+      { $group: { _id: '$currentStatus', count: { $sum: 1 } } }
+    ]),
+    Shipment.distinct('courierName', { courierName: { $nin: ['', null] } }),
+    Shipment.countDocuments({
+      ...baseFilter,
+      $or: [{ isCancelled: true }, { currentStatus: /cancel/i }]
+    }),
+    Shipment.countDocuments({
+      ...baseFilter,
+      isCancelled: { $ne: true },
+      pickupScheduledDate: null,
+      $or: [
+        { awbCode: { $ne: '' } },
+        { ilogisticsRefNo: { $ne: '' } },
+        { shipmozoOrderId: { $ne: '' } }
+      ]
+    })
+  ]);
+
+  const statusCounts = {};
+  let totalAll = 0;
+  for (const row of statusAgg) {
+    if (row._id) statusCounts[row._id] = row.count;
+    totalAll += row.count;
+  }
+  statusCounts.Cancelled = cancelledCount;
+
+  const metaPayload = {
+    statusCounts,
+    totalAll,
+    pickupPendingCount,
+    couriers: courierNames.filter(Boolean).sort((a, b) => a.localeCompare(b))
+  };
+
+  const { hasPagination, page, limit, skip } = parsePaginationParams(req.query, 10, 100);
   if (hasPagination) {
     const [shipments, total] = await Promise.all([
-      Shipment.find()
+      Shipment.find(filter)
         .populate('order', 'orderNumber orderStatus paymentStatus totalAmount shippingAddress customerEmail customerPhone')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
-      Shipment.countDocuments()
+      Shipment.countDocuments(filter)
     ]);
     return res.json({
       success: true,
-      data: { items: shipments, pagination: buildPaginationMeta(page, limit, total) }
+      data: {
+        items: shipments,
+        pagination: buildPaginationMeta(page, limit, total),
+        ...metaPayload
+      }
     });
   }
-  const shipments = await Shipment.find()
+  const shipments = await Shipment.find(filter)
     .populate('order', 'orderNumber orderStatus paymentStatus totalAmount shippingAddress customerEmail customerPhone')
     .sort({ createdAt: -1 })
     .limit(150)
     .lean();
-  res.json({ success: true, data: shipments });
+  res.json({ success: true, data: shipments, ...metaPayload });
 });
 
 export const shipOrderNow = asyncHandler(async (req, res) => {
