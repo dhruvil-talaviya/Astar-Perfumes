@@ -329,8 +329,10 @@ export const listProducts = asyncHandler(async (req, res) => {
   }
 
   if (gender) {
-    const genders = String(gender).split(',').map((g) => g.trim().toLowerCase());
-    filter.gender = { $in: genders };
+    const requested = String(gender).split(',').map((g) => g.trim().toLowerCase()).filter(Boolean);
+    const expanded = new Set(requested);
+    if (expanded.has('men') || expanded.has('women')) expanded.add('unisex');
+    filter.gender = { $in: [...expanded] };
   }
 
   if (fragranceFamily) {

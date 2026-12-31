@@ -187,7 +187,22 @@ export function StoreProvider({
     refreshAuth().then(() => refreshCart());
     try {
       const savedRecent = localStorage.getItem('astar_recently_viewed');
-      if (savedRecent) setRecentlyViewed(JSON.parse(savedRecent));
+      if (savedRecent) {
+        const parsed = JSON.parse(savedRecent);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setRecentlyViewed(parsed);
+          apiFetch<{ data?: { items?: Product[] } }>('/products?limit=60')
+            .then((res) => {
+              const liveIds = new Set((res.data?.items || []).map((p) => p._id));
+              const filtered = parsed.filter((p: Product) => liveIds.has(p._id));
+              if (filtered.length !== parsed.length) {
+                setRecentlyViewed(filtered);
+                localStorage.setItem('astar_recently_viewed', JSON.stringify(filtered));
+              }
+            })
+            .catch(() => {});
+        }
+      }
     } catch {
       // ignore storage errors
     }

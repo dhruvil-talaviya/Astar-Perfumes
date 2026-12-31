@@ -12,6 +12,7 @@ import {
   EmailJob,
   EmailQuota,
   Expense,
+  Inventory,
   Notification,
   Order,
   OrderItem,
@@ -24,9 +25,22 @@ import {
   Shipment,
   StockMovement,
   Supplier,
-  User
+  User,
+  Wishlist
 } from '../models/index.js';
 import { ensureInventoryForVariant, syncProductPriceRange } from '../services/inventoryService.js';
+
+const DEMO_PRODUCT_SLUGS = [
+  'al-haramain-royal-oud-sultan',
+  'vento-milano-bergamotto-sole',
+  'maison-lumiere-rose-dor',
+  'dada-noir-reserve-edp',
+  'dada-aqua-blanc-edp',
+  'dada-velvet-saffron-extrait',
+  'maison-lumiere-iris-velours'
+];
+
+const DEMO_BRAND_SLUGS = ['maison-lumiere', 'vento-milano', 'al-haramain-oud'];
 
 export const DADA_PRODUCTS = [
   {
@@ -158,6 +172,11 @@ export const DADA_PRODUCTS = [
 ];
 
 export async function clearMockHistory() {
+  const demoProducts = await Product.find({ slug: { $in: DEMO_PRODUCT_SLUGS } }).distinct('_id');
+  const demoVariants = demoProducts.length
+    ? await ProductVariant.find({ product: { $in: demoProducts } }).distinct('_id')
+    : [];
+
   await Promise.all([
     Order.deleteMany({}),
     OrderItem.deleteMany({}),
@@ -176,9 +195,13 @@ export async function clearMockHistory() {
     AuditLog.deleteMany({}),
     Customer.deleteMany({}),
     Cart.updateMany({}, { $set: { items: [], couponCode: '' } }),
+    Wishlist.updateMany({}, { $set: { products: [] } }),
     Coupon.updateMany({}, { $set: { usedCount: 0, redeemedBy: [] } }),
     User.deleteMany({ email: 'customer@astarperfumes.com' }),
     Supplier.deleteMany({ companyName: { $ne: 'Dada Perfumes' } }),
+    ...(demoVariants.length ? [Inventory.deleteMany({ variant: { $in: demoVariants } }), ProductVariant.deleteMany({ _id: { $in: demoVariants } })] : []),
+    ...(demoProducts.length ? [Product.deleteMany({ _id: { $in: demoProducts } })] : []),
+    Brand.deleteMany({ slug: { $in: DEMO_BRAND_SLUGS } }),
     Product.updateMany({}, { $set: { totalSold: 0, reviewCount: 0, averageRating: 0 } })
   ]);
 }
