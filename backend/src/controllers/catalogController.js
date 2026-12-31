@@ -492,10 +492,10 @@ export const listProducts = asyncHandler(async (req, res) => {
       isActive: v.isActive,
       ...(isAdmin
         ? {
-            purchasePrice: v.purchasePrice,
-            lowStockThreshold: v.lowStockThreshold,
-            ...computeVariantProfit(v)
-          }
+          purchasePrice: v.purchasePrice,
+          lowStockThreshold: v.lowStockThreshold,
+          ...computeVariantProfit(v)
+        }
         : {})
     };
     variantsByProduct.get(key).push(publicVariant);
@@ -676,10 +676,10 @@ export const getProductBySlug = asyncHandler(async (req, res) => {
     isActive: v.isActive,
     ...(isAdmin
       ? {
-          purchasePrice: v.purchasePrice,
-          lowStockThreshold: v.lowStockThreshold,
-          ...computeVariantProfit(v)
-        }
+        purchasePrice: v.purchasePrice,
+        lowStockThreshold: v.lowStockThreshold,
+        ...computeVariantProfit(v)
+      }
       : {})
   }));
 
