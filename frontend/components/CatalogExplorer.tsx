@@ -15,6 +15,17 @@ interface CatalogExplorerProps {
   presetBestSeller?: boolean;
   presetNewArrival?: boolean;
   presetBrandSlug?: string;
+  initialFragranceFamily?: string;
+  initialBrand?: string;
+  initialGender?: string;
+  initialSize?: string;
+  initialSort?: string;
+  initialMinPrice?: string;
+  initialMaxPrice?: string;
+  initialInStock?: boolean;
+  initialDiscountOnly?: boolean;
+  initialNewArrivalsOnly?: boolean;
+  syncUrl?: boolean;
   initialSearch?: string;
   initialProducts?: Product[];
   initialBrands?: Brand[];
@@ -23,7 +34,7 @@ interface CatalogExplorerProps {
 }
 
 const SIZES = ['30ml', '50ml', '60ml', '100ml', '200ml'];
-const FAMILIES = ['Woody', 'Floral', 'Oriental', 'Aquatic', 'Citrus', 'Oud', 'Gourmand', 'Spicy', 'Amber'];
+const FAMILIES = ['Woody', 'Floral', 'Oriental', 'Oud', 'Citrus', 'Aquatic', 'Amber', 'Spicy', 'Gourmand'];
 
 export function CatalogExplorer({
   title,
@@ -32,6 +43,17 @@ export function CatalogExplorer({
   presetBestSeller,
   presetNewArrival,
   presetBrandSlug,
+  initialFragranceFamily = '',
+  initialBrand = '',
+  initialGender = '',
+  initialSize = '',
+  initialSort = 'popular',
+  initialMinPrice = '',
+  initialMaxPrice = '',
+  initialInStock = false,
+  initialDiscountOnly = false,
+  initialNewArrivalsOnly = false,
+  syncUrl = false,
   initialSearch = '',
   initialProducts,
   initialBrands,
@@ -40,25 +62,40 @@ export function CatalogExplorer({
 }: CatalogExplorerProps) {
   const { recentlyViewed } = useStore();
   const hasHydratedData = Array.isArray(initialProducts) && initialProducts.length > 0;
-  const skipInitialFetch = useRef(hasHydratedData);
+  const initialQuerySignature = JSON.stringify({
+    brand: presetBrandSlug || initialBrand || '',
+    gender: presetGender || initialGender || '',
+    family: initialFragranceFamily || '',
+    size: initialSize || '',
+    minPrice: initialMinPrice || '',
+    maxPrice: initialMaxPrice || '',
+    inStock: Boolean(initialInStock),
+    discountOnly: Boolean(initialDiscountOnly),
+    newArrivalsOnly: Boolean(presetNewArrival || initialNewArrivalsOnly),
+    search: initialSearch || '',
+    sort: initialSort || 'popular',
+    page: 1
+  });
+  const skipSignatureRef = useRef<string | null>(hasHydratedData ? initialQuerySignature : null);
+
   const [products, setProducts] = useState<Product[]>(initialProducts || []);
   const [brands, setBrands] = useState<Brand[]>(initialBrands || []);
   const [loading, setLoading] = useState(!hasHydratedData);
   const [loadError, setLoadError] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const [selectedBrand, setSelectedBrand] = useState(presetBrandSlug || '');
-  const [selectedGender, setSelectedGender] = useState(presetGender || '');
-  const [selectedFamily, setSelectedFamily] = useState('');
-  const [selectedSize, setSelectedSize] = useState('');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [debouncedMinPrice, setDebouncedMinPrice] = useState('');
-  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState('');
-  const [inStockOnly, setInStockOnly] = useState(false);
-  const [discountOnly, setDiscountOnly] = useState(false);
-  const [newArrivalsOnly, setNewArrivalsOnly] = useState(Boolean(presetNewArrival));
-  const [sort, setSort] = useState('popular');
+  const [selectedBrand, setSelectedBrand] = useState(presetBrandSlug || initialBrand || '');
+  const [selectedGender, setSelectedGender] = useState(presetGender || initialGender || '');
+  const [selectedFamily, setSelectedFamily] = useState(initialFragranceFamily || '');
+  const [selectedSize, setSelectedSize] = useState(initialSize || '');
+  const [minPrice, setMinPrice] = useState(initialMinPrice || '');
+  const [maxPrice, setMaxPrice] = useState(initialMaxPrice || '');
+  const [debouncedMinPrice, setDebouncedMinPrice] = useState(initialMinPrice || '');
+  const [debouncedMaxPrice, setDebouncedMaxPrice] = useState(initialMaxPrice || '');
+  const [inStockOnly, setInStockOnly] = useState(Boolean(initialInStock));
+  const [discountOnly, setDiscountOnly] = useState(Boolean(initialDiscountOnly));
+  const [newArrivalsOnly, setNewArrivalsOnly] = useState(Boolean(presetNewArrival || initialNewArrivalsOnly));
+  const [sort, setSort] = useState(initialSort || 'popular');
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
@@ -69,6 +106,36 @@ export function CatalogExplorer({
     setSearch(initialSearch);
     setDebouncedSearch(initialSearch);
   }, [initialSearch]);
+
+  useEffect(() => {
+    setSelectedFamily(initialFragranceFamily || '');
+    if (!presetBrandSlug) setSelectedBrand(initialBrand || '');
+    if (!presetGender) setSelectedGender(initialGender || '');
+    setSelectedSize(initialSize || '');
+    setMinPrice(initialMinPrice || '');
+    setMaxPrice(initialMaxPrice || '');
+    setDebouncedMinPrice(initialMinPrice || '');
+    setDebouncedMaxPrice(initialMaxPrice || '');
+    setInStockOnly(Boolean(initialInStock));
+    setDiscountOnly(Boolean(initialDiscountOnly));
+    if (!presetNewArrival) setNewArrivalsOnly(Boolean(initialNewArrivalsOnly));
+    setSort(initialSort || 'popular');
+    setPage(1);
+  }, [
+    initialFragranceFamily,
+    initialBrand,
+    initialGender,
+    initialSize,
+    initialMinPrice,
+    initialMaxPrice,
+    initialInStock,
+    initialDiscountOnly,
+    initialNewArrivalsOnly,
+    initialSort,
+    presetBrandSlug,
+    presetGender,
+    presetNewArrival
+  ]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -137,12 +204,64 @@ export function CatalogExplorer({
   ]);
 
   useEffect(() => {
-    if (skipInitialFetch.current) {
-      skipInitialFetch.current = false;
+    const currentSignature = JSON.stringify({
+      brand: selectedBrand || '',
+      gender: selectedGender || '',
+      family: selectedFamily || '',
+      size: selectedSize || '',
+      minPrice: debouncedMinPrice || '',
+      maxPrice: debouncedMaxPrice || '',
+      inStock: Boolean(inStockOnly),
+      discountOnly: Boolean(discountOnly),
+      newArrivalsOnly: Boolean(presetNewArrival || newArrivalsOnly),
+      search: debouncedSearch || '',
+      sort: sort || 'popular',
+      page
+    });
+
+    if (syncUrl && typeof window !== 'undefined') {
+      const nextParams = new URLSearchParams();
+      if (selectedFamily) nextParams.set('fragranceFamily', selectedFamily);
+      if (selectedBrand && !presetBrandSlug) nextParams.set('brand', selectedBrand);
+      if (selectedGender && !presetGender) nextParams.set('gender', selectedGender);
+      if (selectedSize) nextParams.set('size', selectedSize);
+      if (debouncedMinPrice) nextParams.set('minPrice', debouncedMinPrice);
+      if (debouncedMaxPrice) nextParams.set('maxPrice', debouncedMaxPrice);
+      if (inStockOnly) nextParams.set('inStock', 'true');
+      if (discountOnly) nextParams.set('hasDiscount', 'true');
+      if (newArrivalsOnly && !presetNewArrival) nextParams.set('isNewArrival', 'true');
+      if (debouncedSearch.trim()) nextParams.set('search', debouncedSearch.trim());
+      if (sort && sort !== 'popular') nextParams.set('sort', sort);
+      const qs = nextParams.toString();
+      const targetUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState(null, '', targetUrl);
+    }
+
+    if (skipSignatureRef.current && skipSignatureRef.current === currentSignature) {
+      skipSignatureRef.current = null;
       return;
     }
+    skipSignatureRef.current = null;
     loadProducts();
-  }, [loadProducts]);
+  }, [
+    loadProducts,
+    selectedBrand,
+    selectedGender,
+    selectedFamily,
+    selectedSize,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    inStockOnly,
+    discountOnly,
+    presetNewArrival,
+    newArrivalsOnly,
+    debouncedSearch,
+    sort,
+    page,
+    syncUrl,
+    presetBrandSlug,
+    presetGender
+  ]);
 
   const resetFilters = () => {
     if (!presetBrandSlug) setSelectedBrand('');
@@ -239,23 +358,26 @@ export function CatalogExplorer({
       <div>
         <label className="block text-xs uppercase tracking-widest font-semibold mb-2">Fragrance Family</label>
         <div className="flex flex-wrap gap-1.5">
-          {FAMILIES.map((fam) => (
-            <button
-              key={fam}
-              type="button"
-              onClick={() => {
-                setSelectedFamily(selectedFamily === fam ? '' : fam);
-                setPage(1);
-              }}
-              className={`px-2.5 py-1 rounded-md text-xs border ${
-                selectedFamily === fam
-                  ? 'bg-[#C5A46D] text-[#171717] border-[#C5A46D] font-semibold'
-                  : 'bg-white border-[#E9DFD0]'
-              }`}
-            >
-              {fam}
-            </button>
-          ))}
+          {FAMILIES.map((fam) => {
+            const isSelected = selectedFamily.toLowerCase() === fam.toLowerCase();
+            return (
+              <button
+                key={fam}
+                type="button"
+                onClick={() => {
+                  setSelectedFamily(isSelected ? '' : fam);
+                  setPage(1);
+                }}
+                className={`px-2.5 py-1 rounded-md text-xs border transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#C5A46D] text-[#171717] border-[#C5A46D] font-semibold'
+                    : 'bg-white border-[#E9DFD0] hover:border-[#C5A46D]'
+                }`}
+              >
+                {fam}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -333,10 +455,20 @@ export function CatalogExplorer({
       <div className="border-b border-[#E9DFD0] pb-5 sm:pb-6 mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#8A6A34] font-semibold mb-1">ASTAR PERFUME • COLLECTION</p>
-          <h1 className="font-display text-xl sm:text-4xl lg:text-5xl font-normal text-[#111111]">{title}</h1>
-          {subtitle && <p className="text-[11px] sm:text-sm text-[#5E5E5E] mt-1 sm:mt-1.5">{subtitle}</p>}
-          {!presetNewArrival && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+          <h1 className="font-display text-xl sm:text-4xl lg:text-5xl font-normal text-[#111111]">
+            {syncUrl && selectedFamily ? `${selectedFamily} Fragrances` : title}
+          </h1>
+          {(syncUrl && selectedFamily
+            ? `Perfumes matching the ${selectedFamily} scent family and fragrance notes.`
+            : subtitle) && (
+            <p className="text-[11px] sm:text-sm text-[#5E5E5E] mt-1 sm:mt-1.5">
+              {syncUrl && selectedFamily
+                ? `Perfumes matching the ${selectedFamily} scent family and fragrance notes.`
+                : subtitle}
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {!presetNewArrival && (
               <button
                 type="button"
                 onClick={() => {
@@ -351,8 +483,20 @@ export function CatalogExplorer({
               >
                 New Arrivals
               </button>
-            </div>
-          )}
+            )}
+            {selectedFamily && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedFamily('');
+                  setPage(1);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-none border border-[#C6A46A] bg-[#C6A46A] text-[#111111] font-label text-[10px] uppercase tracking-[0.16em] font-semibold cursor-pointer"
+              >
+                Scent: {selectedFamily} <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 sm:gap-3 w-full md:w-auto">

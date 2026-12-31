@@ -287,6 +287,23 @@ export const deleteCategory = asyncHandler(async (req, res) => {
 });
 
 // --- PRODUCTS ---
+const FRAGRANCE_NOTE_MATCHERS = {
+  woody: /\b(wood|cedar|cedarwood|sandalwood|agarwood|vetiver|patchouli|oakmoss|cypress|pine|driftwood|rosewood|amberwood)\b/i,
+  floral: /\b(rose|iris|jasmine|peony|lavender|neroli|geranium|lily|orchid|violet|blossom|floral)\b/i,
+  oriental: /\b(saffron|frankincense|incense|cardamom|cinnamon|tonka|labdanum|myrrh|benzoin|balsam)\b/i,
+  oud: /\b(oud|agarwood)\b/i,
+  citrus: /\b(bergamot|grapefruit|mandarin|orange|lemon|lime|yuzu|neroli|citron)\b/i,
+  aquatic: /\b(sea salt|marine|ocean|aquatic|water|mint|driftwood|ozone|rain)\b/i,
+  amber: /\b(amber|ambergris|amberwood|resin|labdanum|vanilla|benzoin)\b/i,
+  spicy: /\b(pepper|saffron|cardamom|cinnamon|nutmeg|clove|ginger|spice)\b/i,
+  gourmand: /\b(vanilla|tonka|honey|caramel|cocoa|coffee|praline|almond)\b/i,
+  fresh: /\b(mint|bergamot|sea salt|tea|lavender|citrus|neroli|green)\b/i,
+  fougere: /\b(lavender|vetiver|oakmoss|geranium|coumarin|tonka)\b/i,
+  musk: /\b(musk|ambergris|cashmere)\b/i
+};
+
+const escapeRegex = (str) => String(str).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export const listProducts = asyncHandler(async (req, res) => {
   const {
     brand,
@@ -317,6 +334,7 @@ export const listProducts = asyncHandler(async (req, res) => {
     }
   }
   const filter = includeInactive === 'true' && isAdmin ? {} : { isActive: true };
+  const andConditions = [];
 
   if (brand) {
     const brandSlugs = String(brand).split(',').map((s) => s.trim());
@@ -337,9 +355,33 @@ export const listProducts = asyncHandler(async (req, res) => {
     filter.gender = { $in: [...expanded] };
   }
 
+  let requestedFamiliesLower = [];
   if (fragranceFamily) {
-    const families = String(fragranceFamily).split(',').map((f) => f.trim());
-    filter.fragranceFamily = { $in: families.map((f) => new RegExp(`^${f}$`, 'i')) };
+    const families = String(fragranceFamily).split(',').map((f) => f.trim()).filter(Boolean);
+    requestedFamiliesLower = families.map((f) => f.toLowerCase());
+    if (families.length) {
+      const familyClauses = [];
+      for (const fam of families) {
+        const exactRe = new RegExp(`^${escapeRegex(fam)}$`, 'i');
+        familyClauses.push({ fragranceFamily: exactRe });
+        const noteRe = FRAGRANCE_NOTE_MATCHERS[fam.toLowerCase()];
+        if (noteRe) {
+          familyClauses.push(
+            { topNotes: noteRe },
+            { heartNotes: noteRe },
+            { baseNotes: noteRe }
+          );
+        } else {
+          const fallbackNoteRe = new RegExp(escapeRegex(fam), 'i');
+          familyClauses.push(
+            { topNotes: fallbackNoteRe },
+            { heartNotes: fallbackNoteRe },
+            { baseNotes: fallbackNoteRe }
+          );
+        }
+      }
+      andConditions.push({ $or: familyClauses });
+    }
   }
 
   if (isBestSeller === 'true') filter.isBestSeller = true;
@@ -347,17 +389,25 @@ export const listProducts = asyncHandler(async (req, res) => {
   if (isFeatured === 'true') filter.isFeatured = true;
 
   if (search) {
-    const regex = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const regex = new RegExp(escapeRegex(search), 'i');
     const matchingBrands = await Brand.find({ name: regex }).select('_id');
-    filter.$or = [
-      { name: regex },
-      { shortDescription: regex },
-      { topNotes: regex },
-      { heartNotes: regex },
-      { baseNotes: regex },
-      { fragranceFamily: regex },
-      ...(matchingBrands.length ? [{ brand: { $in: matchingBrands.map((b) => b._id) } }] : [])
-    ];
+    andConditions.push({
+      $or: [
+        { name: regex },
+        { shortDescription: regex },
+        { topNotes: regex },
+        { heartNotes: regex },
+        { baseNotes: regex },
+        { fragranceFamily: regex },
+        ...(matchingBrands.length ? [{ brand: { $in: matchingBrands.map((b) => b._id) } }] : [])
+      ]
+    });
+  }
+
+  if (andConditions.length === 1) {
+    filter.$or = andConditions[0].$or;
+  } else if (andConditions.length > 1) {
+    filter.$and = andConditions;
   }
 
   // Variant-level filtering (size, price range, availability, discount)
@@ -455,6 +505,14 @@ export const listProducts = asyncHandler(async (req, res) => {
     ...p,
     variants: variantsByProduct.get(String(p._id)) || []
   }));
+
+  if (requestedFamiliesLower.length > 0 && sort === 'popular') {
+    items.sort((a, b) => {
+      const aExact = requestedFamiliesLower.includes(String(a.fragranceFamily || '').toLowerCase()) ? 0 : 1;
+      const bExact = requestedFamiliesLower.includes(String(b.fragranceFamily || '').toLowerCase()) ? 0 : 1;
+      return aExact - bExact;
+    });
+  }
 
   const payload = {
     success: true,

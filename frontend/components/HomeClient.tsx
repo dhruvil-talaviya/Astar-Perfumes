@@ -38,42 +38,42 @@ const FRAGRANCE_DISCOVERY = [
   {
     code: '01',
     family: 'Woody',
-    notes: ['Bergamot', 'Cedarwood', 'Vetiver'],
+    notes: ['Sandalwood', 'Cedarwood', 'Vetiver'],
     mood: 'Warm, balanced & versatile',
     glow: 'from-[#8B6A3E]/15 via-transparent to-transparent'
   },
   {
     code: '02',
     family: 'Floral',
-    notes: ['Rose', 'Iris', 'Peony'],
+    notes: ['Turkish Rose', 'Purple Iris', 'Neroli'],
     mood: 'Soft, fresh & graceful',
     glow: 'from-[#D4939A]/20 via-transparent to-transparent'
   },
   {
     code: '03',
     family: 'Oriental',
-    notes: ['Saffron', 'Amber', 'Sandalwood'],
+    notes: ['Saffron', 'Cardamom', 'Frankincense'],
     mood: 'Rich, warm & memorable',
     glow: 'from-[#C67B3C]/18 via-transparent to-transparent'
   },
   {
     code: '04',
     family: 'Oud',
-    notes: ['Aged Oud', 'Resin', 'Amber'],
+    notes: ['Royal Oud', 'Aged Agarwood', 'Dark Oud'],
     mood: 'Deep, smoky & lasting',
     glow: 'from-[#C6A46A]/22 via-transparent to-transparent'
   },
   {
     code: '05',
     family: 'Citrus',
-    notes: ['Bergamot', 'Blood Orange', 'Neroli'],
+    notes: ['Sicilian Bergamot', 'Grapefruit', 'Mandarin'],
     mood: 'Crisp, bright & uplifting',
     glow: 'from-[#E2A93B]/20 via-transparent to-transparent'
   },
   {
     code: '06',
     family: 'Aquatic',
-    notes: ['Sea Salt', 'White Tea', 'Driftwood'],
+    notes: ['Sea Salt', 'Crisp Mint', 'Driftwood'],
     mood: 'Clean, airy & modern',
     glow: 'from-[#5D8FA8]/18 via-transparent to-transparent'
   }
@@ -394,7 +394,7 @@ export function HomeClient({
             {liveBestSellers.length > 0
               ? liveBestSellers.map((p) => <ProductCard key={p._id} product={p} />)
               : loadingCatalogFallback
-              ? [0, 1, 2, 3].map((idx) => (
+                ? [0, 1, 2, 3].map((idx) => (
                   <div
                     key={idx}
                     className="rounded-2xl border border-[#E8E3DA] bg-[#FAF9F6] p-3 sm:p-4 animate-pulse space-y-3"
@@ -404,7 +404,7 @@ export function HomeClient({
                     <div className="h-4 w-5/6 rounded bg-[#EDE7DC]" />
                   </div>
                 ))
-              : null}
+                : null}
           </div>
         </div>
       </motion.section>
@@ -438,7 +438,7 @@ export function HomeClient({
           {liveNewArrivals.length > 0
             ? liveNewArrivals.map((p) => <ProductCard key={p._id} product={p} />)
             : loadingCatalogFallback
-            ? [0, 1, 2, 3].map((idx) => (
+              ? [0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
                   className="rounded-2xl border border-[#E8E3DA] bg-white p-3 sm:p-4 animate-pulse space-y-3"
@@ -448,7 +448,7 @@ export function HomeClient({
                   <div className="h-4 w-5/6 rounded bg-[#EDE7DC]" />
                 </div>
               ))
-            : null}
+              : null}
         </div>
       </motion.section>
 
