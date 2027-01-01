@@ -29,7 +29,7 @@ import {
 } from '@/lib/validation';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
 import { IndianCityInput } from '@/components/ui/IndianCityInput';
-import { INDIAN_STATE_OPTIONS } from '@/lib/indiaLocations';
+import { INDIAN_STATE_OPTIONS, lookupIndianPincode } from '@/lib/indiaLocations';
 import type { Address } from '@/types';
 
 declare global {
@@ -97,6 +97,8 @@ export default function CheckoutPage() {
     prefill?: { name: string; email: string; contact: string };
   } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [pinLookupInfo, setPinLookupInfo] = useState<string>('');
+  const skipNextPinLookupRef = useRef(false);
   const expiredSyncOrderRef = useRef<string | null>(null);
   const latestFailureRef = useRef<{
     orderId: string;
@@ -216,6 +218,7 @@ export default function CheckoutPage() {
   }, [showToast]);
 
   const fillAddress = (addr: Address) => {
+    skipNextPinLookupRef.current = true;
     setValue('fullName', addr.fullName);
     setValue('phone', addr.phone);
     setValue('line1', addr.line1);
@@ -225,6 +228,40 @@ export default function CheckoutPage() {
     setValue('state', addr.state);
     setValue('pincode', addr.pincode);
   };
+
+  useEffect(() => {
+    const cleanPin = String(watchedPincode || '').trim();
+    if (!isValidIndianPincode(cleanPin)) {
+      setPinLookupInfo('');
+      return;
+    }
+    if (skipNextPinLookupRef.current) {
+      skipNextPinLookupRef.current = false;
+      return;
+    }
+
+    let cancelled = false;
+    setPinLookupInfo('Detecting city & state...');
+    lookupIndianPincode(cleanPin).then((res) => {
+      if (cancelled || !res) {
+        if (!cancelled) setPinLookupInfo('');
+        return;
+      }
+      if (res.state) {
+        setValue('state', res.state, { shouldValidate: true });
+      }
+      if (res.city) {
+        setValue('city', res.city, { shouldValidate: true });
+      }
+      setPinLookupInfo(
+        res.city && res.state ? `Auto-filled: ${res.city}, ${res.state}` : res.state ? `Auto-filled: ${res.state}` : ''
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [watchedPincode, setValue]);
 
   useEffect(() => {
     if (!cart.items.length) return;
@@ -831,9 +868,12 @@ export default function CheckoutPage() {
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="6-digit Indian pincode"
+                  placeholder="6-digit Indian pincode (auto-fills state & city)"
                   className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]"
                 />
+                {pinLookupInfo && !errors.pincode && (
+                  <p className="text-[11px] text-[#8A6A34] font-medium mt-1">{pinLookupInfo}</p>
+                )}
                 {errors.pincode && <p className="text-xs text-red-600 mt-1">{errors.pincode.message}</p>}
               </div>
             </div>

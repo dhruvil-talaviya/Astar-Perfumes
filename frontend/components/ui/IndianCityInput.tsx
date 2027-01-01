@@ -13,6 +13,8 @@ interface IndianCityInputProps {
   className?: string;
 }
 
+const MAX_RENDERED_CITIES = 150;
+
 export function IndianCityInput({
   stateName,
   value,
@@ -24,13 +26,25 @@ export function IndianCityInput({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const stateCities = useMemo(() => INDIAN_CITIES_BY_STATE[stateName] || [], [stateName]);
+  const stateCities = useMemo(() => {
+    const base = INDIAN_CITIES_BY_STATE[stateName] || [];
+    const current = value.trim();
+    if (current && stateName && !base.some((c) => c.toLowerCase() === current.toLowerCase())) {
+      return [current, ...base];
+    }
+    return base;
+  }, [stateName, value]);
 
   const filteredCities = useMemo(() => {
     const q = value.trim().toLowerCase();
     if (!q) return stateCities;
     return stateCities.filter((city) => city.toLowerCase().includes(q));
   }, [stateCities, value]);
+
+  const visibleCities = useMemo(
+    () => filteredCities.slice(0, MAX_RENDERED_CITIES),
+    [filteredCities]
+  );
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -61,7 +75,7 @@ export function IndianCityInput({
             onChange(e.target.value);
             if (!open) setOpen(true);
           }}
-          placeholder={stateName ? placeholder : 'Select state first or type city'}
+          placeholder={stateName ? placeholder : 'Select state or enter pincode'}
           className="w-full pl-3.5 pr-9 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white text-[#111111] placeholder-[#999999] focus:outline-none focus:border-[#C6A46A]"
         />
         <button
@@ -75,33 +89,51 @@ export function IndianCityInput({
         </button>
       </div>
 
-      {open && filteredCities.length > 0 && (
+      {open && stateCities.length > 0 && (
         <div
           role="listbox"
-          className="absolute z-50 mt-2 w-full max-h-56 overflow-y-auto rounded-2xl bg-white border border-[#E8E3DA] p-1.5 shadow-[0_24px_48px_-16px_rgba(17,17,17,0.18)]"
+          className="absolute z-50 mt-2 w-full max-h-60 overflow-y-auto rounded-2xl bg-white border border-[#E8E3DA] p-1.5 shadow-[0_24px_48px_-16px_rgba(17,17,17,0.18)]"
         >
-          {filteredCities.map((city) => {
-            const active = city.toLowerCase() === value.trim().toLowerCase();
-            return (
-              <button
-                key={city}
-                type="button"
-                role="option"
-                aria-selected={active}
-                onClick={() => {
-                  onChange(city);
-                  setOpen(false);
-                }}
-                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#111111] text-white'
-                    : 'text-[#111111] hover:bg-[#F8F6F1]'
-                }`}
-              >
-                {city}
-              </button>
-            );
-          })}
+          <div className="px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[#8A6A34] font-semibold border-b border-[#F2ECE1] mb-1">
+            {stateCities.length} cities in {stateName}
+          </div>
+          {visibleCities.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="w-full text-left px-3 py-2 rounded-xl text-xs text-[#6F675C]"
+            >
+              Using &ldquo;{value.trim()}&rdquo;
+            </button>
+          ) : (
+            visibleCities.map((city) => {
+              const active = city.toLowerCase() === value.trim().toLowerCase();
+              return (
+                <button
+                  key={city}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    onChange(city);
+                    setOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#111111] text-white'
+                      : 'text-[#111111] hover:bg-[#F8F6F1]'
+                  }`}
+                >
+                  {city}
+                </button>
+              );
+            })
+          )}
+          {filteredCities.length > MAX_RENDERED_CITIES && (
+            <p className="px-3 py-1.5 text-[10px] text-[#777777]">
+              Showing {MAX_RENDERED_CITIES} of {filteredCities.length} cities — type to filter faster
+            </p>
+          )}
         </div>
       )}
     </div>

@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { LogOut, MapPin, Package, Plus, Trash2, User as UserIcon } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { apiFetch } from '@/lib/api';
-import { getIndianMobileError, getIndianPincodeError, sanitizeDigits } from '@/lib/validation';
+import { getIndianMobileError, getIndianPincodeError, isValidIndianPincode, sanitizeDigits } from '@/lib/validation';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
 import { IndianCityInput } from '@/components/ui/IndianCityInput';
-import { INDIAN_STATE_OPTIONS } from '@/lib/indiaLocations';
+import { INDIAN_STATE_OPTIONS, lookupIndianPincode } from '@/lib/indiaLocations';
 import type { Address } from '@/types';
 
 export default function AccountPage() {
@@ -17,6 +17,7 @@ export default function AccountPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [showAddrForm, setShowAddrForm] = useState(false);
+  const [pinLookupInfo, setPinLookupInfo] = useState('');
   const [newAddr, setNewAddr] = useState({
     label: 'Home',
     fullName: '',
@@ -27,6 +28,31 @@ export default function AccountPage() {
     state: '',
     pincode: ''
   });
+
+  useEffect(() => {
+    const cleanPin = String(newAddr.pincode || '').trim();
+    if (!isValidIndianPincode(cleanPin)) {
+      setPinLookupInfo('');
+      return;
+    }
+    let cancelled = false;
+    setPinLookupInfo('Detecting city & state...');
+    lookupIndianPincode(cleanPin).then((res) => {
+      if (cancelled || !res) {
+        if (!cancelled) setPinLookupInfo('');
+        return;
+      }
+      setNewAddr((prev) => ({
+        ...prev,
+        state: res.state || prev.state,
+        city: res.city || prev.city
+      }));
+      setPinLookupInfo(res.city && res.state ? `Auto-filled: ${res.city}, ${res.state}` : '');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [newAddr.pincode]);
 
   useEffect(() => {
     if (user) {
@@ -322,6 +348,28 @@ export default function AccountPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-label text-[10px] uppercase tracking-[0.14em] font-semibold text-[#111111] mb-1">
+                    Pincode *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[1-9][0-9]{5}"
+                    maxLength={6}
+                    placeholder="6-digit pincode"
+                    value={newAddr.pincode}
+                    onChange={(e) => setNewAddr({ ...newAddr, pincode: sanitizeDigits(e.target.value, 6) })}
+                    className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
+                  />
+                  {pinLookupInfo && !getIndianPincodeError(newAddr.pincode, true) && (
+                    <p className="text-[11px] text-[#8A6A34] font-medium mt-1">{pinLookupInfo}</p>
+                  )}
+                  {newAddr.pincode.length > 0 && getIndianPincodeError(newAddr.pincode, true) && (
+                    <p className="text-[11px] text-red-600 mt-1">{getIndianPincodeError(newAddr.pincode, true)}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block font-label text-[10px] uppercase tracking-[0.14em] font-semibold text-[#111111] mb-1">
                     Indian State / UT *
                   </label>
                   <LuxurySelect
@@ -349,25 +397,6 @@ export default function AccountPage() {
                     value={newAddr.city}
                     onChange={(city) => setNewAddr({ ...newAddr, city })}
                   />
-                </div>
-                <div>
-                  <label className="block font-label text-[10px] uppercase tracking-[0.14em] font-semibold text-[#111111] mb-1">
-                    Pincode *
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[1-9][0-9]{5}"
-                    maxLength={6}
-                    placeholder="6-digit pincode"
-                    value={newAddr.pincode}
-                    onChange={(e) => setNewAddr({ ...newAddr, pincode: sanitizeDigits(e.target.value, 6) })}
-                    className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
-                  />
-                  {newAddr.pincode.length > 0 && getIndianPincodeError(newAddr.pincode, true) && (
-                    <p className="text-[11px] text-red-600 mt-1">{getIndianPincodeError(newAddr.pincode, true)}</p>
-                  )}
                 </div>
               </div>
 
