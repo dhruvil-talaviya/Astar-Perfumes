@@ -48,17 +48,17 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     <article className="luxury-card rounded-xl sm:rounded-2xl overflow-hidden flex flex-col justify-between group">
       <div>
         {/* Perfume Image Canvas */}
-        <div className="aspect-[4/5] bg-white border-b border-[#F0ECE4] flex flex-col overflow-hidden">
-          {/* Non-overlapping Top Action & Badge Strip */}
-          <div className="px-2.5 pt-2 sm:px-3.5 sm:pt-3 flex items-center justify-between gap-1.5 shrink-0 z-10">
-            <div className="flex flex-wrap items-center gap-1 min-w-0">
+        <div className="relative aspect-[4/5] bg-white border-b border-[#F0ECE4] overflow-hidden">
+          {/* Fixed-position Single-Row Top Action & Badge Strip */}
+          <div className="pointer-events-none absolute top-2 inset-x-2 sm:top-3 sm:inset-x-3.5 z-10 flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1 flex-nowrap min-w-0">
               {product.isBestSeller && (
-                <span className="px-2 py-0.5 rounded-full bg-[#111111] text-white font-label text-[8px] sm:text-[9px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.16em]">
+                <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-[#111111] text-white font-label text-[7.5px] sm:text-[9px] font-medium uppercase tracking-[0.08em] sm:tracking-[0.14em] whitespace-nowrap">
                   Signature
                 </span>
               )}
               {product.isNewArrival && (
-                <span className="px-2 py-0.5 rounded-full bg-[#C6A46A] text-[#111111] font-label text-[8px] sm:text-[9px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.16em]">
+                <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-[#C6A46A] text-[#111111] font-label text-[7.5px] sm:text-[9px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.14em] whitespace-nowrap">
                   New
                 </span>
               )}
@@ -69,7 +69,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
               onClick={() => toggleCompare(product)}
               aria-label="Compare fragrance"
               title="Compare fragrance"
-              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+              className={`pointer-events-auto w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                 isCompared
                   ? 'bg-[#C6A46A] text-[#111111] border-[#C6A46A]'
                   : 'bg-[#FAF9F6] text-[#111111] border-[#E8E3DA] hover:border-[#C6A46A]'
@@ -81,7 +81,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
 
           <Link
             href={`/product/${product.slug}`}
-            className="flex-1 min-h-0 w-full flex items-center justify-center px-3 pt-1 pb-2.5 sm:px-5 sm:pt-1.5 sm:pb-4 overflow-hidden"
+            className="w-full h-full flex items-center justify-center px-3 pt-9 pb-2.5 sm:px-5 sm:pt-11 sm:pb-4 overflow-hidden"
           >
             <img
               src={imageUrl}
@@ -103,7 +103,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
                 img.onerror = null;
                 img.src = '/brand/hero-mobile-1-astar.jpg';
               }}
-              className="max-w-full max-h-full w-auto h-full object-contain group-hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
             />
           </Link>
         </div>
@@ -138,7 +138,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             </p>
           )}
 
-          {/* Available Sizes (30ml / 50ml / 100ml) */}
+          {/* Available Sizes (60ml / 100ml) */}
           {variants.length > 0 && (
             <div className="flex flex-wrap gap-1 sm:gap-1.5 mt-2 sm:mt-3.5">
               {variants.map((v, idx) => (
