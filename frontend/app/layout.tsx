@@ -50,24 +50,29 @@ const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2ZY9RZCB
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Astar Perfume',
+    default: 'Astar Perfume — 44% Oil Long Lasting Extrait de Parfum India',
     template: '%s | Astar Perfume'
   },
   description:
-    'Shop authentic long lasting perfumes, oud fragrances, Eau de Parfum, and Extraits online at Astar Perfume. Authorized partner for DADA Perfumes with sealed 60ml & 100ml Pan-India delivery.',
+    'Shop 44% perfume oil Extrait de Parfum by DADA Perfumes at Astar Perfume. Long lasting daily use perfumes (Ad Special, Cool Mind) and occasional oud & evening editions (Dubai Night, Al Oud, Royal Purple Oud, Arabic) in sealed 60ml & 100ml bottles across India.',
   keywords: [
     'Astar Perfume',
     'Astar Perfumes',
+    'Extrait de Parfum 44% oil',
+    '44% perfume oil India',
     'long lasting perfume',
-    'long lasting perfumes India',
-    'oud perfume',
-    'authentic oud fragrance',
+    'long lasting daily use perfume',
+    'occasional use perfume',
+    'Dubai Night perfume',
+    'Al Oud perfume',
+    'Royal Purple Oud perfume',
+    'Ad Special perfume',
+    'Cool Mind perfume',
+    'Arabic perfume',
+    'oud perfume India',
     'DADA Perfumes',
-    'Eau de Parfum India',
-    'Extrait de Parfum',
-    'unisex oud perfume',
-    'men long lasting perfume',
-    'women floral perfume'
+    '60ml perfume',
+    '100ml perfume'
   ],
   alternates: { canonical: siteUrl },
   icons: {
@@ -86,16 +91,16 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl,
     siteName: 'Astar Perfume',
-    title: 'Astar Perfume — Long Lasting Perfumes, Oud & Artisanal Eau de Parfum',
+    title: 'Astar Perfume — 44% Oil Extrait de Parfum | Long Lasting Daily & Occasional Perfumes',
     description:
-      'Authentic long lasting perfumes and oud editions from DADA Perfumes delivered factory-sealed in 60ml and 100ml bottles across India.',
-    images: [{ url: `${siteUrl}/brand/hero-mobile-1.jpg`, alt: 'Astar Perfume — Long Lasting & Oud Perfumes' }]
+      'Authentic 44% perfume oil Extrait de Parfum by DADA Perfumes: long lasting daily wear (Ad Special, Cool Mind) & occasional oud editions (Dubai Night, Al Oud, Royal Purple Oud) in sealed 60ml & 100ml bottles.',
+    images: [{ url: `${siteUrl}/brand/hero-mobile-1.jpg`, alt: 'Astar Perfume — 44% Oil Long Lasting Extrait de Parfum' }]
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Astar Perfume — Long Lasting & Oud Perfumes India',
+    title: 'Astar Perfume — 44% Oil Long Lasting Extrait de Parfum',
     description:
-      'Discover long lasting perfumes and oud editions from DADA Perfumes in 60ml and 100ml sealed bottles at Astar Perfume.',
+      'Shop 44% perfume oil Extrait de Parfum for daily & occasional use: Dubai Night, Al Oud, Royal Purple Oud, Ad Special, Cool Mind & Arabic in 60ml & 100ml.',
     images: [`${siteUrl}/brand/hero-mobile-1.jpg`]
   },
   robots: { index: true, follow: true }
@@ -132,7 +137,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     image: `${siteUrl}/brand/favicon-512x512.png`,
     slogan: 'Discover Your Signature Scent.',
     description:
-      'Multi-brand fragrance boutique offering authentic long lasting Extrait de Parfums and Oud perfumes from DADA Perfumes in factory-sealed 60ml & 100ml editions.'
+      'Fragrance house offering 44% pure perfume oil Extrait de Parfum editions for long lasting daily use (Ad Special, Cool Mind, Arabic) and occasional oud & evening wear (Dubai Night, Al Oud, Royal Purple Oud) in factory-sealed 60ml & 100ml bottles.'
   };
   const websiteSchema = {
     '@context': 'https://schema.org',

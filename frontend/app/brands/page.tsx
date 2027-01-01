@@ -11,14 +11,15 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Partner Perfume Brands — DADA Perfumes & Signature Houses',
+  title: 'Partner Perfume Brands — DADA Perfumes 44% Oil Extrait de Parfum',
   description:
-    'Explore authorized partner perfume houses at Astar Perfume featuring DADA Perfumes — long lasting Extrait de Parfum and Oud editions delivered sealed in India.',
+    'Explore DADA Perfumes at Astar Perfume: 44% perfume oil Extrait de Parfum formulations crafted for long lasting daily wear (Ad Special, Cool Mind, Arabic) and occasional oud evening wear (Dubai Night, Al Oud, Royal Purple Oud) in sealed 60ml & 100ml bottles.',
   keywords: [
     'Astar Perfume partner brands',
     'DADA Perfumes India',
-    'long lasting perfumes',
-    'oud perfumes'
+    '44% oil Extrait de Parfum',
+    'long lasting daily use perfume',
+    'occasional oud perfume'
   ],
   alternates: { canonical: `${SITE_URL}/brands` }
 };

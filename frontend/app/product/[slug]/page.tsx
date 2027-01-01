@@ -8,7 +8,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 async function fetchProduct(slug: string) {
   try {
-    const res = await fetch(`${API_URL}/products/${slug}`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API_URL}/products/${slug}`, { cache: 'no-store', signal: AbortSignal.timeout(3500) });
     if (!res.ok) return null;
     const json = await res.json();
     return json.data;
@@ -22,24 +22,38 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const data = await fetchProduct(slug);
   if (!data?.product) return { title: 'Perfume Not Found' };
   const p = data.product;
-  const brandName = p.brand?.name || 'Astar Perfume';
-  const isOud = /oud/i.test(`${p.name} ${p.fragranceFamily || ''} ${(p.baseNotes || []).join(' ')}`);
-  const seoTitle = p.seoTitle || `${p.name} by ${brandName} — Long Lasting ${p.concentration || 'Perfume'}`;
+  const brandName = p.brand?.name || 'DADA Perfumes';
+  const concentration = p.concentration || 'Extrait de Parfum';
+  const isOud = /oud|dubai/i.test(`${p.name} ${p.fragranceFamily || ''} ${(p.baseNotes || []).join(' ')}`);
+  const isDaily = /ad special|cool mind|arabic/i.test(p.name || '');
+  const occasions = Array.isArray(p.occasion) ? p.occasion.filter(Boolean) : [];
+  const wearLabel = occasions.length ? occasions.join(', ') : isDaily ? 'Daily Use' : 'Occasional & Evening Use';
+
+  const seoTitle =
+    p.seoTitle ||
+    `${p.name} ${concentration} (44% Oil) — Long Lasting ${isDaily ? 'Daily Use' : 'Occasional'} Perfume | ${brandName}`;
   const seoDesc =
     p.seoDescription ||
-    `Shop authentic ${p.name} by ${brandName} at Astar Perfume. ${p.shortDescription || p.description?.slice(0, 120) || 'Factory-sealed long lasting fragrance delivered across India.'}`;
+    `Shop authentic ${p.name} by ${brandName} — ${concentration} with 44% pure perfume oil for ${wearLabel.toLowerCase()}. ${p.shortDescription || p.description?.slice(0, 120) || 'Factory-sealed 60ml & 100ml bottles delivered across India.'}`;
 
   return {
     title: seoTitle,
     description: seoDesc,
     keywords: [
       p.name,
+      `${p.name} perfume`,
+      `${p.name} ${concentration}`,
       brandName,
       'Astar Perfume',
-      p.concentration || 'Eau de Parfum',
-      p.fragranceFamily || 'Fine Fragrance',
+      'Extrait de Parfum',
+      '44% perfume oil',
       'long lasting perfume',
-      ...(isOud ? ['oud perfume', 'authentic oud fragrance'] : [])
+      isDaily ? 'daily use perfume' : 'occasional use perfume',
+      ...occasions,
+      p.fragranceFamily || 'Fine Fragrance',
+      '60ml perfume',
+      '100ml perfume',
+      ...(isOud ? ['oud perfume', 'Dubai Night perfume', 'authentic oud fragrance'] : [])
     ],
     alternates: { canonical: `${SITE_URL}/product/${p.slug}` },
     openGraph: {

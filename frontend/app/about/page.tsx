@@ -7,9 +7,16 @@ import type { Brand } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'About Us',
+  title: 'Our Story — 44% Oil Extrait de Parfum in 60ml & 100ml Bottles',
   description:
-    'Astar Perfume curates genuine factory-sealed Eau de Parfums, Extraits, and Oud fragrances from distinguished houses with tracked Pan-India delivery.'
+    'Astar Perfume brings authentic 44% pure perfume oil Extrait de Parfum editions from DADA Perfumes—crafted for long lasting daily use and occasional oud & evening wear in sealed 60ml & 100ml bottles across India.',
+  keywords: [
+    'About Astar Perfume',
+    '44% oil Extrait de Parfum',
+    '60ml and 100ml perfume bottles',
+    'long lasting daily & occasional perfume',
+    'DADA Perfumes India'
+  ]
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';

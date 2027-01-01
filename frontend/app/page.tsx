@@ -23,21 +23,29 @@ export async function generateMetadata(): Promise<Metadata> {
       : 'DADA Perfumes';
 
     return {
-      title: { absolute: 'Astar Perfume' },
-      description: `Buy original long lasting perfumes, oud fragrances, Eau de Parfum & Extraits from ${partnerText} at Astar Perfume. Factory-sealed bottles delivered across India.`,
+      title: { absolute: 'Astar Perfume — 44% Oil Extrait de Parfum | Daily, Occasional, Dubai Night & Oud' },
+      description: `Buy 44% perfume oil Extrait de Parfum from ${partnerText} at Astar Perfume. Long lasting daily use perfumes (Ad Special, Cool Mind) & occasional oud evening editions (Dubai Night, Al Oud, Royal Purple Oud, Arabic) in sealed 60ml & 100ml bottles across India.`,
       keywords: [
         'Astar Perfume',
         ...partnerNames,
-        'long lasting perfume',
-        'oud perfume',
-        'Eau de Parfum',
-        'unisex perfume India'
+        'Extrait de Parfum 44% oil',
+        '44% oil perfume India',
+        'long lasting daily use perfume',
+        'occasional use oud perfume',
+        'Dubai Night perfume',
+        'Ad Special perfume',
+        'Al Oud perfume',
+        'Royal Purple Oud',
+        'Cool Mind perfume',
+        'Arabic perfume'
       ],
       alternates: { canonical: SITE_URL }
     };
   } catch {
     return {
-      title: { absolute: 'Astar Perfume' },
+      title: { absolute: 'Astar Perfume — 44% Oil Long Lasting Extrait de Parfum' },
+      description:
+        'Shop 44% perfume oil Extrait de Parfum by DADA Perfumes: long lasting daily use & occasional oud fragrances in sealed 60ml & 100ml bottles across India.',
       alternates: { canonical: SITE_URL }
     };
   }

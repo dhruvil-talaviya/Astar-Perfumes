@@ -8,10 +8,20 @@ export const dynamic = 'force-dynamic';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 export const metadata: Metadata = {
-  title: 'Unisex Long Lasting Oud & Saffron Perfumes India',
+  title: 'Unisex 44% Oil Extrait de Parfum — Long Lasting Oud, Dubai Night & Daily Wear',
   description:
-    'Discover balanced long lasting unisex perfumes crafted with saffron, bergamot, amber, and aged oud from DADA Perfumes at Astar Perfume.',
-  keywords: ['unisex long lasting perfume', 'unisex oud perfume India', 'Astar Perfume', 'DADA Perfumes', 'saffron oud perfume'],
+    'Discover unisex 44% pure perfume oil Extrait de Parfum editions by DADA Perfumes: long lasting daily use (Ad Special, Cool Mind, Arabic) and occasional oud & evening wear (Dubai Night, Al Oud, Royal Purple Oud) in 60ml & 100ml.',
+  keywords: [
+    'unisex 44% oil Extrait de Parfum',
+    'unisex long lasting perfume India',
+    'unisex oud perfume',
+    'Dubai Night',
+    'Al Oud',
+    'Royal Purple Oud',
+    'Ad Special',
+    'Astar Perfume',
+    'DADA Perfumes'
+  ],
   alternates: { canonical: `${SITE_URL}/unisex` }
 };
 

@@ -8,10 +8,18 @@ export const dynamic = 'force-dynamic';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 export const metadata: Metadata = {
-  title: "Men's Long Lasting & Oud Perfumes India",
+  title: "Men's 44% Oil Extrait de Parfum — Long Lasting Daily & Oud Perfumes",
   description:
-    "Shop long lasting men's perfumes including woody, aged oud, spiced amber & fresh Eau de Parfum from DADA Perfumes at Astar Perfume.",
-  keywords: ['men long lasting perfume', 'oud perfume for men', 'Astar Perfume', 'DADA Perfumes'],
+    "Shop long lasting men's 44% perfume oil Extrait de Parfum by DADA Perfumes—daily wear (Ad Special, Cool Mind) & occasional oud evening editions (Dubai Night, Al Oud, Royal Purple Oud) in 60ml & 100ml bottles.",
+  keywords: [
+    'men long lasting perfume',
+    '44% oil Extrait de Parfum men',
+    'daily use men perfume',
+    'Dubai Night perfume',
+    'Al Oud perfume',
+    'Astar Perfume',
+    'DADA Perfumes'
+  ],
   alternates: { canonical: `${SITE_URL}/men` }
 };
 

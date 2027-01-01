@@ -8,10 +8,18 @@ export const dynamic = 'force-dynamic';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 export const metadata: Metadata = {
-  title: "Women's Long Lasting Floral & Amber Perfumes India",
+  title: "Women's 44% Oil Extrait de Parfum — Long Lasting Daily & Occasional Perfumes",
   description:
-    "Shop authentic long lasting women's perfumes featuring rose, iris, vanilla & oud-amber blends from DADA Perfumes at Astar Perfume.",
-  keywords: ['women long lasting perfume', 'floral Eau de Parfum India', 'Astar Perfume', 'DADA Perfumes'],
+    "Shop women's 44% perfume oil Extrait de Parfum by DADA Perfumes—smooth daily wear & occasional evening oud blends (Royal Purple Oud, Dubai Night, Arabic, Ad Special) in 60ml & 100ml bottles.",
+  keywords: [
+    'women long lasting perfume',
+    '44% oil Extrait de Parfum women',
+    'daily use women perfume',
+    'occasional perfume India',
+    'Royal Purple Oud',
+    'Astar Perfume',
+    'DADA Perfumes'
+  ],
   alternates: { canonical: `${SITE_URL}/women` }
 };
 

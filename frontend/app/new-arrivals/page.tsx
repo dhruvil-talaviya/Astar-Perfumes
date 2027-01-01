@@ -8,10 +8,16 @@ export const dynamic = 'force-dynamic';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://astarperfume.in';
 
 export const metadata: Metadata = {
-  title: 'New Arrivals — Fresh Long Lasting & Oud Perfumes',
+  title: 'New Arrivals — 44% Oil Long Lasting Extrait de Parfum & Oud',
   description:
-    'Explore latest authentic DADA Perfumes launches in 60ml and 100ml factory-sealed bottles at Astar Perfume.',
-  keywords: ['new perfume arrivals India', 'Astar Perfume new launches', 'long lasting oud perfume'],
+    'Explore authentic 44% perfume oil Extrait de Parfum releases by DADA Perfumes: long lasting daily use (Ad Special, Cool Mind, Arabic) & occasional oud evening wear (Dubai Night, Al Oud, Royal Purple Oud) in 60ml & 100ml bottles.',
+  keywords: [
+    'new 44% oil Extrait de Parfum India',
+    'long lasting daily use perfume',
+    'Dubai Night perfume',
+    'Al Oud perfume',
+    'Astar Perfume new launches'
+  ],
   alternates: { canonical: `${SITE_URL}/new-arrivals` }
 };
 
