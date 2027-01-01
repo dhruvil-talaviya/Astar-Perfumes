@@ -94,14 +94,14 @@ export const metadata: Metadata = {
     title: 'Astar Perfume — 44% Oil Extrait de Parfum | Long Lasting Daily & Occasional Perfumes',
     description:
       'Authentic 44% perfume oil Extrait de Parfum by DADA Perfumes: long lasting daily wear (Ad Special, Cool Mind) & occasional oud editions (Dubai Night, Al Oud, Royal Purple Oud) in sealed 60ml & 100ml bottles.',
-    images: [{ url: `${siteUrl}/brand/hero-mobile-1.jpg`, alt: 'Astar Perfume — 44% Oil Long Lasting Extrait de Parfum' }]
+    images: [{ url: `${siteUrl}/brand/hero-mobile-1-astar.jpg`, alt: 'Astar Perfume — 44% Oil Long Lasting Extrait de Parfum' }]
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Astar Perfume — 44% Oil Long Lasting Extrait de Parfum',
     description:
       'Shop 44% perfume oil Extrait de Parfum for daily & occasional use: Dubai Night, Al Oud, Royal Purple Oud, Ad Special, Cool Mind & Arabic in 60ml & 100ml.',
-    images: [`${siteUrl}/brand/hero-mobile-1.jpg`]
+    images: [`${siteUrl}/brand/hero-mobile-1-astar.jpg`]
   },
   robots: { index: true, follow: true }
 };

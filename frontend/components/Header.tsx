@@ -298,7 +298,7 @@ export function Header() {
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <img
-                                      src={getHdImageUrl(p.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
+                                      src={getHdImageUrl(p.images?.[0]?.url, '/brand/hero-mobile-1-astar.jpg')}
                                       alt={p.name}
                                       width={36}
                                       height={44}

@@ -26,7 +26,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const isCompared = compareList.some((p) => p._id === product._id);
   const imageUrl = getHdImageUrl(
     product.images?.[0]?.url || selected?.images?.[0]?.url,
-    '/images/perfumes/dada-noir.svg'
+    '/brand/hero-mobile-1-astar.jpg'
   );
 
   const notesPreview = [...(product.topNotes || []).slice(0, 2), ...(product.heartNotes || []).slice(0, 1)]
@@ -92,7 +92,16 @@ export function ProductCard({ product, priority = false }: { product: Product; p
               fetchPriority={priority ? 'high' : 'auto'}
               decoding="async"
               onError={(e) => {
-                e.currentTarget.src = '/images/perfumes/dada-noir.svg';
+                const img = e.currentTarget;
+                if (img.dataset.retried !== '1' && imageUrl.includes('/api/v1/media/')) {
+                  img.dataset.retried = '1';
+                  setTimeout(() => {
+                    img.src = `${imageUrl}${imageUrl.includes('?') ? '&' : '?'}r=1`;
+                  }, 900);
+                  return;
+                }
+                img.onerror = null;
+                img.src = '/brand/hero-mobile-1-astar.jpg';
               }}
               className="max-w-full max-h-full w-auto h-full object-contain group-hover:scale-105 transition-transform duration-500"
             />

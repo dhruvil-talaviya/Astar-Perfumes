@@ -24,7 +24,10 @@ export const metadata: Metadata = {
     'Arabic',
     'DADA Perfumes'
   ],
-  alternates: { canonical: `${SITE_URL}/shop` }
+  alternates: { canonical: `${SITE_URL}/shop` },
+  openGraph: {
+    images: [{ url: `${SITE_URL}/brand/hero-mobile-1-astar.jpg`, alt: 'Astar Perfume — 44% Oil Extrait de Parfum Collection' }]
+  }
 };
 
 interface ShopSearchParams {

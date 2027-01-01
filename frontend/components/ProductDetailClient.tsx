@@ -75,13 +75,13 @@ export function ProductDetailClient({
     for (const v of variants) {
       for (const img of v?.images || []) pushUrl(img?.url);
     }
-    if (urls.length === 0) urls.push('/images/perfumes/dada-noir.svg');
+    if (urls.length === 0) urls.push('/brand/hero-mobile-1-astar.jpg');
     return urls;
   }, [product.images, selected, variants]);
 
   const primaryVariantImg = getHdImageUrl(
     product.images?.[0]?.url || selected?.images?.[0]?.url,
-    '/images/perfumes/dada-noir.svg'
+    '/brand/hero-mobile-1-astar.jpg'
   );
   const [activeImage, setActiveImage] = useState(primaryVariantImg);
 
@@ -176,7 +176,16 @@ export function ProductDetailClient({
               fetchPriority="high"
               decoding="async"
               onError={(e) => {
-                e.currentTarget.src = '/images/perfumes/dada-noir.svg';
+                const img = e.currentTarget;
+                if (img.dataset.retried !== '1' && activeImage.includes('/api/v1/media/')) {
+                  img.dataset.retried = '1';
+                  setTimeout(() => {
+                    img.src = `${activeImage}${activeImage.includes('?') ? '&' : '?'}r=1`;
+                  }, 900);
+                  return;
+                }
+                img.onerror = null;
+                img.src = '/brand/hero-mobile-1-astar.jpg';
               }}
               className="w-full h-full object-contain transition-opacity duration-200"
             />
@@ -206,7 +215,8 @@ export function ProductDetailClient({
                       loading="lazy"
                       decoding="async"
                       onError={(e) => {
-                        e.currentTarget.src = '/images/perfumes/dada-noir.svg';
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = '/brand/hero-mobile-1-astar.jpg';
                       }}
                       className="w-full h-full object-contain"
                     />
@@ -469,7 +479,7 @@ export function ProductDetailClient({
                   <div key={f._id} className="flex items-center justify-between gap-3 pb-3 border-b border-[#F2ECE1] last:border-0">
                     <Link href={`/product/${f.slug}`} className="flex items-center gap-3 min-w-0">
                       <img
-                        src={getHdImageUrl(f.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
+                        src={getHdImageUrl(f.images?.[0]?.url, '/brand/hero-mobile-1-astar.jpg')}
                         alt={f.name}
                         width={96}
                         height={112}

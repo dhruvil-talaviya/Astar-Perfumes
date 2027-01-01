@@ -49,7 +49,7 @@ const EMPTY_FORM = {
   isNewArrival: true,
   isFeatured: false,
   isActive: true,
-  imageUrl: '/images/perfumes/dada-noir.svg'
+  imageUrl: '/brand/hero-mobile-1-astar.jpg'
 };
 
 export default function AdminProductsPage() {
@@ -106,7 +106,7 @@ export default function AdminProductsPage() {
       supplier: suppliers[0]?._id || '',
       category: categories[0]?._id || ''
     });
-    setImages([{ url: '/images/perfumes/dada-noir.svg', alt: 'Perfume bottle' }]);
+    setImages([{ url: '/brand/hero-mobile-1-astar.jpg', alt: 'Perfume bottle' }]);
     setVariants(DEFAULT_VARIANT_PRESET.map((v) => ({ ...v })));
     setDrawerOpen(true);
   };
@@ -297,7 +297,7 @@ export default function AdminProductsPage() {
                 <td className="p-3.5">
                   <div className="flex items-center gap-3">
                     <img
-                      src={p.images?.[0]?.url || '/images/perfumes/dada-noir.svg'}
+                      src={p.images?.[0]?.url || '/brand/hero-mobile-1-astar.jpg'}
                       alt={p.name}
                       className="w-11 h-14 object-contain rounded-lg bg-[#F5F0E8] border border-[#E9DFD0] shrink-0"
                     />

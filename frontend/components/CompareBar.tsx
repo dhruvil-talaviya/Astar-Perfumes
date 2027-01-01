@@ -57,7 +57,7 @@ export function CompareBar() {
                     <X className="w-4 h-4" />
                   </button>
                   <img
-                    src={getHdImageUrl(p.images?.[0]?.url, '/images/perfumes/dada-noir.svg')}
+                    src={getHdImageUrl(p.images?.[0]?.url, '/brand/hero-mobile-1-astar.jpg')}
                     alt={p.name}
                     width={224}
                     height={288}
