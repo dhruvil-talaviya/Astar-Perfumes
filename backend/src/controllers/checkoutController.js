@@ -992,3 +992,103 @@ export const listPaymentsAdmin = asyncHandler(async (_req, res) => {
     .lean();
   res.json({ success: true, data: payments });
 });
+
+export const createLiveTestOrder = asyncHandler(async (req, res) => {
+  const rawEmail = String(req.body?.email || req.user?.email || 'astarperfumes01@gmail.com')
+    .trim()
+    .toLowerCase();
+  const rawPhone = String(req.body?.phone || '8200198926').replace(/\D/g, '').slice(-10) || '8200198926';
+  const rawName = String(req.body?.fullName || req.user?.name || 'Astar Admin Test').trim();
+
+  const amountInr = 10;
+  const orderNumber = await generateOrderNumber();
+
+  const rzpOrder = await createRazorpayOrder({
+    amountInr,
+    receipt: orderNumber,
+    notes: {
+      orderNumber,
+      customerEmail: rawEmail,
+      customerPhone: rawPhone,
+      purpose: 'LIVE_10_INR_TEST'
+    }
+  });
+
+  const shippingAddress = {
+    fullName: rawName,
+    phone: rawPhone,
+    email: rawEmail,
+    line1: String(req.body?.line1 || 'Astar Perfumes Studio, Surat').trim(),
+    line2: '',
+    landmark: '',
+    city: String(req.body?.city || 'Surat').trim(),
+    state: String(req.body?.state || 'Gujarat').trim(),
+    pincode: String(req.body?.pincode || '395006').replace(/\D/g, '').slice(0, 6) || '395006',
+    country: 'India'
+  };
+
+  const order = await Order.create({
+    orderNumber,
+    user: null,
+    customerEmail: rawEmail,
+    customerPhone: rawPhone,
+    isGuest: true,
+    shippingAddress,
+    billingAddress: shippingAddress,
+    subtotal: amountInr,
+    discountAmount: 0,
+    couponCode: '',
+    coupon: null,
+    shippingCharge: 0,
+    gstEnabled: false,
+    taxRate: 0,
+    taxInclusive: true,
+    taxAmount: 0,
+    cgstAmount: 0,
+    sgstAmount: 0,
+    igstAmount: 0,
+    totalAmount: amountInr,
+    totalPurchaseCost: 0,
+    paymentMethod: 'razorpay',
+    paymentStatus: 'pending',
+    orderStatus: 'Pending Payment',
+    noReturnAcknowledged: true,
+    noReturnAcknowledgedAt: new Date(),
+    razorpayOrderId: rzpOrder.id,
+    items: [],
+    statusHistory: [
+      {
+        status: 'Pending Payment',
+        note: 'Temporary Rs.10 Razorpay live test order initiated by admin',
+        timestamp: new Date()
+      }
+    ]
+  });
+
+  await Payment.create({
+    order: order._id,
+    orderNumber: order.orderNumber,
+    mode: env.RAZORPAY_MODE,
+    razorpayOrderId: rzpOrder.id,
+    amount: amountInr,
+    amountPaise: rzpOrder.amount,
+    currency: 'INR',
+    email: rawEmail,
+    contact: rawPhone,
+    status: 'created'
+  });
+
+  res.status(201).json({
+    success: true,
+    data: {
+      order,
+      razorpayOrder: {
+        id: rzpOrder.id,
+        amount: rzpOrder.amount,
+        currency: rzpOrder.currency,
+        keyId: env.RAZORPAY_KEY_ID,
+        mode: env.RAZORPAY_MODE
+      }
+    }
+  });
+});
