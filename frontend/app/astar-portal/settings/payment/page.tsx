@@ -1,13 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import Script from 'next/script';
-import { CheckCircle2, Copy, CreditCard, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
-import { API_URL, apiFetch } from '@/lib/api';
+import { CheckCircle2, Copy, CreditCard, RefreshCw, ShieldCheck } from 'lucide-react';
+import { API_URL } from '@/lib/api';
 import { adminFetch } from '@/lib/adminApi';
 import { formatINR, formatISTDate } from '@/lib/format';
-import { ensureRazorpayScript } from '@/lib/razorpayClient';
 import { useStore } from '@/context/StoreContext';
 
 export default function AdminRazorpaySettingsPage() {
@@ -22,15 +19,6 @@ export default function AdminRazorpaySettingsPage() {
     currency: 'INR'
   });
   const [saving, setSaving] = useState(false);
-  const [testRunning, setTestRunning] = useState(false);
-  const [testEmail, setTestEmail] = useState('astarperfumes01@gmail.com');
-  const [testPhone, setTestPhone] = useState('8200198926');
-  const [testSuccess, setTestSuccess] = useState<{
-    orderNumber: string;
-    paymentId: string;
-    amount: number;
-  } | null>(null);
-  const [testError, setTestError] = useState('');
 
   const load = async () => {
     const [h, s, p] = await Promise.all([
@@ -77,98 +65,8 @@ export default function AdminRazorpaySettingsPage() {
     showToast('Razorpay webhook endpoint copied', 'info');
   };
 
-  const runLiveTenRupeeTest = async () => {
-    try {
-      setTestRunning(true);
-      setTestError('');
-      setTestSuccess(null);
-
-      const ready = await ensureRazorpayScript();
-      if (!ready || !(window as any).Razorpay) {
-        setTestError('Could not load Razorpay checkout script. Check internet connection.');
-        setTestRunning(false);
-        return;
-      }
-
-      const res = await adminFetch<{
-        data: {
-          order: { _id: string; orderNumber: string; totalAmount: number };
-          razorpayOrder: { id: string; amount: number; currency: string; keyId: string; mode: string };
-        };
-      }>('/checkout/live-test-order', {
-        method: 'POST',
-        body: JSON.stringify({ email: testEmail, phone: testPhone })
-      });
-
-      const { order, razorpayOrder } = res.data;
-      const key = razorpayOrder.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-      if (!key) {
-        setTestError('Razorpay keyId is missing on backend.');
-        setTestRunning(false);
-        return;
-      }
-
-      const rzp = new (window as any).Razorpay({
-        key,
-        amount: razorpayOrder.amount,
-        currency: razorpayOrder.currency,
-        name: 'ASTAR PERFUME',
-        description: `Live Rs.10 Verification (${order.orderNumber})`,
-        order_id: razorpayOrder.id,
-        prefill: {
-          name: 'Astar Test',
-          email: testEmail,
-          contact: testPhone
-        },
-        theme: { color: '#111111' },
-        handler: async (response: {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        }) => {
-          try {
-            await apiFetch('/checkout/verify-payment', {
-              method: 'POST',
-              body: JSON.stringify({
-                orderId: order._id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature
-              })
-            });
-            setTestSuccess({
-              orderNumber: order.orderNumber,
-              paymentId: response.razorpay_payment_id,
-              amount: order.totalAmount
-            });
-            showToast(`Order ${order.orderNumber} confirmed! ₹10 Razorpay test passed.`);
-            await load();
-          } catch (err: any) {
-            setTestError(err.message || 'Verification failed after Razorpay payment.');
-          } finally {
-            setTestRunning(false);
-          }
-        },
-        modal: {
-          ondismiss: () => setTestRunning(false)
-        }
-      });
-
-      rzp.on('payment.failed', (resp: any) => {
-        setTestError(resp?.error?.description || resp?.error?.reason || 'Razorpay test payment failed');
-        setTestRunning(false);
-      });
-
-      rzp.open();
-    } catch (err: any) {
-      setTestError(err.message || 'Could not initiate ₹10 Razorpay test');
-      setTestRunning(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-[#9E7E49] font-semibold">Payments</p>
@@ -185,75 +83,6 @@ export default function AdminRazorpaySettingsPage() {
               ? `Connected (${health.razorpayMode?.toUpperCase()} Mode)`
               : 'Keys Missing in backend/.env'}
           </span>
-        )}
-      </div>
-
-      {/* Temporary ₹10 Live Razorpay Test Card */}
-      <div className="bg-white border-2 border-[#C5A46D] rounded-2xl p-4 sm:p-6 space-y-4 text-xs shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.22em] text-[#9E7E49] font-semibold flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5" /> Temporary Live Gateway Check
-            </p>
-            <h2 className="font-display text-2xl font-semibold mt-0.5">₹10 Live Razorpay Test Order</h2>
-            <p className="text-[#6F675C] mt-1">
-              Creates a real ₹10 Razorpay order, completes checkout &amp; signature verification, marks the order Confirmed, and verifies capture without affecting perfume stock.
-            </p>
-          </div>
-          <Link
-            href="/checkout?adminTest=1"
-            className="px-3.5 py-2 rounded-full border border-[#E9DFD0] text-[11px] font-semibold hover:border-[#C5A46D] whitespace-nowrap"
-          >
-            Or Test on /checkout Page &rarr;
-          </Link>
-        </div>
-
-        <div className="grid sm:grid-cols-3 gap-3 items-end">
-          <div>
-            <label className="block font-semibold mb-1">Receipt Email</label>
-            <input
-              type="email"
-              value={testEmail}
-              onChange={(e) => setTestEmail(e.target.value)}
-              className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg"
-            />
-          </div>
-          <div>
-            <label className="block font-semibold mb-1">Contact Mobile</label>
-            <input
-              type="tel"
-              value={testPhone}
-              onChange={(e) => setTestPhone(e.target.value)}
-              className="w-full px-3 py-2 border border-[#E9DFD0] rounded-lg"
-            />
-          </div>
-          <button
-            type="button"
-            disabled={testRunning}
-            onClick={runLiveTenRupeeTest}
-            className="h-10 px-5 rounded-full bg-[#171717] text-[#FAF9F6] font-semibold hover:bg-[#C5A46D] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-60"
-          >
-            {testRunning ? 'Opening Razorpay...' : 'Pay ₹10 (Live Test)'}
-          </button>
-        </div>
-
-        {testSuccess && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
-            <p className="font-semibold flex items-center gap-1.5 text-sm">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Order Confirmed Successfully!
-            </p>
-            <p>
-              Order Number: <span className="font-mono font-bold">{testSuccess.orderNumber}</span> • Paid:{' '}
-              <span className="font-bold">{formatINR(testSuccess.amount)}</span> • Payment ID:{' '}
-              <span className="font-mono">{testSuccess.paymentId}</span>
-            </p>
-          </div>
-        )}
-
-        {testError && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 font-medium">
-            {testError}
-          </div>
         )}
       </div>
 

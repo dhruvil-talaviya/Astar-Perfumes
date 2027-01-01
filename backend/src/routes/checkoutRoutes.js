@@ -43,7 +43,6 @@ router.post(
   checkoutCtrl.retryCheckoutOrder
 );
 router.get('/payments', authenticateAdmin, checkoutCtrl.listPaymentsAdmin);
-router.post('/live-test-order', authenticateAdmin, checkoutCtrl.createLiveTestOrder);
 router.post('/reconcile/:paymentId', authenticateAdmin, checkoutCtrl.reconcilePayment);
 
 export default router;

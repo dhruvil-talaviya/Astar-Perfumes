@@ -18,7 +18,6 @@ import {
 import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import { useStore } from '@/context/StoreContext';
 import { apiFetch } from '@/lib/api';
-import { adminFetch, refreshAdminSession } from '@/lib/adminApi';
 import { ensureRazorpayScript } from '@/lib/razorpayClient';
 import { formatINR } from '@/lib/format';
 import {
@@ -80,7 +79,6 @@ export default function CheckoutPage() {
     totalAmount: number;
   } | null>(null);
   const [processing, setProcessing] = useState(false);
-  const [adminTestReady, setAdminTestReady] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderNumber: string;
     totalAmount: number;
@@ -133,16 +131,6 @@ export default function CheckoutPage() {
   const watchedState = watch('state');
   const watchedCity = watch('city');
   const watchedPincode = watch('pincode');
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const qp = new URLSearchParams(window.location.search);
-    if (qp.get('adminTest') === '1') {
-      refreshAdminSession()
-        .then((res) => setAdminTestReady(Boolean(res?.admin)))
-        .catch(() => setAdminTestReady(false));
-    }
-  }, []);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -405,43 +393,6 @@ export default function CheckoutPage() {
     });
 
     rzp.open();
-  };
-
-  const handleAdminTenRupeeTest = async () => {
-    try {
-      setProcessing(true);
-      const rzpReady = await ensureRazorpayScript();
-      if (!rzpReady) {
-        setProcessing(false);
-        showToast('Could not load Razorpay checkout. Check connection and try again.', 'error');
-        return;
-      }
-      const contactEmail = watch('email') || user?.email || 'astarperfumes01@gmail.com';
-      const contactPhone = watch('phone') || user?.phone || '8200198926';
-      const contactName = watch('fullName') || user?.name || 'Astar Admin Test';
-      const res = await adminFetch<{
-        data: {
-          order: { _id: string; orderNumber: string; totalAmount: number; placedAt?: string };
-          razorpayOrder: { id: string; amount: number; currency: string; keyId: string; mode: string };
-        };
-      }>('/checkout/live-test-order', {
-        method: 'POST',
-        body: JSON.stringify({ fullName: contactName, email: contactEmail, phone: contactPhone })
-      });
-      const { order, razorpayOrder } = res.data;
-      launchRazorpayCheckout(
-        order,
-        razorpayOrder,
-        { name: contactName, email: contactEmail, contact: contactPhone },
-        {
-          items: [{ productName: 'Live Razorpay ₹10 Test', sizeLabel: 'TEST', quantity: 1, lineTotal: 10 }],
-          addressSummary: 'Studio Verification Order'
-        }
-      );
-    } catch (err: any) {
-      setProcessing(false);
-      showToast(err.message || 'Could not start ₹10 test order', 'error');
-    }
   };
 
   const handleRetryPayment = async () => {
@@ -1039,22 +990,6 @@ export default function CheckoutPage() {
           <div className="p-3 rounded-xl bg-[#F8F6F1] border border-[#E8E3DA] text-[11px] text-[#777777]">
             Sealed original bottles • Insured Pan-India delivery
           </div>
-
-          {adminTestReady && (
-            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-900">
-                Temporary Live Razorpay Check
-              </p>
-              <button
-                type="button"
-                disabled={processing}
-                onClick={handleAdminTenRupeeTest}
-                className="w-full h-11 rounded-xl bg-[#111111] text-white font-label text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-[#C6A46A] hover:text-[#111111] transition-colors cursor-pointer disabled:opacity-60"
-              >
-                {processing ? 'Opening Razorpay...' : 'Pay ₹10 (Live Test Order)'}
-              </button>
-            </div>
-          )}
         </aside>
       </div>
     </div>
