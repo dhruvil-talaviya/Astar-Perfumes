@@ -53,7 +53,9 @@ const checkoutSchema = z.object({
   })
 });
 
-const RETRY_WINDOW_MS = 5 * 60 * 1000;
+const RETRY_WINDOW_MS = 4 * 60 * 1000;
+const COMPLETE_WINDOW_MS = (4 * 60 + 20) * 1000;
+const RAZORPAY_TIMEOUT_SECONDS = 240;
 
 function formatCountdown(ms: number) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -168,8 +170,9 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (!failedOrder?.orderId || !failedOrder.placedAt) return;
-    const deadline = new Date(failedOrder.placedAt).getTime() + RETRY_WINDOW_MS;
-    if (nowMs >= deadline && expiredSyncOrderRef.current !== failedOrder.orderId) {
+    const placedMs = new Date(failedOrder.placedAt).getTime();
+    const failAtMs = placedMs + COMPLETE_WINDOW_MS;
+    if (nowMs >= failAtMs && expiredSyncOrderRef.current !== failedOrder.orderId) {
       expiredSyncOrderRef.current = failedOrder.orderId;
       apiFetch(`/orders/${failedOrder.orderId}`).catch(() => {});
     }
@@ -316,6 +319,7 @@ export default function CheckoutPage() {
       name: 'ASTAR PERFUME',
       description: `Order ${order.orderNumber}`,
       order_id: razorpayOrder.id,
+      timeout: RAZORPAY_TIMEOUT_SECONDS,
       prefill,
       theme: { color: '#111111' },
       handler: async (response: {
@@ -365,7 +369,31 @@ export default function CheckoutPage() {
           if (latestFailureRef.current) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           } else {
-            showToast('Payment window closed. Your bag is saved to edit or place a new order.', 'info');
+            const elapsed = Date.now() - new Date(orderPlacedAt).getTime();
+            const timedOut = elapsed >= RETRY_WINDOW_MS;
+            const dismissReason = timedOut
+              ? 'Payment window (4 minutes) expired before completion.'
+              : 'Payment window was closed before completing payment.';
+            setFailedOrder({
+              orderId: order._id,
+              orderNumber: order.orderNumber,
+              totalAmount: order.totalAmount,
+              reason: dismissReason,
+              placedAt: orderPlacedAt,
+              items:
+                snapshot?.items ||
+                cart.items.map((i) => ({
+                  productName: i.product.name,
+                  sizeLabel: i.variant.sizeLabel,
+                  quantity: i.quantity,
+                  lineTotal: i.lineTotal
+                })),
+              addressSummary:
+                snapshot?.addressSummary ||
+                `${prefill.name}, ${watch('city') || ''} – ${watch('pincode') || ''}`.replace(/,\s*–/, ' –'),
+              prefill
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }
         }
       }
@@ -658,7 +686,7 @@ export default function CheckoutPage() {
             <p className="text-sm text-[#555555] leading-relaxed">
               {canRetry
                 ? `${failedOrder.reason}. No amount was charged.`
-                : 'Payment was not received within 5 minutes, so this order has been marked as Failed. Your bag items remain saved.'}
+                : 'Payment was not completed within 4 minutes 20 seconds, so this order has been marked as Failed. Your bag items remain saved.'}
             </p>
           </div>
 

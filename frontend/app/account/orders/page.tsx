@@ -7,7 +7,8 @@ import { useStore } from '@/context/StoreContext';
 import { API_URL, apiFetch, getAccessToken } from '@/lib/api';
 import { formatINR, formatISTDate } from '@/lib/format';
 
-const RETRY_WINDOW_MS = 5 * 60 * 1000;
+const RETRY_WINDOW_MS = 4 * 60 * 1000;
+const COMPLETE_WINDOW_MS = (4 * 60 + 20) * 1000;
 
 function formatCountdown(ms: number) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -72,7 +73,7 @@ export default function MyOrdersPage() {
       (o) =>
         ['pending', 'failed'].includes(o.paymentStatus) &&
         ['Pending Payment', 'Failed'].includes(o.orderStatus) &&
-        new Date(o.placedAt || o.createdAt).getTime() + RETRY_WINDOW_MS > Date.now()
+        new Date(o.placedAt || o.createdAt).getTime() + COMPLETE_WINDOW_MS > Date.now()
     );
     if (!hasActivePending) return;
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -84,7 +85,7 @@ export default function MyOrdersPage() {
       (o) =>
         o.paymentStatus === 'pending' &&
         o.orderStatus === 'Pending Payment' &&
-        new Date(o.placedAt || o.createdAt).getTime() + RETRY_WINDOW_MS <= nowMs &&
+        new Date(o.placedAt || o.createdAt).getTime() + COMPLETE_WINDOW_MS <= nowMs &&
         !expiredSyncRef.current.has(o._id)
     );
     if (newlyExpired) {

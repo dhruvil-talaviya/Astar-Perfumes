@@ -92,7 +92,7 @@ export function startBackgroundJobs() {
   if (env.NODE_ENV === 'test') return null;
   const shipmentIntervalMs = 30 * 60 * 1000;
   const emailWorkerIntervalMs = Number(env.EMAIL_WORKER_INTERVAL_MS || 5000);
-  const orderExpiryIntervalMs = 30 * 1000;
+  const orderExpiryIntervalMs = 15 * 1000;
 
   const shipmentTimer = setInterval(runShipmentSyncJob, shipmentIntervalMs);
   const emailTimer = setInterval(runEmailOutboxTick, emailWorkerIntervalMs);

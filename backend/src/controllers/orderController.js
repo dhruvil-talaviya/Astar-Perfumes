@@ -25,7 +25,7 @@ import { formatISTDateTime } from '../utils/dateIST.js';
 import { emitAdminNotification } from '../services/adminNotificationService.js';
 import { sendOrderStatusEmail, sendRefundConfirmationEmail } from '../services/emailService.js';
 import {
-  PAYMENT_RETRY_WINDOW_MS,
+  PAYMENT_COMPLETE_WINDOW_MS,
   reconcileExpiredOrderIfNeeded,
   reconcileExpiredPendingOrders
 } from './checkoutController.js';
@@ -62,7 +62,7 @@ export const listMyOrders = asyncHandler(async (req, res) => {
       (o) =>
         o.paymentStatus === 'pending' &&
         o.orderStatus === 'Pending Payment' &&
-        Date.now() - new Date(o.placedAt || o.createdAt).getTime() > PAYMENT_RETRY_WINDOW_MS
+        Date.now() - new Date(o.placedAt || o.createdAt).getTime() > PAYMENT_COMPLETE_WINDOW_MS
     )
     .map((o) => o._id);
 
@@ -89,7 +89,7 @@ export const getOrderDetails = asyncHandler(async (req, res) => {
   if (
     order.paymentStatus === 'pending' &&
     order.orderStatus === 'Pending Payment' &&
-    Date.now() - new Date(order.placedAt || order.createdAt).getTime() > PAYMENT_RETRY_WINDOW_MS
+    Date.now() - new Date(order.placedAt || order.createdAt).getTime() > PAYMENT_COMPLETE_WINDOW_MS
   ) {
     await reconcileExpiredOrderIfNeeded(order._id);
     order = await Order.findById(req.params.id).populate('items').lean();
@@ -129,7 +129,7 @@ export const trackOrderPublic = asyncHandler(async (req, res) => {
   if (
     order.paymentStatus === 'pending' &&
     order.orderStatus === 'Pending Payment' &&
-    Date.now() - new Date(order.placedAt || order.createdAt).getTime() > PAYMENT_RETRY_WINDOW_MS
+    Date.now() - new Date(order.placedAt || order.createdAt).getTime() > PAYMENT_COMPLETE_WINDOW_MS
   ) {
     await reconcileExpiredOrderIfNeeded(order._id);
     order = await Order.findById(order._id).populate('items').lean();

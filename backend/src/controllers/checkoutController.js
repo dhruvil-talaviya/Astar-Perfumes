@@ -462,6 +462,22 @@ export const verifyPayment = asyncHandler(async (req, res) => {
     throw new AppError('Razorpay order ID mismatch', 400, 'ORDER_MISMATCH');
   }
 
+  const placedAtMs = new Date(order.placedAt || order.createdAt).getTime();
+  if (order.paymentStatus !== 'paid' && Date.now() - placedAtMs > PAYMENT_COMPLETE_WINDOW_MS) {
+    const reconciled = await reconcileExpiredOrderIfNeeded(order, { checkGateway: true });
+    if (reconciled.recovered && reconciled.order) {
+      return res.json({
+        success: true,
+        data: { order: reconciled.order, alreadyProcessed: false, recoveredFromGateway: true }
+      });
+    }
+    throw new AppError(
+      'Payment window (4 minutes 20 seconds) has expired. Order marked as Failed.',
+      400,
+      'PAYMENT_WINDOW_EXPIRED'
+    );
+  }
+
   const isValid = verifyRazorpayPaymentSignature({
     razorpayOrderId,
     razorpayPaymentId,
@@ -657,10 +673,11 @@ export const recordPaymentFailure = asyncHandler(async (req, res) => {
   });
 });
 
-export const PAYMENT_RETRY_WINDOW_MS = 5 * 60 * 1000;
+export const PAYMENT_RETRY_WINDOW_MS = 4 * 60 * 1000;
+export const PAYMENT_COMPLETE_WINDOW_MS = (4 * 60 + 20) * 1000;
 
 /**
- * Reconciles an expired Pending Payment order once the 5-minute window lapses.
+ * Reconciles an expired Pending Payment order once the 4 min 20 sec completion window lapses.
  * Never marks an order Failed if a captured Razorpay payment already exists for it;
  * otherwise marks unpaid/unsuccessful orders as Failed automatically.
  */
@@ -677,7 +694,7 @@ export async function reconcileExpiredOrderIfNeeded(orderOrId, { checkGateway = 
   }
 
   const placedAtMs = new Date(order.placedAt || order.createdAt).getTime();
-  if (Date.now() - placedAtMs <= PAYMENT_RETRY_WINDOW_MS) {
+  if (Date.now() - placedAtMs <= PAYMENT_COMPLETE_WINDOW_MS) {
     return { status: 'active', order, recovered: false, expired: false };
   }
 
@@ -741,7 +758,7 @@ export async function reconcileExpiredOrderIfNeeded(orderOrId, { checkGateway = 
   }
 
   const failureNote =
-    latestGatewayFailureNote || 'Payment not received within 5 minutes';
+    latestGatewayFailureNote || 'Payment not completed within 4 minutes 20 seconds';
 
   const updatedOrder = await Order.findOneAndUpdate(
     { _id: order._id, paymentStatus: 'pending', orderStatus: 'Pending Payment' },
@@ -780,7 +797,7 @@ export async function reconcileExpiredOrderIfNeeded(orderOrId, { checkGateway = 
 }
 
 export async function reconcileExpiredPendingOrders({ checkGateway = true, limit = 50 } = {}) {
-  const cutoff = new Date(Date.now() - PAYMENT_RETRY_WINDOW_MS);
+  const cutoff = new Date(Date.now() - PAYMENT_COMPLETE_WINDOW_MS);
   const candidates = await Order.find({
     paymentStatus: 'pending',
     orderStatus: 'Pending Payment',
@@ -826,7 +843,7 @@ export const retryCheckoutOrder = asyncHandler(async (req, res) => {
       throw new AppError('This order has already been paid and confirmed', 400, 'ORDER_ALREADY_PAID');
     }
     throw new AppError(
-      'Payment window (5 minutes) has expired for this order. Please place a new order from your bag.',
+      'Payment window (4 minutes) has expired for this order. Please place a new order from your bag.',
       400,
       'RETRY_WINDOW_EXPIRED'
     );
