@@ -97,7 +97,6 @@ export default function CheckoutPage() {
     prefill?: { name: string; email: string; contact: string };
   } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [pinLookupInfo, setPinLookupInfo] = useState<string>('');
   const skipNextPinLookupRef = useRef(false);
   const expiredSyncOrderRef = useRef<string | null>(null);
   const latestFailureRef = useRef<{
@@ -231,31 +230,21 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     const cleanPin = String(watchedPincode || '').trim();
-    if (!isValidIndianPincode(cleanPin)) {
-      setPinLookupInfo('');
-      return;
-    }
+    if (!isValidIndianPincode(cleanPin)) return;
     if (skipNextPinLookupRef.current) {
       skipNextPinLookupRef.current = false;
       return;
     }
 
     let cancelled = false;
-    setPinLookupInfo('Detecting city & state...');
     lookupIndianPincode(cleanPin).then((res) => {
-      if (cancelled || !res) {
-        if (!cancelled) setPinLookupInfo('');
-        return;
-      }
+      if (cancelled || !res) return;
       if (res.state) {
         setValue('state', res.state, { shouldValidate: true });
       }
       if (res.city) {
         setValue('city', res.city, { shouldValidate: true });
       }
-      setPinLookupInfo(
-        res.city && res.state ? `Auto-filled: ${res.city}, ${res.state}` : res.state ? `Auto-filled: ${res.state}` : ''
-      );
     });
 
     return () => {
@@ -868,12 +857,9 @@ export default function CheckoutPage() {
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="6-digit Indian pincode (auto-fills state & city)"
+                  placeholder="6-digit Indian pincode"
                   className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm focus:outline-none focus:border-[#C6A46A]"
                 />
-                {pinLookupInfo && !errors.pincode && (
-                  <p className="text-[11px] text-[#8A6A34] font-medium mt-1">{pinLookupInfo}</p>
-                )}
                 {errors.pincode && <p className="text-xs text-red-600 mt-1">{errors.pincode.message}</p>}
               </div>
             </div>

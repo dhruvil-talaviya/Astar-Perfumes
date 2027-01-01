@@ -17,7 +17,6 @@ export default function AccountPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [showAddrForm, setShowAddrForm] = useState(false);
-  const [pinLookupInfo, setPinLookupInfo] = useState('');
   const [newAddr, setNewAddr] = useState({
     label: 'Home',
     fullName: '',
@@ -31,23 +30,15 @@ export default function AccountPage() {
 
   useEffect(() => {
     const cleanPin = String(newAddr.pincode || '').trim();
-    if (!isValidIndianPincode(cleanPin)) {
-      setPinLookupInfo('');
-      return;
-    }
+    if (!isValidIndianPincode(cleanPin)) return;
     let cancelled = false;
-    setPinLookupInfo('Detecting city & state...');
     lookupIndianPincode(cleanPin).then((res) => {
-      if (cancelled || !res) {
-        if (!cancelled) setPinLookupInfo('');
-        return;
-      }
+      if (cancelled || !res) return;
       setNewAddr((prev) => ({
         ...prev,
         state: res.state || prev.state,
         city: res.city || prev.city
       }));
-      setPinLookupInfo(res.city && res.state ? `Auto-filled: ${res.city}, ${res.state}` : '');
     });
     return () => {
       cancelled = true;
@@ -361,9 +352,6 @@ export default function AccountPage() {
                     onChange={(e) => setNewAddr({ ...newAddr, pincode: sanitizeDigits(e.target.value, 6) })}
                     className="w-full px-3.5 py-2.5 border border-[#E8E3DA] rounded-xl text-sm bg-white focus:outline-none focus:border-[#C6A46A]"
                   />
-                  {pinLookupInfo && !getIndianPincodeError(newAddr.pincode, true) && (
-                    <p className="text-[11px] text-[#8A6A34] font-medium mt-1">{pinLookupInfo}</p>
-                  )}
                   {newAddr.pincode.length > 0 && getIndianPincodeError(newAddr.pincode, true) && (
                     <p className="text-[11px] text-red-600 mt-1">{getIndianPincodeError(newAddr.pincode, true)}</p>
                   )}
