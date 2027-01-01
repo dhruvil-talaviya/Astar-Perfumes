@@ -11,6 +11,17 @@ const AUTO_ADVANCE_MS = 5500;
 const HERO_INDEX_STORAGE_KEY = 'astar_hero_active_idx';
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
+function isDarkTextColor(hex: string): boolean {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (full.length !== 6) return false;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum < 0.52;
+}
+
 interface HeroCarouselProps {
   slides: HeroSlide[];
 }
@@ -82,6 +93,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const accentColor = activeSlide.accentColor || '#C6A46A';
   const buttonBgColor = activeSlide.buttonBgColor || '#C6A46A';
   const buttonTextColor = activeSlide.buttonTextColor || '#111111';
+  const useLightScrim = isDarkTextColor(textColor);
 
   return (
     <section
@@ -166,9 +178,21 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         );
       })}
 
-      {/* Readable Bottom-Left Scrim for crisp white headline & CTA legibility without darkening the bottles on the right */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-60 sm:h-72 bg-gradient-to-t from-[#0E0D0B]/75 via-[#0E0D0B]/32 to-transparent" />
-      <div className="pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[2] w-3/5 bg-gradient-to-r from-[#0E0D0B]/48 via-[#0E0D0B]/16 to-transparent" />
+      {/* Adaptive Bottom & Left Scrim matching light vs dark typography for crisp contrast over sunlit stone & deep imagery */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-72 sm:h-96 transition-colors duration-500 ${
+          useLightScrim
+            ? 'bg-gradient-to-t from-[#F7F5F0]/92 via-[#F7F5F0]/68 to-transparent'
+            : 'bg-gradient-to-t from-[#0E0D0B]/88 via-[#0E0D0B]/54 to-transparent'
+        }`}
+      />
+      <div
+        className={`pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[2] w-3/4 transition-colors duration-500 ${
+          useLightScrim
+            ? 'bg-gradient-to-r from-[#F7F5F0]/80 via-[#F7F5F0]/42 to-transparent'
+            : 'bg-gradient-to-r from-[#0E0D0B]/68 via-[#0E0D0B]/30 to-transparent'
+        }`}
+      />
 
       {/* Elegant Animated Copy + Compact Square Button Inside Banner */}
       <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 pb-12 sm:pb-14">
@@ -183,25 +207,31 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               className="space-y-2 sm:space-y-2.5"
             >
               <div className="inline-flex items-center gap-2.5">
-                <span className="h-[1px] w-6 sm:w-8" style={{ backgroundColor: accentColor }} />
+                <span className="h-[1.5px] w-6 sm:w-8" style={{ backgroundColor: accentColor }} />
                 <span
-                  className="font-label text-[9px] sm:text-[11px] uppercase tracking-[0.26em] font-medium drop-shadow-sm"
-                  style={{ color: textColor, opacity: 0.92 }}
+                  className={`font-label text-[9px] sm:text-[11px] uppercase tracking-[0.26em] font-semibold ${
+                    useLightScrim ? '' : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]'
+                  }`}
+                  style={{ color: textColor, opacity: useLightScrim ? 0.88 : 0.96 }}
                 >
                   {activeSlide.eyebrow}
                 </span>
               </div>
 
               <h1
-                className="font-display text-2xl min-[400px]:text-3xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] drop-shadow-[0_4px_22px_rgba(0,0,0,0.45)]"
+                className={`font-display text-2xl min-[400px]:text-3xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] ${
+                  useLightScrim ? '' : 'drop-shadow-[0_4px_22px_rgba(0,0,0,0.55)]'
+                }`}
                 style={{ color: textColor }}
               >
                 {activeSlide.title}
               </h1>
 
               <p
-                className="text-[11px] sm:text-sm max-w-md leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
-                style={{ color: textColor, opacity: 0.9 }}
+                className={`text-[11px] sm:text-sm max-w-md leading-relaxed ${
+                  useLightScrim ? 'font-medium' : 'drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]'
+                }`}
+                style={{ color: textColor, opacity: useLightScrim ? 0.88 : 0.94 }}
               >
                 {activeSlide.subtitle}
               </p>
@@ -236,7 +266,9 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Show slide ${idx + 1}: ${slide.title}`}
                 className={`relative h-[3px] rounded-none overflow-hidden transition-all duration-300 cursor-pointer ${
-                  isActive ? 'w-10 sm:w-12 bg-white/35' : 'w-4 sm:w-5 bg-white/45 hover:bg-white/80'
+                  isActive
+                    ? useLightScrim ? 'w-10 sm:w-12 bg-[#111111]/25' : 'w-10 sm:w-12 bg-white/35'
+                    : useLightScrim ? 'w-4 sm:w-5 bg-[#111111]/35 hover:bg-[#111111]/70' : 'w-4 sm:w-5 bg-white/45 hover:bg-white/80'
                 }`}
               >
                 {isActive && (

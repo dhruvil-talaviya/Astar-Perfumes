@@ -27,10 +27,10 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     desktopImage: '/brand/hero-desktop-1-astar.jpg',
     mobileImage: '/brand/hero-mobile-1-astar.jpg',
     imageFit: 'cover',
-    textColor: '#FFFFFF',
-    accentColor: '#C6A46A',
-    buttonBgColor: '#C6A46A',
-    buttonTextColor: '#111111'
+    textColor: '#16120E',
+    accentColor: '#8A6A34',
+    buttonBgColor: '#16120E',
+    buttonTextColor: '#FFFFFF'
   },
   {
     id: 'slide-2',
@@ -42,9 +42,9 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     desktopImage: '/brand/hero-desktop-2-dada-oud.jpg',
     mobileImage: '/brand/hero-mobile-2-dada-oud.jpg',
     imageFit: 'cover',
-    textColor: '#FFFFFF',
-    accentColor: '#C6A46A',
-    buttonBgColor: '#C6A46A',
+    textColor: '#F5EBFF',
+    accentColor: '#D4B06A',
+    buttonBgColor: '#D4B06A',
     buttonTextColor: '#111111'
   },
   {
@@ -57,10 +57,10 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     desktopImage: '/brand/hero-desktop-3-dada-coolmind.jpg',
     mobileImage: '/brand/hero-mobile-3-dada-coolmind.jpg',
     imageFit: 'cover',
-    textColor: '#FFFFFF',
-    accentColor: '#C6A46A',
-    buttonBgColor: '#C6A46A',
-    buttonTextColor: '#111111'
+    textColor: '#072830',
+    accentColor: '#0D7A7A',
+    buttonBgColor: '#072830',
+    buttonTextColor: '#F0FDFC'
   },
   {
     id: 'slide-4',
@@ -72,10 +72,10 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     desktopImage: '/brand/hero-desktop-4-dada-arabic.jpg',
     mobileImage: '/brand/hero-mobile-4-dada-arabic.jpg',
     imageFit: 'cover',
-    textColor: '#FFFFFF',
-    accentColor: '#C6A46A',
-    buttonBgColor: '#C6A46A',
-    buttonTextColor: '#111111'
+    textColor: '#FFF3D6',
+    accentColor: '#E2B35A',
+    buttonBgColor: '#E2B35A',
+    buttonTextColor: '#1A140B'
   },
   {
     id: 'slide-5',
@@ -88,8 +88,8 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     mobileImage: '/brand/hero-mobile-5-dada-collection.jpg',
     imageFit: 'cover',
     textColor: '#FFFFFF',
-    accentColor: '#C6A46A',
-    buttonBgColor: '#C6A46A',
+    accentColor: '#D4B06A',
+    buttonBgColor: '#FFFFFF',
     buttonTextColor: '#111111'
   }
 ];
