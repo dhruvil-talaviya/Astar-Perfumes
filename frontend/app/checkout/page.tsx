@@ -169,6 +169,19 @@ export default function CheckoutPage() {
   }, [failedOrder?.placedAt]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (confirmedOrder) {
+        sessionStorage.removeItem('astar_pending_checkout_order');
+      } else if (failedOrder?.orderId) {
+        sessionStorage.setItem('astar_pending_checkout_order', JSON.stringify(failedOrder));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [failedOrder, confirmedOrder]);
+
+  useEffect(() => {
     if (!failedOrder?.orderId || !failedOrder.placedAt) return;
     const placedMs = new Date(failedOrder.placedAt).getTime();
     const failAtMs = placedMs + COMPLETE_WINDOW_MS;
@@ -181,40 +194,63 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const retryId = new URLSearchParams(window.location.search).get('retryOrderId');
-    if (!retryId) return;
-    apiFetch<{ data: { order: any } }>(`/orders/${retryId}`)
+    let savedPending: any = null;
+    if (!retryId) {
+      try {
+        const raw = sessionStorage.getItem('astar_pending_checkout_order');
+        if (raw) savedPending = JSON.parse(raw);
+      } catch {
+        savedPending = null;
+      }
+    }
+    const targetId = retryId || savedPending?.orderId;
+    if (!targetId) return;
+    apiFetch<{ data: { order: any } }>(`/orders/${targetId}`)
       .then((res) => {
         const ord = res.data?.order;
-        if (ord && ord.paymentStatus !== 'paid' && ['Pending Payment', 'Failed'].includes(ord.orderStatus)) {
-          const placedAt = ord.placedAt || ord.createdAt;
-          if (placedAt && Date.now() - new Date(placedAt).getTime() > RETRY_WINDOW_MS) {
+        if (!ord || ord.paymentStatus === 'paid' || !['Pending Payment', 'Failed'].includes(ord.orderStatus)) {
+          try {
+            sessionStorage.removeItem('astar_pending_checkout_order');
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        const placedAt = ord.placedAt || ord.createdAt;
+        if (placedAt && Date.now() - new Date(placedAt).getTime() > COMPLETE_WINDOW_MS) {
+          try {
+            sessionStorage.removeItem('astar_pending_checkout_order');
+          } catch {
+            // ignore
+          }
+          if (retryId) {
             showToast(`Payment window ended for ${ord.orderNumber}. You can place a new order below.`, 'info');
             window.history.replaceState({}, '', '/checkout');
-            return;
           }
-          const lastNote = ord.statusHistory?.[ord.statusHistory.length - 1]?.note;
-          setFailedOrder({
-            orderId: ord._id,
-            orderNumber: ord.orderNumber,
-            totalAmount: ord.totalAmount,
-            reason: lastNote || 'Payment was not completed.',
-            placedAt,
-            items: (ord.items || []).map((i: any) => ({
-              productName: i.productName,
-              sizeLabel: i.sizeLabel,
-              quantity: i.quantity,
-              lineTotal: i.lineTotal
-            })),
-            addressSummary: ord.shippingAddress
-              ? `${ord.shippingAddress.fullName}, ${ord.shippingAddress.city} - ${ord.shippingAddress.pincode}`
-              : '',
-            prefill: {
-              name: ord.shippingAddress?.fullName || '',
-              email: ord.customerEmail || '',
-              contact: ord.customerPhone || ''
-            }
-          });
+          return;
         }
+        const lastNote = ord.statusHistory?.[ord.statusHistory.length - 1]?.note;
+        setFailedOrder({
+          orderId: ord._id,
+          orderNumber: ord.orderNumber,
+          totalAmount: ord.totalAmount,
+          reason: lastNote || savedPending?.reason || 'Payment was not completed.',
+          placedAt,
+          items: (ord.items || []).map((i: any) => ({
+            productName: i.productName,
+            sizeLabel: i.sizeLabel,
+            quantity: i.quantity,
+            lineTotal: i.lineTotal
+          })),
+          addressSummary: ord.shippingAddress
+            ? `${ord.shippingAddress.fullName}, ${ord.shippingAddress.city} - ${ord.shippingAddress.pincode}`
+            : savedPending?.addressSummary || '',
+          prefill: savedPending?.prefill || {
+            name: ord.shippingAddress?.fullName || '',
+            email: ord.customerEmail || '',
+            contact: ord.customerPhone || ''
+          }
+        });
       })
       .catch(() => {});
   }, [showToast]);
@@ -648,12 +684,22 @@ export default function CheckoutPage() {
     const retryRemainingMs = failedOrder.placedAt
       ? Math.max(0, new Date(failedOrder.placedAt).getTime() + RETRY_WINDOW_MS - nowMs)
       : RETRY_WINDOW_MS;
+    const completeRemainingMs = failedOrder.placedAt
+      ? Math.max(0, new Date(failedOrder.placedAt).getTime() + COMPLETE_WINDOW_MS - nowMs)
+      : COMPLETE_WINDOW_MS;
     const canRetry = retryRemainingMs > 0;
     const clearRetryState = () => {
       setFailedOrder(null);
       latestFailureRef.current = null;
-      if (typeof window !== 'undefined' && window.location.search.includes('retryOrderId')) {
-        window.history.replaceState({}, '', '/checkout');
+      if (typeof window !== 'undefined') {
+        try {
+          sessionStorage.removeItem('astar_pending_checkout_order');
+        } catch {
+          // ignore
+        }
+        if (window.location.search.includes('retryOrderId')) {
+          window.history.replaceState({}, '', '/checkout');
+        }
       }
     };
 
@@ -672,7 +718,7 @@ export default function CheckoutPage() {
             <div className="flex items-center justify-between gap-3">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-200 font-label text-[10px] uppercase tracking-[0.16em] text-red-700 font-semibold">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                {canRetry ? 'Payment Incomplete' : 'Order Failed'}
+                {canRetry ? 'Payment Incomplete' : completeRemainingMs > 0 ? 'Payment Expiring' : 'Order Failed'}
               </span>
               <span className="text-xs font-medium text-[#777777] tabular-nums">
                 {failedOrder.orderNumber}
@@ -688,6 +734,26 @@ export default function CheckoutPage() {
                 ? `${failedOrder.reason}. No amount was charged.`
                 : 'Payment was not completed within 4 minutes 20 seconds, so this order has been marked as Failed. Your bag items remain saved.'}
             </p>
+
+            {canRetry ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <span className="font-medium leading-snug">
+                  Complete payment within this timer, otherwise your order will fail automatically.
+                </span>
+                <span className="shrink-0 font-mono text-sm font-bold text-amber-950 bg-white border border-amber-300 px-3 py-1 rounded-lg tabular-nums">
+                  {formatCountdown(retryRemainingMs)}
+                </span>
+              </div>
+            ) : completeRemainingMs > 0 ? (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
+                <span className="font-medium leading-snug">
+                  4-minute payment window closed. Order will automatically fail in:
+                </span>
+                <span className="shrink-0 font-mono text-sm font-bold text-red-900 bg-white border border-red-300 px-3 py-1 rounded-lg tabular-nums">
+                  {formatCountdown(completeRemainingMs)}
+                </span>
+              </div>
+            ) : null}
           </div>
 
           {/* Order Summary Box */}
