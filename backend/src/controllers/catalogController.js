@@ -1163,7 +1163,16 @@ export const uploadMedia = asyncHandler(async (req, res) => {
     uploadedBy: req.user?._id || null
   });
 
-  const baseUrl = String(env.BACKEND_URL || `http://localhost:${env.PORT}`).replace(/\/+$/, '');
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+    .split(',')[0]
+    .trim();
+  const reqHost = String(req.get('host') || '').trim();
+  const reqOrigin = reqHost ? `${forwardedProto}://${reqHost}` : '';
+  const configuredBackend = String(env.BACKEND_URL || '').trim().replace(/\/+$/, '');
+  const baseUrl =
+    configuredBackend && !/localhost|127\.0\.0\.1/i.test(configuredBackend)
+      ? configuredBackend
+      : reqOrigin || configuredBackend || `http://localhost:${env.PORT}`;
   const assetUrl = `${baseUrl}/api/v1/media/${asset._id}`;
   res.json({
     success: true,

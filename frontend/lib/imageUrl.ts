@@ -1,3 +1,5 @@
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1').replace(/\/+$/, '');
+
 /**
  * Resolves storefront image URLs in crisp HD quality without unintended downscaling
  * or aggressive CDN re-compression.
@@ -5,6 +7,12 @@
 export function getHdImageUrl(src?: string | null, fallback = ''): string {
   const raw = typeof src === 'string' ? src.trim() : '';
   if (!raw) return fallback;
+
+  // Normalize MongoDB-backed media asset URLs across localhost & production API origins
+  const mediaMatch = raw.match(/^(?:https?:\/\/[^/]+)?\/api\/v1\/media\/([a-zA-Z0-9_-]+)(?:\?.*)?$/);
+  if (mediaMatch) {
+    return `${API_URL}/media/${mediaMatch[1]}`;
+  }
 
   // Cloudinary delivery URLs: enforce q_auto:best, f_auto, dpr_auto
   if (raw.includes('res.cloudinary.com') && raw.includes('/image/upload/')) {
