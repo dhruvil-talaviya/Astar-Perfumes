@@ -31,42 +31,49 @@ function sanitizeUser(user) {
   };
 }
 
-async function mergeGuestCartIntoUser(userId, req) {
+async function syncCartOnFreshLogin(userId, req) {
   const sessionId = String(req.headers['x-cart-session'] || req.cookies?.astar_cart_session || '').trim();
-  if (!sessionId) return;
-
-  const guestCart = await Cart.findOne({ sessionId });
-  if (!guestCart || (!guestCart.items.length && !guestCart.couponCode)) return;
+  const guestCart = sessionId ? await Cart.findOne({ sessionId }) : null;
+  const hasGuestItems = Boolean(guestCart && guestCart.items && guestCart.items.length > 0);
 
   let userCart = await Cart.findOne({ user: userId });
-  if (!userCart) {
-    userCart = await Cart.create({ user: userId, items: [], couponCode: '' });
-  }
 
-  for (const gItem of guestCart.items) {
-    const existing = userCart.items.find((uItem) => String(uItem.variant) === String(gItem.variant));
-    if (existing) {
-      existing.quantity = Math.min(20, existing.quantity + gItem.quantity);
-    } else {
-      userCart.items.push({
-        product: gItem.product,
-        variant: gItem.variant,
-        quantity: Math.min(20, gItem.quantity),
-        addedAt: gItem.addedAt || new Date()
-      });
+  if (hasGuestItems) {
+    if (!userCart) {
+      userCart = new Cart({ user: userId, items: [], couponCode: '' });
     }
+    // Reset any stale old items from previous sessions; use only the newly added guest cart items
+    const nextItems = [];
+    for (const gItem of guestCart.items) {
+      const existing = nextItems.find((uItem) => String(uItem.variant) === String(gItem.variant));
+      if (existing) {
+        existing.quantity = Math.min(20, existing.quantity + gItem.quantity);
+      } else {
+        nextItems.push({
+          product: gItem.product,
+          variant: gItem.variant,
+          quantity: Math.min(20, gItem.quantity),
+          addedAt: gItem.addedAt || new Date()
+        });
+      }
+    }
+    userCart.items = nextItems;
+    userCart.couponCode = guestCart.couponCode || '';
+    await userCart.save();
+  } else if (userCart && (userCart.items.length > 0 || userCart.couponCode)) {
+    // Fresh login without guest items: clear old leftover cart from earlier sessions
+    userCart.items = [];
+    userCart.couponCode = '';
+    await userCart.save();
   }
 
-  if (!userCart.couponCode && guestCart.couponCode) {
-    userCart.couponCode = guestCart.couponCode;
+  if (guestCart) {
+    await Cart.deleteOne({ _id: guestCart._id });
   }
-
-  await userCart.save();
-  await Cart.deleteOne({ _id: guestCart._id });
 }
 
 async function issueAuthSession(user, req, res) {
-  await mergeGuestCartIntoUser(user._id, req);
+  await syncCartOnFreshLogin(user._id, req);
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);
   const refreshHash = hashToken(refreshToken);

@@ -252,7 +252,9 @@ export function StoreProvider({
     }
     setAccessToken(null);
     setUser(null);
+    setCart(emptyCart);
     try {
+      localStorage.removeItem('astar_cart_session');
       sessionStorage.removeItem('astar_auth_prompt_dismissed');
     } catch {
       // ignore storage errors
