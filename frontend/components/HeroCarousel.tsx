@@ -198,19 +198,22 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         );
       })}
 
-      {/* Adaptive Bottom & Left Scrim matching light vs dark typography for crisp contrast over sunlit stone & deep imagery */}
+      {/* Localized Corner Scrim: keeps copy razor-sharp while leaving all perfume bottles crystal clear */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-80 sm:h-[28rem] transition-colors duration-500 ${useLightScrim
-            ? 'bg-gradient-to-t from-[#F7F5F0]/96 via-[#F7F5F0]/80 to-transparent'
-            : 'bg-gradient-to-t from-[#0E0D0B]/92 via-[#0E0D0B]/66 to-transparent'
+        className={`pointer-events-none sm:hidden absolute inset-x-0 bottom-0 z-[2] h-64 transition-colors duration-500 ${useLightScrim
+            ? 'bg-gradient-to-t from-[#F7F5F0]/90 via-[#F7F5F0]/58 to-transparent'
+            : 'bg-gradient-to-t from-[#0E0D0B]/86 via-[#0E0D0B]/48 to-transparent'
           }`}
       />
       <div
-        className={`pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[2] w-4/5 transition-colors duration-500 ${useLightScrim
-            ? 'bg-gradient-to-r from-[#F7F5F0]/88 via-[#F7F5F0]/52 to-transparent'
-            : 'bg-gradient-to-r from-[#0E0D0B]/76 via-[#0E0D0B]/38 to-transparent'
-          }`}
+        className="pointer-events-none hidden sm:block absolute inset-0 z-[2] transition-opacity duration-500"
+        style={{
+          background: useLightScrim
+            ? 'radial-gradient(ellipse 52% 68% at 10% 100%, rgba(247,245,240,0.88) 0%, rgba(247,245,240,0.52) 48%, rgba(247,245,240,0) 82%)'
+            : 'radial-gradient(ellipse 52% 68% at 10% 100%, rgba(14,13,11,0.82) 0%, rgba(14,13,11,0.46) 48%, rgba(14,13,11,0) 82%)'
+        }}
       />
+      <div className="pointer-events-none hidden sm:block absolute inset-x-0 bottom-0 z-[2] h-14 bg-gradient-to-t from-black/30 to-transparent" />
 
       {/* Elegant Animated Copy + Compact Square Button Inside Banner */}
       <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 pb-12 sm:pb-14">

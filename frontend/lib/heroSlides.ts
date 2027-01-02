@@ -87,10 +87,10 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     desktopImage: '/brand/hero-desktop-5-dada-collection.jpg',
     mobileImage: '/brand/hero-mobile-5-dada-collection.jpg',
     imageFit: 'cover',
-    textColor: '#16120E',
-    accentColor: '#9A6B22',
-    buttonBgColor: '#16120E',
-    buttonTextColor: '#F8F6F1'
+    textColor: '#FBF8F2',
+    accentColor: '#D4B06A',
+    buttonBgColor: '#FFFFFF',
+    buttonTextColor: '#111111'
   }
 ];
 
