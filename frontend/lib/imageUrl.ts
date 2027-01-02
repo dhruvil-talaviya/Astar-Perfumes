@@ -1,5 +1,7 @@
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1').replace(/\/+$/, '');
 
+export const PRODUCT_IMAGE_FALLBACK = '/brand/astar-logo.svg';
+
 /**
  * Resolves storefront image URLs in crisp HD quality without unintended downscaling
  * or aggressive CDN re-compression.
@@ -54,4 +56,32 @@ export function getHdImageUrl(src?: string | null, fallback = ''): string {
   }
 
   return raw;
+}
+
+/**
+ * Retries transiently failed backend media loads up to twice before showing
+ * the neutral brand emblem (never substituting a different perfume bottle).
+ */
+export function handleProductImageError(
+  img: HTMLImageElement,
+  originalSrc?: string | null
+): void {
+  if (!img || img.dataset.fallbackApplied === '1') return;
+  const attempts = Number(img.dataset.retryCount || '0');
+  const resolved = getHdImageUrl(originalSrc);
+  const baseSrc = resolved || img.currentSrc || img.src;
+  const cleanBase = baseSrc ? baseSrc.split('?')[0] : '';
+
+  if (attempts < 2 && cleanBase.includes('/api/v1/media/')) {
+    const nextAttempt = attempts + 1;
+    img.dataset.retryCount = String(nextAttempt);
+    window.setTimeout(() => {
+      if (!img.isConnected) return;
+      img.src = `${cleanBase}?r=${nextAttempt}`;
+    }, nextAttempt * 450);
+    return;
+  }
+
+  img.dataset.fallbackApplied = '1';
+  img.src = PRODUCT_IMAGE_FALLBACK;
 }

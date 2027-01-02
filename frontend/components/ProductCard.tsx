@@ -6,7 +6,7 @@ import { Check, GitCompare, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types';
 import { formatINR } from '@/lib/format';
 import { useStore } from '@/context/StoreContext';
-import { getHdImageUrl } from '@/lib/imageUrl';
+import { getHdImageUrl, handleProductImageError, PRODUCT_IMAGE_FALLBACK } from '@/lib/imageUrl';
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const { addToCart, compareList, toggleCompare } = useStore();
@@ -26,7 +26,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const isCompared = compareList.some((p) => p._id === product._id);
   const imageUrl = getHdImageUrl(
     product.images?.[0]?.url || selected?.images?.[0]?.url,
-    '/brand/hero-mobile-1-astar.jpg'
+    PRODUCT_IMAGE_FALLBACK
   );
 
   const notesPreview = [...(product.topNotes || []).slice(0, 2), ...(product.heartNotes || []).slice(0, 1)]
@@ -91,18 +91,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
               loading={priority ? 'eager' : 'lazy'}
               fetchPriority={priority ? 'high' : 'auto'}
               decoding="async"
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (img.dataset.retried !== '1' && imageUrl.includes('/api/v1/media/')) {
-                  img.dataset.retried = '1';
-                  setTimeout(() => {
-                    img.src = `${imageUrl}${imageUrl.includes('?') ? '&' : '?'}r=1`;
-                  }, 900);
-                  return;
-                }
-                img.onerror = null;
-                img.src = '/brand/hero-mobile-1-astar.jpg';
-              }}
+              onError={(e) => handleProductImageError(e.currentTarget, imageUrl)}
               className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
             />
           </Link>

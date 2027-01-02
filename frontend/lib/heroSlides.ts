@@ -72,10 +72,10 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     desktopImage: '/brand/hero-desktop-4-dada-arabic.jpg',
     mobileImage: '/brand/hero-mobile-4-dada-arabic.jpg',
     imageFit: 'cover',
-    textColor: '#FFF3D6',
-    accentColor: '#E2B35A',
-    buttonBgColor: '#E2B35A',
-    buttonTextColor: '#1A140B'
+    textColor: '#1C1208',
+    accentColor: '#9A6B22',
+    buttonBgColor: '#1C1208',
+    buttonTextColor: '#FBF7EF'
   },
   {
     id: 'slide-5',
@@ -87,10 +87,10 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     desktopImage: '/brand/hero-desktop-5-dada-collection.jpg',
     mobileImage: '/brand/hero-mobile-5-dada-collection.jpg',
     imageFit: 'cover',
-    textColor: '#FFFFFF',
-    accentColor: '#D4B06A',
-    buttonBgColor: '#FFFFFF',
-    buttonTextColor: '#111111'
+    textColor: '#16120E',
+    accentColor: '#9A6B22',
+    buttonBgColor: '#16120E',
+    buttonTextColor: '#F8F6F1'
   }
 ];
 

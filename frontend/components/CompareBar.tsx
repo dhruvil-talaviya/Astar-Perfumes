@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { GitCompare, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/lib/format';
-import { getHdImageUrl } from '@/lib/imageUrl';
+import { getHdImageUrl, PRODUCT_IMAGE_FALLBACK } from '@/lib/imageUrl';
 
 export function CompareBar() {
   const { compareList, toggleCompare, clearCompare } = useStore();
@@ -57,7 +57,7 @@ export function CompareBar() {
                     <X className="w-4 h-4" />
                   </button>
                   <img
-                    src={getHdImageUrl(p.images?.[0]?.url, '/brand/hero-mobile-1-astar.jpg')}
+                    src={getHdImageUrl(p.images?.[0]?.url, PRODUCT_IMAGE_FALLBACK)}
                     alt={p.name}
                     width={224}
                     height={288}

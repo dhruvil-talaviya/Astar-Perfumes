@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { preload } from 'react-dom';
 import Link from 'next/link';
 import { getImageProps } from 'next/image';
 import { getHdImageUrl } from '@/lib/imageUrl';
@@ -105,9 +106,12 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       onTouchEnd={onTouchEnd}
       className="relative w-full h-[76svh] min-h-[480px] max-h-[680px] sm:h-[100svh] sm:min-h-[640px] sm:max-h-none flex items-end overflow-hidden border-0 bg-[#ECE5D8]"
     >
-      {/* Pre-mounted Layered Photo Stage for buttery-smooth GPU crossfade & Ken-Burns motion */}
+      {/* Priority Slide 0 loads immediately with optimized AVIF/WebP srcset; subsequent slides hydrate in background */}
       {safeSlides.map((slide, idx) => {
         const isActive = idx === currentIndex;
+        const shouldMount = idx === 0 || isActive || hydrated;
+        if (!shouldMount) return null;
+
         const isContain = slide.imageFit === 'contain';
         const desktopSrc = getHdImageUrl(slide.desktopImage);
         const mobileSrc = getHdImageUrl(slide.mobileImage || slide.desktopImage);
@@ -121,15 +125,15 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           mobileSrc.startsWith('https://images.unsplash.com');
 
         const {
-          props: { srcSet: desktopSrcSet }
+          props: { src: desktopOptSrc, srcSet: desktopSrcSet }
         } = getImageProps({
           src: desktopSrc,
           alt: slide.title,
           width: 3840,
           height: 2160,
           sizes: '100vw',
-          quality: 100,
-          unoptimized: !desktopCanOptimize || desktopSrc.startsWith('/brand/hero-')
+          quality: 92,
+          unoptimized: !desktopCanOptimize
         });
         const { props: mobileImgProps } = getImageProps({
           src: mobileSrc,
@@ -137,9 +141,26 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           width: 2160,
           height: 2880,
           sizes: '100vw',
-          quality: 100,
-          unoptimized: !mobileCanOptimize || mobileSrc.startsWith('/brand/hero-')
+          quality: 92,
+          unoptimized: !mobileCanOptimize
         });
+
+        if (idx === 0) {
+          preload(desktopOptSrc || desktopSrc, {
+            as: 'image',
+            fetchPriority: 'high',
+            media: '(min-width: 640px)',
+            ...(desktopSrcSet ? { imageSrcSet: desktopSrcSet, imageSizes: '100vw' } : {})
+          });
+          preload(mobileImgProps.src || mobileSrc, {
+            as: 'image',
+            fetchPriority: 'high',
+            media: '(max-width: 639px)',
+            ...(mobileImgProps.srcSet ? { imageSrcSet: mobileImgProps.srcSet, imageSizes: '100vw' } : {})
+          });
+        }
+
+        const isPrioritySlide = idx === 0 || isActive;
 
         return (
           <motion.div
@@ -152,9 +173,9 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             transition={
               hydrated
                 ? {
-                    opacity: { duration: 1.2, ease: LUXURY_EASE },
-                    scale: { duration: isActive ? 6.2 : 1.2, ease: LUXURY_EASE }
-                  }
+                  opacity: { duration: 1.2, ease: LUXURY_EASE },
+                  scale: { duration: isActive ? 6.2 : 1.2, ease: LUXURY_EASE }
+                }
                 : { duration: 0 }
             }
             style={{ zIndex: isActive ? 1 : 0, willChange: 'opacity, transform' }}
@@ -166,12 +187,11 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               <img
                 {...mobileImgProps}
                 alt={slide.title}
-                loading="eager"
-                decoding="async"
-                fetchPriority={idx === 0 ? 'high' : 'auto'}
-                className={`w-full h-full object-cover object-center ${
-                  isContain ? 'sm:object-contain' : ''
-                }`}
+                loading={isPrioritySlide || hydrated ? 'eager' : 'lazy'}
+                decoding={idx === 0 ? 'sync' : 'async'}
+                fetchPriority={idx === 0 ? 'high' : isActive ? 'high' : 'low'}
+                className={`w-full h-full object-cover object-center ${isContain ? 'sm:object-contain' : ''
+                  }`}
               />
             </picture>
           </motion.div>
@@ -180,18 +200,16 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
       {/* Adaptive Bottom & Left Scrim matching light vs dark typography for crisp contrast over sunlit stone & deep imagery */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-72 sm:h-96 transition-colors duration-500 ${
-          useLightScrim
-            ? 'bg-gradient-to-t from-[#F7F5F0]/92 via-[#F7F5F0]/68 to-transparent'
-            : 'bg-gradient-to-t from-[#0E0D0B]/88 via-[#0E0D0B]/54 to-transparent'
-        }`}
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-80 sm:h-[28rem] transition-colors duration-500 ${useLightScrim
+            ? 'bg-gradient-to-t from-[#F7F5F0]/96 via-[#F7F5F0]/80 to-transparent'
+            : 'bg-gradient-to-t from-[#0E0D0B]/92 via-[#0E0D0B]/66 to-transparent'
+          }`}
       />
       <div
-        className={`pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[2] w-3/4 transition-colors duration-500 ${
-          useLightScrim
-            ? 'bg-gradient-to-r from-[#F7F5F0]/80 via-[#F7F5F0]/42 to-transparent'
-            : 'bg-gradient-to-r from-[#0E0D0B]/68 via-[#0E0D0B]/30 to-transparent'
-        }`}
+        className={`pointer-events-none hidden sm:block absolute inset-y-0 left-0 z-[2] w-4/5 transition-colors duration-500 ${useLightScrim
+            ? 'bg-gradient-to-r from-[#F7F5F0]/88 via-[#F7F5F0]/52 to-transparent'
+            : 'bg-gradient-to-r from-[#0E0D0B]/76 via-[#0E0D0B]/38 to-transparent'
+          }`}
       />
 
       {/* Elegant Animated Copy + Compact Square Button Inside Banner */}
@@ -200,7 +218,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`copy-${activeSlide.id}-${currentIndex}`}
-              initial={{ opacity: 0, y: 16 }}
+              initial={hydrated ? { opacity: 0, y: 14 } : false}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={hydrated ? { duration: 0.55, ease: LUXURY_EASE } : { duration: 0 }}
@@ -209,9 +227,8 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               <div className="inline-flex items-center gap-2.5">
                 <span className="h-[1.5px] w-6 sm:w-8" style={{ backgroundColor: accentColor }} />
                 <span
-                  className={`font-label text-[9px] sm:text-[11px] uppercase tracking-[0.26em] font-semibold ${
-                    useLightScrim ? '' : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]'
-                  }`}
+                  className={`font-label text-[9px] sm:text-[11px] uppercase tracking-[0.26em] font-semibold ${useLightScrim ? '' : 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]'
+                    }`}
                   style={{ color: textColor, opacity: useLightScrim ? 0.88 : 0.96 }}
                 >
                   {activeSlide.eyebrow}
@@ -219,18 +236,16 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               </div>
 
               <h1
-                className={`font-display text-2xl min-[400px]:text-3xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] ${
-                  useLightScrim ? '' : 'drop-shadow-[0_4px_22px_rgba(0,0,0,0.55)]'
-                }`}
+                className={`font-display text-2xl min-[400px]:text-3xl sm:text-5xl lg:text-6xl font-normal leading-[1.08] ${useLightScrim ? '' : 'drop-shadow-[0_4px_22px_rgba(0,0,0,0.55)]'
+                  }`}
                 style={{ color: textColor }}
               >
                 {activeSlide.title}
               </h1>
 
               <p
-                className={`text-[11px] sm:text-sm max-w-md leading-relaxed ${
-                  useLightScrim ? 'font-medium' : 'drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]'
-                }`}
+                className={`text-[11px] sm:text-sm max-w-md leading-relaxed ${useLightScrim ? 'font-medium' : 'drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]'
+                  }`}
                 style={{ color: textColor, opacity: useLightScrim ? 0.88 : 0.94 }}
               >
                 {activeSlide.subtitle}
@@ -265,11 +280,10 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Show slide ${idx + 1}: ${slide.title}`}
-                className={`relative h-[3px] rounded-none overflow-hidden transition-all duration-300 cursor-pointer ${
-                  isActive
+                className={`relative h-[3px] rounded-none overflow-hidden transition-all duration-300 cursor-pointer ${isActive
                     ? useLightScrim ? 'w-10 sm:w-12 bg-[#111111]/25' : 'w-10 sm:w-12 bg-white/35'
                     : useLightScrim ? 'w-4 sm:w-5 bg-[#111111]/35 hover:bg-[#111111]/70' : 'w-4 sm:w-5 bg-white/45 hover:bg-white/80'
-                }`}
+                  }`}
               >
                 {isActive && (
                   <motion.span

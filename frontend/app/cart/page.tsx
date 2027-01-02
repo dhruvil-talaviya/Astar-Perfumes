@@ -9,7 +9,7 @@ import { useStore } from '@/context/StoreContext';
 import { formatINR } from '@/lib/format';
 import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
 import type { AvailableCoupon } from '@/types';
-import { getHdImageUrl } from '@/lib/imageUrl';
+import { getHdImageUrl, PRODUCT_IMAGE_FALLBACK } from '@/lib/imageUrl';
 
 export default function CartPage() {
   const router = useRouter();
@@ -113,7 +113,7 @@ export default function CartPage() {
               <div className="flex items-start sm:items-center gap-3 sm:gap-4 w-full sm:w-auto min-w-0">
                 <Link href={`/product/${item.product.slug}`} className="w-20 h-24 rounded-xl overflow-hidden bg-white border border-[#EAE5DC] shrink-0">
                   <img
-                    src={getHdImageUrl(item.product.images?.[0]?.url || item.variant.images?.[0]?.url, '/brand/hero-mobile-1-astar.jpg')}
+                    src={getHdImageUrl(item.product.images?.[0]?.url || item.variant.images?.[0]?.url, PRODUCT_IMAGE_FALLBACK)}
                     alt={item.product.name}
                     width={160}
                     height={192}

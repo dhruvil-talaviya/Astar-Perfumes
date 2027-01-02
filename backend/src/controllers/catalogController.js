@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import {
   Brand,
@@ -1185,18 +1186,56 @@ export const uploadMedia = asyncHandler(async (req, res) => {
   });
 });
 
+const MAX_MEDIA_CACHE_ITEMS = 30;
+const mediaAssetCache = new Map();
+
+function setMediaAssetCache(id, entry) {
+  const key = String(id);
+  if (mediaAssetCache.has(key)) {
+    mediaAssetCache.delete(key);
+  } else if (mediaAssetCache.size >= MAX_MEDIA_CACHE_ITEMS) {
+    const oldestKey = mediaAssetCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      mediaAssetCache.delete(oldestKey);
+    }
+  }
+  mediaAssetCache.set(key, entry);
+}
+
 export const getMediaAsset = asyncHandler(async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
+  const assetId = String(req.params.id || '');
+  if (!mongoose.isValidObjectId(assetId)) {
     throw new AppError('Media asset not found', 404, 'MEDIA_NOT_FOUND');
   }
-  const asset = await MediaAsset.findById(req.params.id).lean();
-  if (!asset || !asset.data) {
-    throw new AppError('Media asset not found', 404, 'MEDIA_NOT_FOUND');
+  let cached = mediaAssetCache.get(assetId);
+  if (cached) {
+    // Refresh recency in LRU map
+    mediaAssetCache.delete(assetId);
+    mediaAssetCache.set(assetId, cached);
+  } else {
+    const asset = await MediaAsset.findById(assetId).lean();
+    if (!asset || !asset.data) {
+      throw new AppError('Media asset not found', 404, 'MEDIA_NOT_FOUND');
+    }
+    const buf = Buffer.isBuffer(asset.data) ? asset.data : Buffer.from(asset.data.buffer || asset.data);
+    const hash = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16);
+    cached = {
+      buf,
+      contentType: asset.contentType || 'image/jpeg',
+      etag: `"${assetId}-${hash}"`
+    };
+    setMediaAssetCache(assetId, cached);
   }
-  const buf = Buffer.isBuffer(asset.data) ? asset.data : Buffer.from(asset.data.buffer || asset.data);
-  res.setHeader('Content-Type', asset.contentType || 'image/jpeg');
+
+  res.setHeader('Content-Type', cached.contentType);
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-  res.send(buf);
+  res.setHeader('ETag', cached.etag);
+
+  const ifNoneMatch = req.headers['if-none-match'];
+  if (ifNoneMatch && ifNoneMatch.split(',').map((s) => s.trim()).includes(cached.etag)) {
+    return res.status(304).end();
+  }
+  res.send(cached.buf);
 });
 
 export const deleteMediaAsset = asyncHandler(async (req, res) => {
@@ -1204,5 +1243,6 @@ export const deleteMediaAsset = asyncHandler(async (req, res) => {
     throw new AppError('Media asset not found', 404, 'MEDIA_NOT_FOUND');
   }
   const deleted = await MediaAsset.findByIdAndDelete(req.params.id).lean();
+  mediaAssetCache.delete(String(req.params.id));
   res.json({ success: true, data: { deleted: Boolean(deleted) } });
 });

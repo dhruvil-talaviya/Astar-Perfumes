@@ -297,7 +297,7 @@ export default function AdminProductsPage() {
                 <td className="p-3.5">
                   <div className="flex items-center gap-3">
                     <img
-                      src={p.images?.[0]?.url || '/brand/hero-mobile-1-astar.jpg'}
+                      src={p.images?.[0]?.url || '/brand/astar-logo.svg'}
                       alt={p.name}
                       className="w-11 h-14 object-contain rounded-lg bg-[#F5F0E8] border border-[#E9DFD0] shrink-0"
                     />

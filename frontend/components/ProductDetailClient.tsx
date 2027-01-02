@@ -21,7 +21,7 @@ import { apiFetch } from '@/lib/api';
 import { ProductCard } from '@/components/ProductCard';
 import { LuxurySelect } from '@/components/ui/LuxurySelect';
 import { ButtonSpinner } from '@/components/ui/ButtonSpinner';
-import { getHdImageUrl } from '@/lib/imageUrl';
+import { getHdImageUrl, handleProductImageError, PRODUCT_IMAGE_FALLBACK } from '@/lib/imageUrl';
 
 interface ReviewItem {
   _id: string;
@@ -75,19 +75,32 @@ export function ProductDetailClient({
     for (const v of variants) {
       for (const img of v?.images || []) pushUrl(img?.url);
     }
-    if (urls.length === 0) urls.push('/brand/hero-mobile-1-astar.jpg');
+    if (urls.length === 0) urls.push(PRODUCT_IMAGE_FALLBACK);
     return urls;
   }, [product.images, selected, variants]);
 
   const primaryVariantImg = getHdImageUrl(
     product.images?.[0]?.url || selected?.images?.[0]?.url,
-    '/brand/hero-mobile-1-astar.jpg'
+    PRODUCT_IMAGE_FALLBACK
   );
   const [activeImage, setActiveImage] = useState(primaryVariantImg);
 
   useEffect(() => {
     setActiveImage(primaryVariantImg);
   }, [primaryVariantImg]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    galleryImages.forEach((url) => {
+      if (!url || url === PRODUCT_IMAGE_FALLBACK) return;
+      const img = new window.Image();
+      img.decoding = 'async';
+      img.src = url;
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {});
+      }
+    });
+  }, [galleryImages]);
 
   useEffect(() => {
     recordRecentlyViewed({ ...product, variants });
@@ -166,29 +179,31 @@ export function ProductDetailClient({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         {/* Left: Editorial Gallery with Sub-Photos */}
         <div className="space-y-3 sm:space-y-4 lg:sticky lg:top-24 h-fit">
-          <div className="aspect-[4/5] bg-white border border-[#E9DFD0] rounded-3xl overflow-hidden flex items-center justify-center p-5 sm:p-8">
-            <img
-              src={activeImage}
-              alt={product.name}
-              width={1000}
-              height={1250}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (img.dataset.retried !== '1' && activeImage.includes('/api/v1/media/')) {
-                  img.dataset.retried = '1';
-                  setTimeout(() => {
-                    img.src = `${activeImage}${activeImage.includes('?') ? '&' : '?'}r=1`;
-                  }, 900);
-                  return;
-                }
-                img.onerror = null;
-                img.src = '/brand/hero-mobile-1-astar.jpg';
-              }}
-              className="w-full h-full object-contain transition-opacity duration-200"
-            />
+          <div className="relative aspect-[4/5] bg-white border border-[#E9DFD0] rounded-3xl overflow-hidden">
+            {galleryImages.map((imgUrl, idx) => {
+              const isVisible = imgUrl === activeImage;
+              return (
+                <div
+                  key={`main-${imgUrl}-${idx}`}
+                  className={`absolute inset-0 p-5 sm:p-8 flex items-center justify-center transition-opacity duration-150 ${
+                    isVisible ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
+                  }`}
+                  aria-hidden={!isVisible}
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`${product.name}${idx > 0 ? ` view ${idx + 1}` : ''}`}
+                    width={1000}
+                    height={1250}
+                    loading="eager"
+                    fetchPriority={idx <= 1 ? 'high' : 'auto'}
+                    decoding={idx === 0 ? 'sync' : 'async'}
+                    onError={(e) => handleProductImageError(e.currentTarget, imgUrl)}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              );
+            })}
           </div>
 
           {galleryImages.length > 1 && (
@@ -200,6 +215,7 @@ export function ProductDetailClient({
                     key={`${imgUrl}-${idx}`}
                     type="button"
                     onClick={() => setActiveImage(imgUrl)}
+                    onMouseEnter={() => setActiveImage((prev) => prev)}
                     aria-label={`View photo ${idx + 1} of ${product.name}`}
                     className={`aspect-[4/5] rounded-xl overflow-hidden bg-white border p-1.5 transition-all cursor-pointer ${
                       isSelected
@@ -212,12 +228,10 @@ export function ProductDetailClient({
                       alt={`${product.name} view ${idx + 1}`}
                       width={240}
                       height={300}
-                      loading="lazy"
+                      loading="eager"
+                      fetchPriority={idx <= 1 ? 'high' : 'auto'}
                       decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = '/brand/hero-mobile-1-astar.jpg';
-                      }}
+                      onError={(e) => handleProductImageError(e.currentTarget, imgUrl)}
                       className="w-full h-full object-contain"
                     />
                   </button>
@@ -479,7 +493,8 @@ export function ProductDetailClient({
                   <div key={f._id} className="flex items-center justify-between gap-3 pb-3 border-b border-[#F2ECE1] last:border-0">
                     <Link href={`/product/${f.slug}`} className="flex items-center gap-3 min-w-0">
                       <img
-                        src={getHdImageUrl(f.images?.[0]?.url, '/brand/hero-mobile-1-astar.jpg')}
+                        src={getHdImageUrl(f.images?.[0]?.url, PRODUCT_IMAGE_FALLBACK)}
+                        onError={(e) => handleProductImageError(e.currentTarget, f.images?.[0]?.url)}
                         alt={f.name}
                         width={96}
                         height={112}

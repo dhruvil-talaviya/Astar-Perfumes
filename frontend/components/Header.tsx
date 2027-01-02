@@ -7,7 +7,7 @@ import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { apiFetch } from '@/lib/api';
 import { formatINR } from '@/lib/format';
-import { getHdImageUrl } from '@/lib/imageUrl';
+import { getHdImageUrl, PRODUCT_IMAGE_FALLBACK } from '@/lib/imageUrl';
 
 interface SuggestionResult {
   brands: Array<{ _id: string; name: string; slug: string }>;
@@ -298,7 +298,7 @@ export function Header() {
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <img
-                                      src={getHdImageUrl(p.images?.[0]?.url, '/brand/hero-mobile-1-astar.jpg')}
+                                      src={getHdImageUrl(p.images?.[0]?.url, PRODUCT_IMAGE_FALLBACK)}
                                       alt={p.name}
                                       width={36}
                                       height={44}
